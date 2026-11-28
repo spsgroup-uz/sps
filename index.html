@@ -334,6 +334,7 @@ header{position:relative}
 .modal.show{display:flex}
 #mOwn,#mAsk{z-index:12}
 .modal .box{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:380px}
+#mSk.wide{z-index:9999}#mSk.wide .box{max-width:1200px;width:98vw;max-height:97vh!important;padding:12px 14px}@media(min-width:900px){#mSk.wide #ugBox{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);column-gap:22px;align-items:start}#mSk.wide #ugBox>*{grid-column:1}#mSk.wide #ugBox>#ugPrev{grid-column:2;grid-row:1/span 60;position:sticky;top:0;margin-top:0!important}#mSk.wide #ugPrev svg{max-height:78vh}}
 .modal h4{margin:0 0 10px}
 .modal input,.modal select{width:100%;font-size:16px;padding:9px;border:1px solid var(--line);border-radius:8px;margin-bottom:10px}
 .modal .btns{display:flex;gap:8px}
@@ -2584,7 +2585,7 @@ function renderSk(){
   $('skHist').innerHTML=SK_MOVES.slice().sort((a,b)=>b.ts-a.ts).slice(0,60).map(m=>{const it=its[m.item];if(!it)return '';const q=num(m.qty);
     return '<div class="hrow"><span>'+esc(m.date||'')+' · '+esc(skName(it))+(m._by?' <span class="who">👤 '+esc(uName(m._by))+'</span>':'')+(m.note?'<br><span style="color:var(--mut)">'+esc(m.note)+'</span>':'')+'</span><span class="'+(q>=0?'p':'m')+'">'+(q>=0?'+':'')+fmt(Math.round(q*100)/100)+' '+skUnit(it)+'</span></div>'}).join('')||'<div class="empty" style="padding:10px">Пока нет движений</div>';
 }
-function skOpen(title,html,ok,btn){$('skOk').textContent=btn||'Сохранить';$('skTitle').textContent=title;$('skForm').innerHTML='<div class="skf">'+html+'</div>';$('mSk').classList.add('show');$('skOk').onclick=ok}
+function skOpen(title,html,ok,btn){$('mSk').classList.remove('wide');$('skOk').textContent=btn||'Сохранить';$('skTitle').textContent=title;$('skForm').innerHTML='<div class="skf">'+html+'</div>';$('mSk').classList.add('show');$('skOk').onclick=ok}
 function skVal(id){const e=$('skForm').querySelector('#'+id);return e?e.value:''}
 function colorOpts(sel){return RAL.map(r=>{const v=r[0]=='ZN'?'Оцинковка':'RAL '+r[0]+' '+r[1];return '<option'+(v==sel?' selected':'')+'>'+esc(v)+'</option>'}).join('')}
 async function skAddMove(item,qty,note,extra,col){await DB.collection(col||movColFor(null)).add({item,qty,note:note||'',date:today(),ts:Date.now(),...(extra||{})});if(!(extra&&extra.type=='order'))audit('sk',(qty>0?'Склад приход: ':'Склад расход: ')+((()=>{const it=(SK_ITEMS||[]).find(i=>i.id==item);return it?skName(it):item})()),fmt(qty)+(note?' · '+note:''))}
@@ -3254,11 +3255,14 @@ function ugSvg(){const G=ugGeo(UG.segs);if(!G.W)return '<div class="skcalc">Вп
   e+='<circle cx="'+px(G.S[0])+'" cy="'+py(G.S[0])+'" r="4" fill="#16a34a"/>';
   const wx=UG.wall=='R'?10+bw*sc:10;e+='<line x1="'+wx+'" y1="8" x2="'+wx+'" y2="'+(32+bh*sc)+'" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4 3"/><text x="'+wx+'" y="6" font-size="10" text-anchor="middle" fill="#64748b">стена</text>';
   // половинка A
-  const B=ugBlank(G),s2=Math.min(220/B.maxX,190/G.W),ox=160;
+  const B=ugBlank(G);UG._side='B';UG.noLockTabs=1;const B0=ugBlank(G);UG._side='';UG.noLockTabs=0;const Bm=ugMirror(B0.P,B0.maxX),gp=Math.max(25,B.maxX*0.12),s2=Math.min(380/(B.maxX+gp+B0.maxX),260/G.W),ox=160,ox2=ox+(B.maxX+gp)*s2;
+  e+='<polygon points="'+Bm.map(p=>(ox2+p[0]*s2).toFixed(1)+','+(10+p[1]*s2).toFixed(1)).join(' ')+'" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.2"/>';
+  (B0.slots||[]).forEach(S=>{e+='<polygon points="'+ugMirror(S,B0.maxX).map(p=>(ox2+p[0]*s2).toFixed(1)+','+(10+p[1]*s2).toFixed(1)).join(' ')+'" fill="#0f766e"/>'});
+  e+='<text x="'+(ox2+4)+'" y="'+(10+G.W*s2+14)+'" font-size="11" fill="#334155">B</text>';
   e+='<polygon points="'+B.P.map(p=>(ox+p[0]*s2).toFixed(1)+','+(10+p[1]*s2).toFixed(1)).join(' ')+'" fill="#e0e7ff" stroke="#1e1b4b" stroke-width="1.2"/>';
-  if(UG.lock||UG.hs)[...B.slots,...(B.slotsA||[])].forEach(S=>{e+='<polygon points="'+S.map(p=>(ox+p[0]*s2).toFixed(1)+','+(10+p[1]*s2).toFixed(1)).join(' ')+'" fill="none" stroke="#dc2626" stroke-width="1" stroke-dasharray="2 2"/>'});
+  if(UG.join=='hide'&&B.cut)e+='<polyline points="'+B.cut.map(c=>(ox+c[0]*s2).toFixed(1)+','+(10+c[1]*s2).toFixed(1)).join(' ')+'" fill="none" stroke="#dc2626" stroke-width="0.8"/>';if(UG.lock||UG.hs)[...B.slots,...(B.slotsA||[])].forEach(S=>{e+='<polygon points="'+S.map(p=>(ox+p[0]*s2).toFixed(1)+','+(10+p[1]*s2).toFixed(1)).join(' ')+'" fill="none" stroke="#dc2626" stroke-width="1" stroke-dasharray="2 2"/>'});
   e+='<text x="'+(ox+4)+'" y="'+(10+G.W*s2+14)+'" font-size="11" fill="#334155">A · '+fmt(Math.round(B.maxX))+' × '+fmt(Math.round(G.W))+' мм</text>';
-  return '<svg viewBox="0 0 400 '+Math.max(200,Math.round(30+G.W*s2))+'" style="width:100%;background:#f8fafc;border:1px solid var(--line);border-radius:12px">'+e+'</svg>'+
+  return '<svg viewBox="0 0 560 '+Math.max(200,Math.round(30+G.W*s2))+'" style="width:100%;background:#f8fafc;border:1px solid var(--line);border-radius:12px">'+e+'</svg>'+
     '<div class="skcalc">Развёртка: <b>'+fmt(Math.round(G.W*10)/10)+' мм</b> · половинка: <b>'+fmt(Math.round(B.maxX))+' мм</b> по длинному краю · 2 половинки (A и зеркальная B) × '+(num(UG.n)||1)+' шт</div>'}
 const UG_DIR=[['→',0],['↘',45],['↓',90],['↙',135],['←',180],['↖',225],['↑',270],['↗',315]];
 function ugHtml(){const f=(k,ph,w)=>'<input data-ugf="'+k+'" inputmode="decimal" value="'+esc(String(UG[k]??''))+'" placeholder="'+(ph||'')+'" style="width:'+(w||70)+'px;text-align:center">';
@@ -3269,7 +3273,7 @@ function ugHtml(){const f=(k,ph,w)=>'<input data-ugf="'+k+'" inputmode="decimal"
    '<div class="rw2" style="gap:6px;flex-wrap:wrap;margin:6px 0">'+ch('typ','out','⌐ Наружный')+ch('typ','in','⌙ Внутренний')+ch('wall','L','Стена слева')+ch('wall','R','Стена справа')+'</div>'+
    '<div class="two"><label>Угол стен, °'+f('ang','90')+'</label><label>Длина по стене, мм'+f('L','300')+'</label></div>'+
    '<label>Углов, шт'+f('n','1')+'</label><div class="rw2" style="gap:6px;flex-wrap:wrap;margin:6px 0">Соединение: '+ch('join','hide','✨ Скрытый шов')+ch('join','lock','🔒 Замок')+ch('join','cut','Просто рез')+'</div>'+
-   (UG.join=='hide'?'<div class="rw2" style="gap:6px;margin:4px 0;flex-wrap:wrap">Крепление: '+ch('hs',2,'⭐ язычки B в лепестки A')+ch('hs',0,'клей')+ch('hs',1,'прорези в B')+'</div>'+(UG.hs==2?'<div style="font-size:12px;color:var(--mut)">Лепестки на обеих половинках через один: лепесток A, лепесток B, лепесток A… Каждый загибается внутрь за другую половинку. В прямых лепестках A — прорезь ровно по красной линии, у B напротив — язычок: входит в прорезь и загибается. Всё внутри — снаружи ни дырок, ни язычков.</div>':'')+'<div style="font-size:12px;color:var(--mut)">'+(UG.hs?'На прямых лепестки A с язычком 8 мм: язычок проходит в прорезь B ('+f('ls','1.2',44)+' мм) и загибается — держит без клея. На дугах — простые лепестки.<br>':'')+'Лепестки только у A: высота '+f('fh','12',44)+' мм, на прямых '+f('fw','20',44)+' мм, на дугах '+f('fa','6',44)+' мм.<br>Лепестки загибаются по красной линии <b>внутрь</b> и ложатся за B. Снаружи — ровный шов без дырок и зубчиков. Изнутри прижать и закрепить герметиком / клеем по металлу (или заклёпками изнутри, не насквозь).</div>':'')+
+   (UG.join=='hide'?'<div class="rw2" style="gap:6px;margin:4px 0;flex-wrap:wrap">Крепление: '+ch('hs',2,'⭐ язычки B в лепестки A')+ch('hs',0,'клей')+ch('hs',1,'прорези в B')+'</div>'+(UG.hs==2?'<div style="font-size:12px;color:var(--mut)">Лепестки на обеих половинках через один: лепесток A, лепесток B, лепесток A… Каждый загибается внутрь за другую половинку. В прямых лепестках A — прорезь ровно по красной линии, у B напротив — язычок: входит в прорезь и загибается. Всё внутри — снаружи ни дырок, ни язычков.</div>':'')+'<div style="font-size:13px;margin-top:4px">Лепесток: высота '+f('fh','12',44)+' · ширина на прямых '+f('fw','20',44)+' · на дугах '+f('fa','6',44)+' мм'+(UG.hs==1?' · прорезь '+f('ls','1.2',44)+' мм':'')+'</div>'+(UG.hs==0?'<div style="font-size:12px;color:var(--mut)">Лепестки прижать изнутри и закрепить герметиком / клеем по металлу.</div>':UG.hs==1?'<div style="font-size:12px;color:var(--mut)">Язычки лепестков A проходят в прорези B и загибаются.</div>':''):'')+
    (UG.join=='lock'&&UG.lock?'<div style="font-size:12px;color:var(--mut)">Язычок A: ширина '+f('lw','12',44)+' до загиба '+f('ld','12',44)+' кончик '+f('lt','10',44)+' мм · прорезь B '+f('ls','1.2',44)+' мм · шаг '+f('lp','80',44)+' мм<br>A: язычок загибается по линии реза внутрь, ложится за B, кончик входит в прорезь B и загибается — без саморезов.</div>':'')+
    (UG.join=='lock'?'<div class="rw2" style="gap:6px;margin-top:4px">Зубчики '+ch('teeth',1,'есть')+ch('teeth',0,'нет')+'</div>':'')+
    (UG.join=='lock'&&UG.teeth?'<div style="font-size:12px;color:var(--mut)">Зубчик: длина '+f('tl','10',46)+' ширина '+f('tw','5',46)+' шаг '+f('tg','5',46)+' мм (одинаковые, на обеих половинках, по всему резу)</div>':'')+
@@ -3283,7 +3287,7 @@ function ugHtml(){const f=(k,ph,w)=>'<input data-ugf="'+k+'" inputmode="decimal"
    (fromCat.length?'<select id="ugCat" style="max-width:200px"><option value="">Взять профиль из каталога…</option>'+fromCat.map(i=>'<option value="'+i.id+'">'+esc(i.name)+'</option>').join('')+'</select>':'')+
    '<button class="chip" data-ugkeep>💾 Запомнить профиль</button></div>'+
    (UG.saved.length?'<div class="rw2" style="margin-top:6px;gap:6px;flex-wrap:wrap">'+UG.saved.map((p,i)=>'<button class="chip" data-ugload="'+i+'">📁 '+esc(p.name)+'</button><button class="chip" data-ugdel="'+i+'">✕</button>').join('')+'</div>':'')}
-function ugOpen(){skOpen('📐 Угол карниза → DXF','<div id="ugBox">'+ugHtml()+'</div>',ugDxf,'⬇️ Скачать DXF')}
+function ugOpen(){skOpen('📐 Угол карниза → DXF','<div id="ugBox">'+ugHtml()+'</div>',ugDxf,'⬇️ Скачать DXF');$('mSk').classList.add('wide')}
 function ugRe(){const b=$('ugBox');if(b)b.innerHTML=ugHtml()}
 let UG_T=null;
 document.addEventListener('input',e=>{const t=e.target;if(!t.closest('#ugBox'))return;
