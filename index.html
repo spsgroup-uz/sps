@@ -3996,6 +3996,14 @@ document.addEventListener('click',e=>{if(e.target.closest('#audBtn')){drawer(fal
 const TGJ={on:false,dev:(()=>{let d=localStorage.getItem('sps_dev');if(!d){d=Math.random().toString(36).slice(2,10);localStorage.setItem('sps_dev',d)}return d})(),off:0,busy:false,last:0};
 async function tgjAsk(q){if(!$('aicQ'))aicOpen();const v=AIC_VOICE;AIC_VOICE=false;try{for(let i=0;i<60&&AIC_BUSY;i++)await new Promise(r=>setTimeout(r,500));const n0=AIC_H.length;$('aicQ').value=q;await aicSend();for(let i=0;i<120&&AIC_BUSY;i++)await new Promise(r=>setTimeout(r,500));
     const a=AIC_H.slice(n0).reverse().find(m=>m.r=='a');const t=a?String(a.t):'';return t&&t!='…'?t:'Извините, сэр, ИИ сейчас не ответил. Попробуйте ещё раз через минуту.'}finally{AIC_VOICE=v}}
+// голосовое из Telegram: скачать ogg и распознать тем же ИИ, что и голос Джарвиса
+async function tgjVoice(c,fid){const CH=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.CapacitorHttp;
+  const gf=await (await fetch('https://api.telegram.org/bot'+c.token+'/getFile?file_id='+encodeURIComponent(fid))).json();if(!gf.ok)throw new Error('getFile');
+  const url='https://api.telegram.org/file/bot'+c.token+'/'+gf.result.file_path;let blob;
+  if(CH){const r=await CH.request({url,method:'GET',responseType:'blob'});const bin=atob(String(r.data).replace(/^data:[^,]*,/,''));const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);blob=new Blob([u],{type:'audio/ogg'})}
+  else{const r=await fetch(url);blob=new Blob([await r.arrayBuffer()],{type:'audio/ogg'})}
+  const sm=await aiSm();const r=await sm.json('Это голосовое сообщение. Перепиши ДОСЛОВНО, что сказал человек (русский, узбекский или английский). Имя помощника пиши как «Джарвис». Обычно говорят про фирму SPS Group: заказы, клиенты, долги, рулоны, склад, карниз, конёк, профнастил, этапы (лазер, резка, гибка), кто пришёл на работу, курс доллара, погода. Если речи нет — верни пустую строку. Ответь JSON {"text":"..."}',{images:[blob],models:['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-flash-latest']});
+  return String(r&&r.text||'').trim()}
 async function tgjLoop(){if(TGJ.on||!IS_OWNER||!DB)return;TGJ.on=true;
   while(true){try{const cd=await DB.doc('sk_cfg/tg').get(),c=cd.exists?cd.data():null;if(!c||!c.token||!c.chat||c.jarvis===false){await new Promise(r=>setTimeout(r,60000));continue}
       // одно устройство отвечает (кто первым занял; занятость обновляется каждые ~30 с)
@@ -4004,11 +4012,15 @@ async function tgjLoop(){if(TGJ.on||!IS_OWNER||!DB)return;TGJ.on=true;
       const url='https://api.telegram.org/bot'+c.token+'/getUpdates?timeout=25&offset='+(TGJ.off+1)+'&allowed_updates=%5B%22message%22%5D',CH=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.CapacitorHttp;let j;if(CH){const rr=await CH.request({url,method:'GET',readTimeout:35000,connectTimeout:15000});j=typeof rr.data=='string'?JSON.parse(rr.data):rr.data}else{const r=await fetch(url);j=await r.json()}
       if(!j.ok){await new Promise(r=>setTimeout(r,30000));continue}
       for(const u of j.result||[]){TGJ.off=Math.max(TGJ.off,u.update_id);try{await DB.doc('sk_cfg/tgpoll').set({dev:TGJ.dev,ts:Date.now(),off:TGJ.off})}catch(_){}
-        const m=u.message;if(!m||!m.chat||String(m.chat.id)!=String(c.chat))continue;const q=String(m.text||'').trim();if(!q)continue;
-        if(/^\/start/.test(q)){await tgMsg(c.token,c.chat,'Джарвис на связи, сэр. Спрашивайте: кто пришёл, заказы в цеху, долги, склад, курс.');continue}
+        const m=u.message;if(!m||!m.chat||String(m.chat.id)!=String(c.chat))continue;let q=String(m.text||m.caption||'').trim(),heard='';
+        const vf=m.voice||m.audio||m.video_note;if(vf&&vf.file_id){try{fetch('https://api.telegram.org/bot'+c.token+'/sendChatAction',{method:'POST',body:new URLSearchParams({chat_id:String(c.chat),action:'typing'})}).catch(()=>{})}catch(_){}
+          try{heard=await tgjVoice(c,vf.file_id)}catch(e){await tgMsg(c.token,c.chat,'Не смог прослушать голосовое, сэр. Напишите текстом, пожалуйста.');continue}
+          if(!heard){await tgMsg(c.token,c.chat,'Не расслышал, сэр. Повторите, пожалуйста.');continue}q=heard}
+        if(!q)continue;
+        if(/^\/start/.test(q)){await tgMsg(c.token,c.chat,'Джарвис на связи, сэр. Пишите или присылайте голосовые: кто пришёл, заказы в цеху, долги, склад, курс.');continue}
         try{fetch('https://api.telegram.org/bot'+c.token+'/sendChatAction',{method:'POST',body:new URLSearchParams({chat_id:String(c.chat),action:'typing'})}).catch(()=>{})}catch(_){}
         AIC_H.push({r:'a',t:'📨 Telegram: «'+q.slice(0,80)+'»'});let a='';try{a=await tgjAsk(q)}catch(e){a='Ошибка: '+(e&&e.message||e)}
-        await tgMsg(c.token,c.chat,a.replace(/<[^>]+>/g,'').slice(0,3900))}
+        await tgMsg(c.token,c.chat,((heard?'🎤 «'+heard+'»\n\n':'')+a).replace(/<[^>]+>/g,'').slice(0,3900))}
     }catch(_){await new Promise(r=>setTimeout(r,15000))}}}
 setTimeout(()=>{if(IS_OWNER)tgjLoop()},20000);setInterval(()=>{if(IS_OWNER&&!TGJ.on)tgjLoop()},120000);
 // ===================== Резервная копия всей базы =====================
