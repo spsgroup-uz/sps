@@ -3178,7 +3178,10 @@ setTimeout(pwaShow,500);
 // Рез: в точке профиля, отстоящей от стены на x, половинка длиннее (наружный угол) или короче (внутренний) на x·ctg(угол/2).
 const UG_DEMO=[{v:30,a:270,h:0},{v:20,a:0,h:0},{v:15,a:90,h:0},{v:60,a:45,h:-12},{v:15,a:90,h:0},{v:20,a:0,h:0},{v:80,a:45,h:15},{v:15,a:90,h:0},{v:20,a:0,h:0},{v:25,a:90,h:0}];
 let UG=store.get('rz_ugol',null)||{name:'Карниз (пример — впишите свои размеры)',segs:UG_DEMO.map(x=>({...x})),ang:90,typ:'out',L:300,n:1,teeth:0,tl:10,tw:5,tg:5,wall:'L',saved:[]};
-if(!UG.saved)UG.saved=[];if(UG.lock==null||!UG.v2){UG.lock=0;UG.teeth=1;UG.tl='8';UG.tw='5';UG.tg='5';UG.v2=1}['lw:12','ld:12','lt:10','ls:1.2','lp:80'].forEach(q=>{const[k,v]=q.split(':');if(UG[k]==null)UG[k]=v});
+if(!UG.saved)UG.saved=[];
+// готовый профиль SPS: карниз с двумя дугами (эскиз 15-4-2-2-дуга9-2-2-2-дуга9-2-2-5, подгибы 1 см)
+const UG_SPS1={name:'Карниз дуга SPS 15·9·9',wall:'L',segs:[{v:10,a:0,h:0},{v:150,a:180,h:0},{v:40,a:90,h:0},{v:20,a:0,h:0},{v:20,a:90,h:0},{v:81,a:45,h:-16.8},{v:20,a:90,h:0},{v:20,a:0,h:0},{v:20,a:90,h:0},{v:81,a:45,h:16.8},{v:20,a:0,h:0},{v:20,a:90,h:0},{v:50,a:135,h:0},{v:10,a:315,h:0}]};
+if(!UG.saved.some(p=>p.name==UG_SPS1.name))UG.saved.unshift(JSON.parse(JSON.stringify(UG_SPS1)));if(UG.lock==null||!UG.v2){UG.lock=0;UG.teeth=1;UG.tl='8';UG.tw='5';UG.tg='5';UG.v2=1}if(!UG.join){UG.join='hide'}if(UG.hs==null||!UG.v3){UG.hs=2;UG.v3=1}['lw:12','ld:12','lt:10','ls:1.2','lp:80','fh:12','fw:20','fa:6'].forEach(q=>{const[k,v]=q.split(':');if(UG[k]==null)UG[k]=v});
 function ugSave(){store.set('rz_ugol',UG)}
 // точки профиля (мм) + плотная выборка по развёртке: [{x,y,s}], и места загибов (s)
 function ugGeo(segs){let x=0,y=0,s=0;const V=[{x,y,b:0}],S=[{x,y,s:0}],bends=[],arcs=[];
@@ -3204,31 +3207,44 @@ function ugBlank(G){const k=1/Math.tan(num(UG.ang||90)*Math.PI/360),L=num(UG.L)|
   // зубчики — только на прямых отрезках, не ближе 6 мм к загибу
   const tl=num(UG.tl)||10,tw=num(UG.tw)||5,tg=num(UG.tg)||5,teeth=[];
   // зубчики на ОБЕИХ половинках, через один: у A — чётные, у B — нечётные места; на дугах — треугольные (пила)
-  if(UG.teeth){const stops=[0,...G.bends,G.W],inArc=s=>G.arcs.some(([a,b])=>s>a-0.1&&s<b+0.1),sh=UG._side=='B'?tw:0;
+  // СКРЫТЫЙ ШОВ: лепестки только у A (загибаются внутрь за B), у B чистый край — снаружи ни дырок, ни зубчиков
+  const HIDE=UG.join=='hide';
+  const HS=HIDE&&UG.hs,hsL=[];
+  // лепестки на ОБЕИХ половинках через один: A — чётные места, B — нечётные; каждый загибается внутрь за другую половинку.
+  // В лепестках A на прямых — прорезь по линии загиба; у B напротив неё — язычок (входит в прорезь и загибается)
+  if(HIDE){const stops=[0,...G.bends,G.W],inArc=s=>G.arcs.some(([a,b])=>s>a-0.1&&s<b+0.1),fw=num(UG.fw)||20,fa=num(UG.fa)||6,isB=UG._side=='B';
+    for(let i=0;i<stops.length-1;i++){const a=stops[i]+2.5,b=stops[i+1]-2.5;const arc=inArc((stops[i]+stops[i+1])/2),w=arc?fa:fw,g=arc?1:1.5;if(b-a<Math.min(w,5))continue;
+      let k=Math.max(1,Math.floor((b-a+g)/(w+g)));if(k>1&&k%2==0)k--;const ww=(b-a-(k-1)*g)/k;
+      for(let j=0;j<k;j++){const s0=a+j*(ww+g),own=(k==1||j%2==0)?'A':'B';
+        if(own=='A'){if(HS&&!arc&&ww>=12)hsL.push([s0,s0+ww]);if(!isB)teeth.push([s0,s0+ww,arc?2:0])}
+        else if(isB)teeth.push([s0,s0+ww,arc?2:0])}}}
+  if(UG.teeth&&!HIDE){const stops=[0,...G.bends,G.W],inArc=s=>G.arcs.some(([a,b])=>s>a-0.1&&s<b+0.1),sh=UG._side=='B'?tw:0;
     for(let i=0;i<stops.length-1;i++){const a=stops[i]+3,b=stops[i+1]-3;if(b-a<tw)continue;const arc=inArc((stops[i]+stops[i+1])/2);
       const ps=tw+tg,k=Math.floor((b-a+tg)/ps),off=a+((b-a)-(k*ps-tg))/2;
       for(let j=0;j<k;j++){const s0=off+j*ps;teeth.push([s0,s0+tw,0])}}}
   // замок «язычок + прорезь»: на прямых отрезках, по 1 на каждые lp мм; язычок A заходит за линию реза, прорезь B — на том же месте
-  const locks=[];if(UG.lock){const lw=num(UG.lw)||12,lp=num(UG.lp)||80,stops=[0,...G.bends,G.W],inArc=s=>G.arcs.some(([a,b])=>s>a-0.1&&s<b+0.1);
+  const HS2=HIDE&&UG.hs==2;const locks=HS&&!HS2?hsL.slice():[];if(UG.lock&&!HIDE){const lw=num(UG.lw)||12,lp=num(UG.lp)||80,stops=[0,...G.bends,G.W],inArc=s=>G.arcs.some(([a,b])=>s>a-0.1&&s<b+0.1);
     for(let i=0;i<stops.length-1;i++){const a=stops[i]+4,b=stops[i+1]-4;if(b-a<lw||inArc((stops[i]+stops[i+1])/2))continue;
       const n=Math.max(1,Math.floor((b-a)/lp)),st=(b-a)/n;for(let j=0;j<n;j++){const c=a+st*(j+0.5);locks.push([c-lw/2,c+lw/2])}}}
-  const ld=num(UG.ld)||12,lt=num(UG.lt)||10,ls=num(UG.ls)||1.2;
+  const ld=HS?(num(UG.fh)||12):(num(UG.ld)||12),lt=HS?8:(num(UG.lt)||10),ls=num(UG.ls)||1.2;
   // язычок — перпендикулярно линии реза; после загиба по углу он ложится на B на том же расстоянии от края → прорезь = отражение внутрь
   const nrm=(s0,s1)=>{const x0=xAt(s0),x1=xAt(s1),dx=x1-x0,dy=s1-s0,L=Math.hypot(dx,dy)||1;let nx=dy/L,ny=-dx/L;if(nx<0){nx=-nx;ny=-ny}return {x0,x1,nx,ny,tx:dx/L,ty:dy/L}};
   const slots=locks.map(([s0,s1])=>{const N=nrm(s0,s1),e=0.5,p=(x,y,k,t)=>[x+N.nx*k+N.tx*t,y+N.ny*k+N.ty*t];
     return [p(N.x0,s0,-ld+ls/2,-e),p(N.x1,s1,-ld+ls/2,e),p(N.x1,s1,-ld-ls/2,e),p(N.x0,s0,-ld-ls/2,-e)]});
   // обход: низ (Y=0) слева направо, рез снизу вверх (с зубчиками и прорезями), верх справа налево, торец сверху вниз (прорези)
-  const P=[[0,0]],sl=7;
-  const evs=[...G.bends.map(b=>({s:b,t:'b'})),...teeth.map(t=>({s:t[0],t:'t',e:t[1],arc:t[2]})),...(UG.noLockTabs?[]:locks).map(t=>({s:t[0],t:'l',e:t[1]}))].sort((p,q)=>p.s-q.s);
+  const P=[[0,0]],sl=HIDE?3:7;
+  const evs=[...G.bends.map(b=>({s:b,t:'b'})),...teeth.map(t=>({s:t[0],t:'t',e:t[1],arc:t[2]})),...(UG.noLockTabs?[]:locks).map(t=>({s:t[0],t:'l',e:t[1]})),...(HS2&&UG._side=='B'?hsL.map(([a,b])=>{const c=(a+b)/2;return {s:c-4,t:'g',e:c+4}}):[])].sort((p,q)=>p.s-q.s);
   let ci=0;const pushCut=uptoS=>{while(ci<cut.length&&cut[ci][1]<uptoS-1e-6){P.push(cut[ci]);ci++}};
-  evs.forEach(ev=>{if(ev.t=='b'){pushCut(ev.s);const x=xAt(ev.s);P.push([x,ev.s],[x-sl*sg,ev.s],[x,ev.s])}
+  evs.forEach(ev=>{if(ev.t=='b'){pushCut(ev.s);if(!HIDE){const x=xAt(ev.s);P.push([x,ev.s],[x-sl*sg,ev.s],[x,ev.s])}}
     else if(ev.t=='l'){pushCut(ev.s);const N=nrm(ev.s,ev.e),T=ld+lt,c=1.5,p=(x,y,k,t)=>[x+N.nx*k+N.tx*t,y+N.ny*k+N.ty*t];P.push([N.x0,ev.s],p(N.x0,ev.s,ld,0),p(N.x0,ev.s,T,c),p(N.x1,ev.e,T,-c),p(N.x1,ev.e,ld,0),[N.x1,ev.e]);while(ci<cut.length&&cut[ci][1]<=ev.e+1e-6)ci++}
-    else{pushCut(ev.s);const N=nrm(ev.s,ev.e),p=(x,y,k,t)=>[x+N.nx*k+N.tx*t,y+N.ny*k+N.ty*t];if(ev.arc){const sm=(ev.s+ev.e)/2;P.push([N.x0,ev.s],p(xAt(sm),sm,tl,0),[N.x1,ev.e])}else P.push([N.x0,ev.s],p(N.x0,ev.s,tl,0),p(N.x1,ev.e,tl,0),[N.x1,ev.e]);while(ci<cut.length&&cut[ci][1]<=ev.e+1e-6)ci++}});
+    else if(ev.t=='g'){pushCut(ev.s);const N=nrm(ev.s,ev.e),p=(x,y,k,t)=>[x+N.nx*k+N.tx*t,y+N.ny*k+N.ty*t],T=(num(UG.fh)||12)*0.5+6;P.push([N.x0,ev.s],p(N.x0,ev.s,T-3,0),p(N.x0,ev.s,T,2.5),p(N.x1,ev.e,T,-2.5),p(N.x1,ev.e,T-3,0),[N.x1,ev.e]);while(ci<cut.length&&cut[ci][1]<=ev.e+1e-6)ci++}
+    else{pushCut(ev.s);const N=nrm(ev.s,ev.e),p=(x,y,k,t)=>[x+N.nx*k+N.tx*t,y+N.ny*k+N.ty*t];if(ev.arc==2){const hh=num(UG.fh)||12,w=ev.e-ev.s,c=w/3;P.push([N.x0,ev.s],p(N.x0,ev.s,hh-c,0),p(N.x0,ev.s,hh,c),p(N.x1,ev.e,hh,-c),p(N.x1,ev.e,hh-c,0),[N.x1,ev.e])}else if(ev.arc){const sm=(ev.s+ev.e)/2;P.push([N.x0,ev.s],p(xAt(sm),sm,tl,0),[N.x1,ev.e])}else{const hh=HIDE?(num(UG.fh)||12):tl,c=HIDE?Math.min(1.5,(ev.e-ev.s)/4):0;P.push([N.x0,ev.s],p(N.x0,ev.s,hh,c),p(N.x1,ev.e,hh,-c),[N.x1,ev.e])}while(ci<cut.length&&cut[ci][1]<=ev.e+1e-6)ci++}});
   pushCut(G.W+1);P.push(cut[cut.length-1]);
   P.push([0,G.W]);G.bends.slice().reverse().forEach(b=>P.push([0,b],[sl,b],[0,b]));
   // убрать повторы
   const Q=[];P.forEach(p=>{const q=Q[Q.length-1];if(!q||Math.hypot(q[0]-p[0],q[1]-p[1])>0.05)Q.push(p)});
-  const mx=Math.max(...Q.map(p=>p[0]));return {P:Q,maxX:mx,minCut:Math.min(...cut.map(c=>c[0])),k,slots,locks}}
+  const mx=Math.max(...Q.map(p=>p[0]));const slotsA=HS2&&UG._side!='B'?hsL.map(([a,b])=>{const c=(a+b)/2,N=nrm(c-5,c+5),p=(x,y,k,t)=>[x+N.nx*k+N.tx*t,y+N.ny*k+N.ty*t],k0=0,w=1.6;return [p(N.x0,c-5,k0-w/2,0),p(N.x1,c+5,k0-w/2,0),p(N.x1,c+5,k0+w/2,0),p(N.x0,c-5,k0+w/2,0)]}):[];
+  return {P:Q,maxX:mx,minCut:Math.min(...cut.map(c=>c[0])),k,slots:HIDE&&(!HS||HS2)?[]:slots,slotsA,locks,cut}}
 function ugMirror(P,mx){return P.map(([x,y])=>[mx-x,y]).reverse()}
 function ugSvg(){const G=ugGeo(UG.segs);if(!G.W)return '<div class="skcalc">Впишите профиль</div>';
   // профиль
@@ -3240,7 +3256,7 @@ function ugSvg(){const G=ugGeo(UG.segs);if(!G.W)return '<div class="skcalc">Вп
   // половинка A
   const B=ugBlank(G),s2=Math.min(220/B.maxX,190/G.W),ox=160;
   e+='<polygon points="'+B.P.map(p=>(ox+p[0]*s2).toFixed(1)+','+(10+p[1]*s2).toFixed(1)).join(' ')+'" fill="#e0e7ff" stroke="#1e1b4b" stroke-width="1.2"/>';
-  if(UG.lock)B.slots.forEach(S=>{e+='<polygon points="'+S.map(p=>(ox+p[0]*s2).toFixed(1)+','+(10+p[1]*s2).toFixed(1)).join(' ')+'" fill="none" stroke="#dc2626" stroke-width="1" stroke-dasharray="2 2"/>'});
+  if(UG.lock||UG.hs)[...B.slots,...(B.slotsA||[])].forEach(S=>{e+='<polygon points="'+S.map(p=>(ox+p[0]*s2).toFixed(1)+','+(10+p[1]*s2).toFixed(1)).join(' ')+'" fill="none" stroke="#dc2626" stroke-width="1" stroke-dasharray="2 2"/>'});
   e+='<text x="'+(ox+4)+'" y="'+(10+G.W*s2+14)+'" font-size="11" fill="#334155">A · '+fmt(Math.round(B.maxX))+' × '+fmt(Math.round(G.W))+' мм</text>';
   return '<svg viewBox="0 0 400 '+Math.max(200,Math.round(30+G.W*s2))+'" style="width:100%;background:#f8fafc;border:1px solid var(--line);border-radius:12px">'+e+'</svg>'+
     '<div class="skcalc">Развёртка: <b>'+fmt(Math.round(G.W*10)/10)+' мм</b> · половинка: <b>'+fmt(Math.round(B.maxX))+' мм</b> по длинному краю · 2 половинки (A и зеркальная B) × '+(num(UG.n)||1)+' шт</div>'}
@@ -3252,10 +3268,11 @@ function ugHtml(){const f=(k,ph,w)=>'<input data-ugf="'+k+'" inputmode="decimal"
    '<label>Название<input data-ugf="name" value="'+esc(UG.name||'')+'"></label>'+
    '<div class="rw2" style="gap:6px;flex-wrap:wrap;margin:6px 0">'+ch('typ','out','⌐ Наружный')+ch('typ','in','⌙ Внутренний')+ch('wall','L','Стена слева')+ch('wall','R','Стена справа')+'</div>'+
    '<div class="two"><label>Угол стен, °'+f('ang','90')+'</label><label>Длина по стене, мм'+f('L','300')+'</label></div>'+
-   '<div class="two"><label>Углов, шт'+f('n','1')+'</label><label>Соединение '+ch('lock',1,'🔒 Замок')+ch('lock',0,'нет')+'</label></div>'+
-   (UG.lock?'<div style="font-size:12px;color:var(--mut)">Язычок A: ширина '+f('lw','12',44)+' до загиба '+f('ld','12',44)+' кончик '+f('lt','10',44)+' мм · прорезь B '+f('ls','1.2',44)+' мм · шаг '+f('lp','80',44)+' мм<br>A: язычок загибается по линии реза внутрь, ложится за B, кончик входит в прорезь B и загибается — без саморезов.</div>':'')+
-   '<div class="rw2" style="gap:6px;margin-top:4px">Зубчики '+ch('teeth',1,'есть')+ch('teeth',0,'нет')+'</div>'+
-   (UG.teeth?'<div style="font-size:12px;color:var(--mut)">Зубчик: длина '+f('tl','10',46)+' ширина '+f('tw','5',46)+' шаг '+f('tg','5',46)+' мм (одинаковые, на обеих половинках, по всему резу)</div>':'')+
+   '<label>Углов, шт'+f('n','1')+'</label><div class="rw2" style="gap:6px;flex-wrap:wrap;margin:6px 0">Соединение: '+ch('join','hide','✨ Скрытый шов')+ch('join','lock','🔒 Замок')+ch('join','cut','Просто рез')+'</div>'+
+   (UG.join=='hide'?'<div class="rw2" style="gap:6px;margin:4px 0;flex-wrap:wrap">Крепление: '+ch('hs',2,'⭐ язычки B в лепестки A')+ch('hs',0,'клей')+ch('hs',1,'прорези в B')+'</div>'+(UG.hs==2?'<div style="font-size:12px;color:var(--mut)">Лепестки на обеих половинках через один: лепесток A, лепесток B, лепесток A… Каждый загибается внутрь за другую половинку. В прямых лепестках A — прорезь ровно по красной линии, у B напротив — язычок: входит в прорезь и загибается. Всё внутри — снаружи ни дырок, ни язычков.</div>':'')+'<div style="font-size:12px;color:var(--mut)">'+(UG.hs?'На прямых лепестки A с язычком 8 мм: язычок проходит в прорезь B ('+f('ls','1.2',44)+' мм) и загибается — держит без клея. На дугах — простые лепестки.<br>':'')+'Лепестки только у A: высота '+f('fh','12',44)+' мм, на прямых '+f('fw','20',44)+' мм, на дугах '+f('fa','6',44)+' мм.<br>Лепестки загибаются по красной линии <b>внутрь</b> и ложатся за B. Снаружи — ровный шов без дырок и зубчиков. Изнутри прижать и закрепить герметиком / клеем по металлу (или заклёпками изнутри, не насквозь).</div>':'')+
+   (UG.join=='lock'&&UG.lock?'<div style="font-size:12px;color:var(--mut)">Язычок A: ширина '+f('lw','12',44)+' до загиба '+f('ld','12',44)+' кончик '+f('lt','10',44)+' мм · прорезь B '+f('ls','1.2',44)+' мм · шаг '+f('lp','80',44)+' мм<br>A: язычок загибается по линии реза внутрь, ложится за B, кончик входит в прорезь B и загибается — без саморезов.</div>':'')+
+   (UG.join=='lock'?'<div class="rw2" style="gap:6px;margin-top:4px">Зубчики '+ch('teeth',1,'есть')+ch('teeth',0,'нет')+'</div>':'')+
+   (UG.join=='lock'&&UG.teeth?'<div style="font-size:12px;color:var(--mut)">Зубчик: длина '+f('tl','10',46)+' ширина '+f('tw','5',46)+' шаг '+f('tg','5',46)+' мм (одинаковые, на обеих половинках, по всему резу)</div>':'')+
    '<div id="ugPrev" style="margin-top:8px">'+ugSvg()+'</div>'+
    '<div style="font-weight:700;margin:8px 0 4px">Профиль (мм). Прогиб — для дуги: + наружу, − внутрь, 0 — прямой</div>'+
    '<div id="ugSegs">'+UG.segs.map((g,i)=>'<div class="dws" data-ugs="'+i+'" style="flex-wrap:wrap"><b>'+(i+1)+'</b><input data-ugv="v" inputmode="decimal" value="'+esc(String(g.v))+'" style="width:56px;text-align:center"><span>мм</span>'+
@@ -3277,12 +3294,12 @@ document.addEventListener('change',e=>{if(e.target.id!='ugCat'||!e.target.value)
   const P=PTS[it.icon],D=DEFSEG[it.icon];UG.name=it.name;UG.segs=[];for(let i=0;i<P.length-1;i++){const dx=P[i+1][0]-P[i][0],dy=P[i+1][1]-P[i][1];UG.segs.push({v:Math.round(num(D[i])*100)/10,a:Math.round(((Math.atan2(dy,dx)*180/Math.PI)+360)%360),h:0})}
   ugSave();ugRe();toast('Профиль взят из каталога — проверьте размеры и дуги')});
 document.addEventListener('click',e=>{const t=e.target;if(!t.closest('#ugBox'))return;const r=t.closest('[data-ugs]');
-  const c=t.closest('[data-ugc]');if(c){UG[c.dataset.ugc]=isNaN(+c.dataset.v)?c.dataset.v:+c.dataset.v;ugSave();ugRe();return}
+  const c=t.closest('[data-ugc]');if(c){UG[c.dataset.ugc]=isNaN(+c.dataset.v)?c.dataset.v:+c.dataset.v;if(c.dataset.ugc=='join'){UG.lock=UG.join=='lock'?1:0;if(UG.join=='cut')UG.teeth=0;if(UG.join=='lock'&&UG.teeth==null)UG.teeth=1}ugSave();ugRe();return}
   const a=t.closest('[data-uga]');if(a&&r){UG.segs[+r.dataset.ugs].a=+a.dataset.uga;ugSave();ugRe();return}
   if(t.closest('[data-ugx]')&&r){if(UG.segs.length>1)UG.segs.splice(+r.dataset.ugs,1);ugSave();ugRe();return}
   if(t.closest('[data-ugadd]')){const l=UG.segs[UG.segs.length-1];UG.segs.push({v:'',a:l?(num(l.a)+90)%360:0,h:0});ugSave();ugRe();const q=$('ugBox').querySelectorAll('[data-ugv="v"]');const n=q[q.length-1];if(n)n.focus();return}
   if(t.closest('[data-ugkeep]')){const nm=(UG.name||'Профиль').trim();const i=UG.saved.findIndex(p=>p.name==nm);const p={name:nm,segs:UG.segs.map(x=>({...x}))};if(i>=0)UG.saved[i]=p;else UG.saved.push(p);ugSave();ugRe();toast('Профиль сохранён');return}
-  const ld=t.closest('[data-ugload]');if(ld){const p=UG.saved[+ld.dataset.ugload];UG.name=p.name;UG.segs=p.segs.map(x=>({...x}));ugSave();ugRe();return}
+  const ld=t.closest('[data-ugload]');if(ld){const p=UG.saved[+ld.dataset.ugload];UG.name=p.name;UG.segs=p.segs.map(x=>({...x}));if(p.wall)UG.wall=p.wall;ugSave();ugRe();return}
   const dd=t.closest('[data-ugdel]');if(dd){UG.saved.splice(+dd.dataset.ugdel,1);ugSave();ugRe();return}});
 // ===== ЖАЛЮЗИ МЕЖСТЕННЫЕ: ламели «ёлочка» + стойки П с прорезями. Соседи не видят друг друга, воздух проходит =====
 let JAL=store.get('rz_jal',null)||{};const JAL_DEF={pm2:'',W:200,H:200,bw:80,leg:50,hem:20,ang:90,step:80,fl:50,web:90,ins:20,sl:1.5,mg:20};
@@ -3548,11 +3565,11 @@ function ugDxfText(){const G=ugGeo(UG.segs);if(!G.W)return null;const B=ugBlank(
   const tx=(x,y,h,s,ly)=>a(0,'TEXT',8,ly||'TEXT',10,x.toFixed(2),20,y.toFixed(2),30,0,40,h,1,lat(String(s)));
   const pl=(pts,x,y,ly,cl=1)=>{a(0,'POLYLINE',8,ly||'CUT',66,1,10,0,20,0,30,0,70,cl);pts.forEach(p=>{a(0,'VERTEX',8,ly||'CUT',10,(x+p[0]).toFixed(3),20,(y+p[1]).toFixed(3),30,0);if(p[2])a(42,p[2].toFixed(6))});a(0,'SEQEND',8,ly||'CUT')};
   a(0,'SECTION',2,'HEADER',9,'$ACADVER',1,'AC1009',9,'$DWGCODEPAGE',3,'ANSI_1251',9,'$INSUNITS',70,4,0,'ENDSEC');
-  a(0,'SECTION',2,'TABLES',0,'TABLE',2,'LAYER',70,3);[['CUT',7],['TEXT',3],['FORMA',4]].forEach(([nm,c])=>a(0,'LAYER',2,nm,70,0,62,c,6,'CONTINUOUS'));a(0,'ENDTAB',0,'ENDSEC');
+  a(0,'SECTION',2,'TABLES',0,'TABLE',2,'LAYER',70,3);[['CUT',7],['TEXT',3],['FORMA',4],['BEND',1]].forEach(([nm,c])=>a(0,'LAYER',2,nm,70,0,62,c,6,'CONTINUOUS'));a(0,'ENDTAB',0,'ENDSEC');
   a(0,'SECTION',2,'ENTITIES');
   const gap=Math.max(80,B.maxX*0.15),xB=B.maxX+gap;
-  pl(B.P,0,0);pl(Bm,xB,0);(B0.slots||[]).forEach(S=>pl(ugMirror(S,B0.maxX),xB,0));
-  tx(0,G.W+40,40,'A - '+n+' sht');tx(xB,G.W+40,40,'B - '+n+' sht');
+  pl(B.P,0,0);pl(Bm,xB,0);(B.slotsA||[]).forEach(S=>pl(S,0,0));if(UG.join=='hide'&&B.cut)pl(B.cut.map(c=>[c[0],c[1]]),0,0,'BEND',0);(B0.slots||[]).forEach(S=>pl(ugMirror(S,B0.maxX),xB,0));
+  tx(0,G.W+40,40,'A - '+n+' sht');if(UG.join=='hide')tx(0,-60,30,'A: lepestki zagnut vnutr po krasnoy linii');tx(xB,G.W+40,40,'B - '+n+' sht');
   // форма профиля (настоящий размер) над деталями — слой FORMA, лазер не режет
   const ys=G.S.map(p=>p.y),xs=G.S.map(p=>p.x),fy=G.W+140,fx=0;
   pl(G.V.map(v=>[v.x-Math.min(...xs),(Math.max(...ys)-v.y),-v.b]),fx,fy,'FORMA',0);
@@ -3569,7 +3586,7 @@ function ugFromAI(r){const S=[];const ang=d=>typeof d=='number'?d:(UG_D8[String(
       S.push({v:Math.round(ch*10)/10,a:Math.round(((a0+t/2)+360)%360),h:Math.round((t>0?-sag:sag)*10)/10})}
     else S.push({v:Math.round(L*10)/10,a:ang(g.dir),h:0})});return S}
 async function ugPhoto(file){const b=$('ugBox');if(!b)return;toast('✦ Джарвис читает эскиз…');
-  const P='Это эскиз профиля металлического карниза (поперечное сечение), нарисованный от руки. Цифры — размеры в САНТИМЕТРАХ. Жирные кривые линии — ДУГИ (цифра у дуги — длина дуги по металлу). Маленькие закорючки на концах — загибы (подгибы) примерно 1 см назад. '+
+  const P='Это эскиз профиля металлического карниза (поперечное сечение), нарисованный от руки. Цифры — размеры в САНТИМЕТРАХ. Жирные кривые линии — ДУГИ (цифра у дуги — длина дуги по металлу). Маленькие закорючки на концах — загибы (подгибы) примерно 1 см назад. Короткие черточки поперёк линии — это границы дуги (где дуга начинается и кончается). Цифра стоит рядом со своим отрезком. Пример похожего эскиза: подгиб 1 right, 15 left, 4 down, 2 right, 2 down, дуга 9 from right to down, 2 down, 2 right, 2 down, дуга 9 from down to right, 2 right, 2 down, 5 down-left, подгиб 1 up-right. '+
    'Опиши профиль как цепочку отрезков от ОДНОГО конца до другого, по порядку, без пропусков. Направления на рисунке: right, left, up, down, up-right, up-left, down-right, down-left (вверх — к верху листа). '+
    'Для прямого: {"type":"line","len_cm":число,"dir":"..."}. Для дуги: {"type":"arc","len_cm":длина,"from":"направление в начале дуги","to":"направление в конце дуги"}. Загиб на конце — отдельный отрезок {"type":"line","len_cm":1,"dir":"противоположно предыдущему"}. '+
    'Определи, с какой стороны стена (куда крепится деталь): "wall":"L" или "R". Дай короткое название. Ответь JSON {"name":"...","wall":"L|R","segs":[...],"note":"что неясно на рисунке"}';
