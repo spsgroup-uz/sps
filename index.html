@@ -3992,6 +3992,25 @@ async function audOpen(){let L=[];try{const sn=await DB.collection('audit').orde
   skOpen('📜 Журнал изменений','<div style="display:flex;flex-wrap:wrap;gap:6px">'+[['*','Все'],['del','🗑 Удаления'],...who.map(u=>[u,u?whoName(u):'Руководитель'])].map(([k,t])=>'<button type="button" class="chip" data-audf="'+esc(k)+'">'+esc(t)+'</button>').join('')+'</div><div id="audL" style="max-height:62vh;overflow:auto"></div>',()=>$('mSk').classList.remove('show'),'Закрыть');
   $('skForm').onclick=e=>{const b=e.target.closest('[data-audf]');if(b){AUD_F=b.dataset.audf;draw()}};draw()}
 document.addEventListener('click',e=>{if(e.target.closest('#audBtn')){drawer(false);audOpen()}});
+// ===================== ДЖАРВИС В TELEGRAM: пишете своему боту — отвечает Джарвис (пока программа открыта у руководителя) =====================
+const TGJ={on:false,dev:(()=>{let d=localStorage.getItem('sps_dev');if(!d){d=Math.random().toString(36).slice(2,10);localStorage.setItem('sps_dev',d)}return d})(),off:0,busy:false,last:0};
+async function tgjAsk(q){if(!$('aicQ'))aicOpen();const v=AIC_VOICE;AIC_VOICE=false;try{for(let i=0;i<60&&AIC_BUSY;i++)await new Promise(r=>setTimeout(r,500));const n0=AIC_H.length;$('aicQ').value=q;await aicSend();for(let i=0;i<120&&AIC_BUSY;i++)await new Promise(r=>setTimeout(r,500));
+    const a=AIC_H.slice(n0).reverse().find(m=>m.r=='a');const t=a?String(a.t):'';return t&&t!='…'?t:'Извините, сэр, ИИ сейчас не ответил. Попробуйте ещё раз через минуту.'}finally{AIC_VOICE=v}}
+async function tgjLoop(){if(TGJ.on||!IS_OWNER||!DB)return;TGJ.on=true;
+  while(true){try{const cd=await DB.doc('sk_cfg/tg').get(),c=cd.exists?cd.data():null;if(!c||!c.token||!c.chat||c.jarvis===false){await new Promise(r=>setTimeout(r,60000));continue}
+      // одно устройство отвечает (кто первым занял; занятость обновляется каждые ~30 с)
+      const pd=await DB.doc('sk_cfg/tgpoll').get(),p=pd.exists?pd.data():{};if(p.dev&&p.dev!=TGJ.dev&&Date.now()-num(p.ts)<75000){await new Promise(r=>setTimeout(r,30000));continue}
+      TGJ.off=Math.max(TGJ.off,num(p.off));await DB.doc('sk_cfg/tgpoll').set({dev:TGJ.dev,ts:Date.now(),off:TGJ.off});
+      const url='https://api.telegram.org/bot'+c.token+'/getUpdates?timeout=25&offset='+(TGJ.off+1)+'&allowed_updates=%5B%22message%22%5D',CH=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.CapacitorHttp;let j;if(CH){const rr=await CH.request({url,method:'GET',readTimeout:35000,connectTimeout:15000});j=typeof rr.data=='string'?JSON.parse(rr.data):rr.data}else{const r=await fetch(url);j=await r.json()}
+      if(!j.ok){await new Promise(r=>setTimeout(r,30000));continue}
+      for(const u of j.result||[]){TGJ.off=Math.max(TGJ.off,u.update_id);try{await DB.doc('sk_cfg/tgpoll').set({dev:TGJ.dev,ts:Date.now(),off:TGJ.off})}catch(_){}
+        const m=u.message;if(!m||!m.chat||String(m.chat.id)!=String(c.chat))continue;const q=String(m.text||'').trim();if(!q)continue;
+        if(/^\/start/.test(q)){await tgMsg(c.token,c.chat,'Джарвис на связи, сэр. Спрашивайте: кто пришёл, заказы в цеху, долги, склад, курс.');continue}
+        try{fetch('https://api.telegram.org/bot'+c.token+'/sendChatAction',{method:'POST',body:new URLSearchParams({chat_id:String(c.chat),action:'typing'})}).catch(()=>{})}catch(_){}
+        AIC_H.push({r:'a',t:'📨 Telegram: «'+q.slice(0,80)+'»'});let a='';try{a=await tgjAsk(q)}catch(e){a='Ошибка: '+(e&&e.message||e)}
+        await tgMsg(c.token,c.chat,a.replace(/<[^>]+>/g,'').slice(0,3900))}
+    }catch(_){await new Promise(r=>setTimeout(r,15000))}}}
+setTimeout(()=>{if(IS_OWNER)tgjLoop()},20000);setInterval(()=>{if(IS_OWNER&&!TGJ.on)tgjLoop()},120000);
 // ===================== Резервная копия всей базы =====================
 const BK_TOP=['own/cash/list','own/clients/list','own/exp/list','own/tab/days','own/tags/list','audit','orders','sk_moves','clients','prod','sk_items','sk_cfg','own','pub','sk_pub','staff'],BK_USER=['uo/{u}/orders','um/{u}/moves','um/{u}/tk','um/{u}/cash','um/{u}/inbox'];
 async function bkCollect(){const data={},cnt={};const grab=async p=>{try{const sn=await DB.collection(p).get();if(!sn.docs.length)return;data[p]={};sn.docs.forEach(d=>data[p][d.id]=d.data());cnt[p]=sn.docs.length}catch(_){}};
