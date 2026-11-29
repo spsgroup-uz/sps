@@ -247,6 +247,8 @@ header{position:sticky}
   .bar{left:0}
   header .tabs{display:none}
   body.navhide #drawer{transform:translateX(-100%)}
+  body.navhide #drawer.open{transform:none;box-shadow:6px 0 30px rgba(15,23,42,.3)}
+  body.navhide #drawerBg.show{display:block!important}
   body.navhide header,body.navhide main,body.navhide .bar{margin-left:0}
   body.navhide header .tabs{display:flex}
 }
@@ -638,6 +640,17 @@ body.worker.tsex main>#vProd{display:block!important}body.worker.tsex main>#vPro
 .pmach{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.pmach .chip{min-width:46px;font-size:17px;font-weight:800}
 .wkr{padding:9px 0;border-top:1px solid var(--line)}.wkr:first-of-type{border-top:0}.wkb{height:8px;border-radius:5px;background:linear-gradient(90deg,#6366f1,#22c55e);margin-top:5px}.wks{font-size:13px;color:var(--mut)}
 .cutl{font-size:11px;color:#0f766e;margin-top:1px}
+
+.pan{position:fixed;inset:0;z-index:30;background:var(--bg,#f1f5f9);display:flex;flex-direction:column}
+.panh{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#0f172a;color:#fff;font-size:17px}.panh b{flex:1}.panx{border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:10px;width:40px;height:36px;font-size:18px}
+.panb{flex:1;overflow:auto;padding:10px 12px 90px}
+body.panopen .modal{z-index:9999}body.panopen #bnav{display:none}
+.aoc{padding:10px 12px;margin-bottom:8px}.aost{background:#e0e7ff;color:#1e3a8a;border-radius:8px;padding:3px 8px;font-size:13px;font-weight:700}
+.bd{display:flex;gap:10px;overflow-x:auto;align-items:flex-start;padding-bottom:10px;scroll-snap-type:x mandatory}
+.bdc{flex:0 0 250px;background:#e2e8f0;border-radius:14px;padding:8px;scroll-snap-align:start}.bdch{font-weight:800;padding:4px 4px 8px;display:flex;justify-content:space-between}.bdch span{background:#fff;border-radius:9px;padding:0 8px}
+.bdk{background:#fff;border-radius:12px;padding:9px 10px;margin-bottom:8px;box-shadow:0 1px 3px rgba(15,23,42,.12);border-left:4px solid #94a3b8}.bdk.amb{border-left-color:#f59e0b;background:#fffbeb}.bdk.red{border-left-color:#dc2626;background:#fef2f2}.bdk small{color:#0f766e;font-weight:700}.bdk .stb{margin-top:6px}.bdk .stn{width:100%}
+.mcr{padding:10px;margin-bottom:8px}.mcr select,.mcr input{padding:9px;border:1px solid var(--line,#cbd5e1);border-radius:10px;font-size:15px;font-family:inherit}
+.pmach .chip{margin:3px}
 </style>
 </head>
 <body class="worker">
@@ -668,7 +681,9 @@ body.worker.tsex main>#vProd{display:block!important}body.worker.tsex main>#vPro
   <button class="dl" data-dtab="cli">👤 Клиент</button>
   <button class="dl" data-dtab="log">📒 Журнал и долги</button>
   <button class="dl" data-dtab="des">📐 Дизайны</button>
+  <button class="dl" id="aoBtn">🗂 Все заказы (поиск)</button>
   <button class="dl" data-dtab="prod">🏭 Цех: этапы заказов</button>
+  <button class="dl" id="bdBtn">📋 Доска цеха</button>
   <button class="dl" data-dtab="dxf">📐 Расчёт по DXF</button>
   <button class="dl" data-dtab="ugol">📐 Угол карниза → DXF</button>
   <button class="dl" id="pwaBtn" hidden>📲 Установить приложение</button>
@@ -682,6 +697,7 @@ body.worker.tsex main>#vProd{display:block!important}body.worker.tsex main>#vPro
   <button class="dl own-only" data-dtab="rate">🏆 Рейтинг продавцов</button>
   <button class="dl own-only" data-dtab="mst">🧰 Мастера (усто)</button>
   <button class="dl own-only" data-dtab="usr">👥 Пользователи и роли</button>
+  <button class="dl own-only" id="mcBtn">🛠 Станки и пары</button>
   <button class="dl own-only" id="audBtn">📜 Журнал изменений</button>
   <button class="dl own-only" id="bkBtn">💾 Резервная копия базы</button>
   <button class="dl" data-dtab="me">📍 Я пришёл / ушёл</button>
@@ -844,7 +860,7 @@ body.worker.tsex main>#vProd{display:block!important}body.worker.tsex main>#vPro
   <button id="bPrint" class="pri">🖨 Печать</button>
 </div>
 
-<nav id="bnav"><button data-bn="home" class="own-only">🏠<span>Главная</span></button><button data-bn="me" class="wk-only">📍<span>Отметка</span></button><button data-bn="order">🧾<span>Заказ</span><b class="bnb" id="badge3"></b></button><button data-bn="des">📐<span>Дизайны</span></button><button data-bn="log">📒<span>Журнал</span></button><button data-bn="cl" class="cl-nav">👥<span>Клиенты</span></button><button data-bn="more">☰<span>Ещё</span></button></nav>
+<nav id="bnav"><button data-bn="home" class="own-only">🏠<span>Главная</span></button><button data-bn="me" class="wk-only">📍<span>Отметка</span></button><button data-bn="order">🧾<span>Заказ</span><b class="bnb" id="badge3"></b></button><button data-bn="des">📐<span>Дизайны</span></button><button data-bn="log">📒<span>Журнал</span></button><button data-bn="cl" class="cl-nav">👥<span>Клиенты</span></button><button data-bn="more">☰<span>Меню</span></button></nav>
 <div class="toast" id="toast"></div>
 
 <div class="modal" id="mOwn"><div class="box">
@@ -1790,7 +1806,7 @@ $('drawer').addEventListener('click',e=>{const b=e.target.closest('[data-dtab]')
 function tab(w){try{namesStart()}catch(_){}try{if(['cli','ord','cat','cl'].includes(w))clStart()}catch(_){}if(typeof IS_OWNER!='undefined'&&!IS_OWNER){const ok=document.body.classList.contains('sales')?['me','cat','ord','cli','log','des','prod','cl']:['me'];if(!ok.includes(w))w='me'}document.body.classList.toggle('t-work',['cat','ord','cli','cl','log','prod'].includes(w));if(w=='me')setTimeout(meNewRender,50);if(!TAB_BACK&&curTab&&curTab!=w){TAB_HIST.push(curTab);if(TAB_HIST.length>30)TAB_HIST.shift()}curTab=w;$('vProd').hidden=w!='prod';if(w=='prod')renderProd();if(['cat','ord','cli'].includes(w))store.set('rz_step',w);$('vDes').hidden=w!='des';if(w=='des'){const rb=$('cliRoomBox');if(rb){if(rb.parentNode!==$('desBody')){$('desBody').appendChild(rb);rb.open=true}renderCli()}else $('desBody').innerHTML='<div class="card" style="text-align:center"><div style="font-weight:800;margin-bottom:8px">Скат, Дила, Палма и Аликафон считаются в режиме Тунукабонд</div><a class="pri" href="#tun" style="display:inline-block;padding:12px 18px;border-radius:12px;text-decoration:none">🧩 Перейти в Тунукабонд</a></div>'}document.body.classList.toggle('stepv',['cat','ord','cli'].includes(w));document.querySelectorAll('[data-step]').forEach(x=>x.classList.toggle('on',x.dataset.step==w));document.querySelectorAll('[data-bn]').forEach(x=>x.classList.toggle('on',x.dataset.bn==w||(x.dataset.bn=='order'&&['cat','ord','cli'].includes(w))));$('vTab').hidden=w!='tab';if(w=='tab')renderTab();$('vMe').hidden=w!='me';if(w=='me')renderMe();$('vCl').hidden=w!='cl';if(w=='cl')renderCl();$('vPl').hidden=w!='pl';if(w=='pl')renderPl();$('vHome').hidden=w!='home';if(w=='home')renderHome();setTimeout(drawerSync,0);$('vSk').hidden=w!='sk';$('tSk').classList.toggle('on',w=='sk');$('vCat').hidden=w!='cat';$('vOrd').hidden=w!='ord';$('vLog').hidden=w!='log';$('vCli').hidden=w!='cli';$('tCat').classList.toggle('on',w=='cat');$('tOrd').classList.toggle('on',w=='ord');$('tLog').classList.toggle('on',w=='log');$('tCli').classList.toggle('on',w=='cli');document.querySelector('.bar').hidden=['log','sk','tab','me','cl','pl','home','des','prod'].includes(w);window.scrollTo(0,0)}
 $('tLog').onclick=()=>{renderLog();tab('log')};
 document.addEventListener('click',e=>{const st=e.target.closest('[data-step]');if(st){({cat:'tCat',ord:'tOrd',cli:'tCli'})[st.dataset.step]&&$(({cat:'tCat',ord:'tOrd',cli:'tCli'})[st.dataset.step]).click();return}
-  const bn=e.target.closest('[data-bn]');if(bn){const w=bn.dataset.bn;if(w=='more'){drawer(true);return}if(w=='order'){const s0=store.get('rz_step','cat');$(({cat:'tCat',ord:'tOrd',cli:'tCli'})[s0]||'tCat').click();return}if(w=='log'){$('tLog').click();return}tab(w);return}
+  const bn=e.target.closest('[data-bn]');if(bn){const w=bn.dataset.bn;if(w=='more'){const d=$('drawer');if(innerWidth>=900&&!document.body.classList.contains('navhide')){d.scrollTop=0;d.animate([{boxShadow:'0 0 0 4px #6366f1'},{boxShadow:'none'}],{duration:900})}else drawer(!d.classList.contains('open'));return}if(w=='order'){const s0=store.get('rz_step','cat');$(({cat:'tCat',ord:'tOrd',cli:'tCli'})[s0]||'tCat').click();return}if(w=='log'){$('tLog').click();return}tab(w);return}
   const dt=e.target.closest('[data-dt]');if(dt){const k=dt.dataset.dt;if(k=='dxf')dxfOpen();else if(k=='ugol')ugOpen();else if(k=='jal')jalOpen();else if(k=='img')imgOpen();else if(k=='drw'&&typeof drwOpen=='function')drwOpen();return}
   if(e.target.closest('[data-godes]')){tab('des');return}});
 $('tSk').onclick=()=>{renderSk();tab('sk')};
@@ -1873,7 +1889,7 @@ function myShop(){if(IS_OWNER||typeof ROLES=='undefined')return '';return String
 function prodLines(L){return (L||[]).slice(0,60).map(l=>({ic:l.icon||'',n:l.name||'',len:l.len||'',qty:l.qty||'',u:l.unit||'',seg:(l.seg||[]).join('·'),note:l.note||''}))}
 function prodData(o){return {client:o.client||'',date:o.date||'',mode:o.mode||'roof',color:o.color||'',note:o.note||'',lines:prodLines(o.lines),photo:o.paper&&o.photo&&o.photo.length<400000?o.photo:'',paper:!!o.paper,col:o._col||'',ts:o.ts||Date.now(),seller:o._by?whoName(o._by):'руководитель'}}
 async function prodSync(o,extra){if(!DB||!o||!o.id)return;try{await DB.doc('prod/'+o.id).set({...prodData(o),...(extra||{})},{merge:true})}catch(_){}}
-function prodStart(){staffLoad();if(PROD_ON||!DB)return;PROD_ON=true;DB.collection('prod').onSnapshot(sn=>{PROD={};sn.docs.forEach(d=>PROD[d.id]={id:d.id,...d.data()});if(curTab=='log')renderLog();renderProd();if(curTab=='tab'&&TB_SEG=='work')renderWork()},()=>{})}
+function prodStart(){staffLoad();try{machStart()}catch(_){}if(PROD_ON||!DB)return;PROD_ON=true;DB.collection('prod').onSnapshot(sn=>{PROD={};sn.docs.forEach(d=>PROD[d.id]={id:d.id,...d.data()});if(curTab=='log')renderLog();renderProd();if(curTab=='tab'&&TB_SEG=='work')renderWork()},()=>{})}
 // заполнить доску старыми незавершёнными заказами (руководитель, один раз за сеанс)
 async function prodBackfill(){if(!IS_OWNER||!DB)return;const lim=Date.now()-60*864e5;for(const o of saved){if(PROD[o.id]||(o.ts||0)<lim||(+o.sf||0)>=8)continue;await prodSync(o,{sf:+o.sf||0,stH:o.stH||[]})}}
 // этапы независимые: каждый отмечает свою работу, не дожидаясь предыдущего
@@ -1901,7 +1917,7 @@ function renderWork(){const box=$('workBox');if(!box)return;prodStart();const [a
    '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px">'+[['g','🔧 Гибка'],['l','🔆 Лазер'],['r','✂️ Резка'],['p','📏 Профнастил'],['*','Все этапы']].map(([k,t])=>'<button class="chip'+(WK_S==k?' on':'')+'" data-wks="'+k+'">'+t+'</button>').join('')+'</div><div class="wks">Метры делятся поровну между напарниками. Считаются только отметки «сделал».</div>'+
    (L.length?L.map(([id,r],i)=>'<div class="wkr"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+(i<3?['🥇','🥈','🥉'][i]+' ':'')+esc(nm(id))+'</b><b>'+fmt(Math.round(r.m*10)/10)+' м · '+r.o+' зак.</b></div><div class="wks">'+PST.filter(([k])=>r.st[k]).map(([k,ic,t])=>ic+' '+t+' '+r.st[k].o+' / '+fmt(Math.round(r.st[k].m*10)/10)+' м').join(' · ')+'</div><div class="wkb" style="width:'+Math.max(3,Math.round(r.m/mx*100))+'%"></div></div>').join(''):'<div class="empty" style="padding:16px 0">За этот период отметок «сделал» нет.</div>')+
    (Object.keys(PR).length?'<div style="font-weight:800;margin-top:14px">👥 Пары</div>'+Object.entries(PR).sort((x,y)=>y[1].m-x[1].m).map(([k,r])=>{const [st,ids]=k.split('|');return '<div class="wks" style="display:flex;justify-content:space-between;padding:3px 0;color:var(--ink,#0f172a)"><span>'+PROD_NM[st].split(' ')[0]+' '+esc(ids.split('+').map(twName).join(' + '))+'</span><b>'+r.o+' зак. · '+fmt(Math.round(r.m*10)/10)+' м</b></div>'}).join(''):'')+
-   (Object.keys(MC).length?'<div style="font-weight:800;margin-top:14px">🛠 Станки</div>'+Object.entries(MC).sort().map(([k,r])=>{const [st,n]=k.split('|');return '<div class="wks" style="display:flex;justify-content:space-between;padding:3px 0;color:var(--ink,#0f172a)"><span>'+PROD_NM[st]+' — станок '+esc(n)+'</span><b>'+r.o+' зак. · '+fmt(Math.round(r.m*10)/10)+' м</b></div>'}).join(''):'')}
+   (Object.keys(MC).length?'<div style="font-weight:800;margin-top:14px">🛠 Станки</div>'+Object.entries(MC).sort().map(([k,r])=>{const [st,n]=k.split('|');return '<div class="wks" style="display:flex;justify-content:space-between;padding:3px 0;color:var(--ink,#0f172a)"><span>'+PROD_NM[st]+' — '+(/^\d+$/.test(n)?'станок '+esc(n):esc(n))+'</span><b>'+r.o+' зак. · '+fmt(Math.round(r.m*10)/10)+' м</b></div>'}).join(''):'')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-wkp]');if(b){WK_P=b.dataset.wkp;renderWork();return}const c=e.target.closest('[data-wks]');if(c){WK_S=c.dataset.wks;renderWork()}});
 function prodCard(p){const f=Math.max(0,Math.min(FLOW.length-1,+p.sf||0)),ms=myStage();
   const chips=PST.filter(([k])=>pNeed(p,k)).map(([k,ic,nm])=>{const d=pDone(p,k);return '<span class="pch'+(d?' ok':'')+'"'+(ms?'':' data-pdn="'+k+'" style="cursor:pointer"')+'>'+(d?'✅':'⬜')+' '+ic+' '+nm+(d&&d.t?'<small>'+esc(d.t)+(d.by||d.w?' · '+esc(pWho(d)):'')+(d.st?' · ст.'+esc(d.st):'')+'</small>':'')+'</span>'}).join('')+
@@ -1915,7 +1931,7 @@ function prodCard(p){const f=Math.max(0,Math.min(FLOW.length-1,+p.sf||0)),ms=myS
    '<div class="pchs">'+chips+'</div>'+(ms?'':'<div class="stl" style="margin-top:2px">нажмите на этап, чтобы отметить ✅ или снять</div>')+(ms=='d'&&miss.length?'<div class="stl" style="color:#b45309">⚠ ещё не отмечено: '+miss.join(', ')+'</div>':'')+
    (btn||sh?'<div class="stb" style="flex-wrap:wrap">'+btn+sh+'</div>':'')+'</div>'}
 const PROD_F={'*':[0,7],'l':[0,1],'r':[2,3],'g':[4,5],'d':[6,7]};
-function renderProd(){const b=$('prodList');if(!b)return;const all=Object.values(PROD).filter(p=>(+p.sf||0)<8).sort((a,c)=>(a.ts||0)-(c.ts||0));
+function renderProd(){try{if($('bdBox'))boardRender()}catch(_){}const b=$('prodList');if(!b)return;const all=Object.values(PROD).filter(p=>(+p.sf||0)<8).sort((a,c)=>(a.ts||0)-(c.ts||0));
   const inR=(p,k)=>k=='*'?true:k=='d'?true:pNeed(p,k)&&!pDone(p,k)&&(+p.sf||0)<7;const ms=myStage(),msh=myShop(),fsh=msh||(PROD_SH!='*'?PROD_SH:'');
   const all0=all.length,cn={'1':all.filter(p=>!p.shop||p.shop=='1').length,'2':all.filter(p=>!p.shop||p.shop=='2').length},cnt=k=>cn[k];all.splice(0,all.length,...all.filter(p=>!fsh||!p.shop||p.shop==fsh));
   const shRow=msh?'<div class="chip on" style="cursor:default;background:#0f766e;border-color:#0f766e">🏭 Цех '+msh+'</div>':[['*','🏭 Оба цеха',all0],['1','Цех 1',cnt('1')],['2','Цех 2',cnt('2')]].map(([k,t,n])=>'<button class="chip'+(PROD_SH==k?' on':'')+'" data-prsh="'+k+'">'+t+' · '+n+'</button>').join('');
@@ -1934,22 +1950,91 @@ function pMeters(p,k){let m=0;(p.lines||[]).forEach(l=>{if((k=='p')!=isProfL(l))
 function prodMark(id,k){const p=PROD[id];if(!p)return;const ms=myStage();if(ms&&ms!=k){toast('Это не ваш участок');return}
   if(pDone(p,k))return prodMark2(id,k,null);
   const me=twOf(UID),last=JSON.parse(localStorage.getItem('sps_pair_'+k)||'{}'),ppl=staffL().filter(w=>w.name),nm=PST_MACH[k]||0;
+  const MS=machList().filter(m=>m.k==k),mine=me&&MS.find(m=>machW(m).includes(me.id)),selM=(MS.find(m=>m.id==last.mid)||mine||{}).id||'',sm=MS.find(m=>m.id==selM),smw=sm?machW(sm):[];
+  if(sm){if(me&&ms){last.w2=smw.find(x=>x!=me.id)||last.w2}else{last.w1=smw[0]||last.w1;last.w2=smw[1]||''}}
   const opt=(sel)=>'<option value="">— нет —</option>'+ppl.map(w=>'<option value="'+w.id+'"'+(w.id==sel?' selected':'')+'>'+esc(w.name)+'</option>').join('');
   skOpen(PROD_NM[k]+': сделал — '+(p.client||'заказ'),
     (!ms||!me?'<label>Кто сделал<select id="fpW1">'+opt(me?me.id:last.w1||'')+'</select></label>':'<div style="font-size:15px">Сделал: <b>'+esc(me.name)+'</b></div>')+
     '<label>Напарник (кто работал вместе)<select id="fpW2">'+opt(last.w2||'')+'</select></label>'+
     '<label>Ещё напарник<select id="fpW3">'+opt('')+'</select></label>'+
-    (nm?'<div style="font-size:14px;margin-top:6px">Станок №</div><div class="pmach">'+Array.from({length:nm},(_,i)=>'<button type="button" class="chip'+(String(i+1)==last.st?' on':'')+'" data-pmach="'+(i+1)+'">'+(i+1)+'</button>').join('')+'</div>':'')+
+    (MS.length?'<div style="font-size:14px;margin-top:6px">Станок (люди подставятся сами)</div><div class="pmach">'+MS.map(m=>'<button type="button" class="chip'+(m.id==selM?' on':'')+'" data-pmach="'+m.id+'">'+esc(m.n)+'</button>').join('')+'</div>':nm?'<div style="font-size:14px;margin-top:6px">Станок №</div><div class="pmach">'+Array.from({length:nm},(_,i)=>'<button type="button" class="chip'+(String(i+1)==last.st?' on':'')+'" data-pmach="'+(i+1)+'">'+(i+1)+'</button>').join('')+'</div>':'')+
     '<div style="font-size:13px;color:var(--mut);margin-top:6px">'+fmt(pMeters(p,k))+' м в этом заказе — засчитается всем поровну</div>',
     ()=>{const w=[ms&&me?me.id:skVal('fpW1'),skVal('fpW2'),skVal('fpW3')].filter((v,i,a)=>v&&a.indexOf(v)==i);if(!w.length&&!me){toast('Выберите, кто сделал');return}
-      const st=(document.querySelector('[data-pmach].on')||{}).dataset?.pmach||'';localStorage.setItem('sps_pair_'+k,JSON.stringify({w1:w[0]||'',w2:skVal('fpW2'),st}));
-      $('mSk').classList.remove('show');prodMark2(id,k,{w,st,m:pMeters(p,k)})},'✓ Сделал')}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-pmach]');if(!b)return;e.preventDefault();const on=b.classList.contains('on');document.querySelectorAll('[data-pmach]').forEach(x=>x.classList.remove('on'));if(!on)b.classList.add('on')});
+      let st=(document.querySelector('[data-pmach].on')||{}).dataset?.pmach||'',mid='';const mm=MS.find(m=>m.id==st);if(mm){mid=mm.id;st=mm.n}localStorage.setItem('sps_pair_'+k,JSON.stringify({w1:w[0]||'',w2:skVal('fpW2'),st,mid}));
+      $('mSk').classList.remove('show');prodMark2(id,k,{w,st,m:pMeters(p,k),...(mid?{mid}:{})})},'✓ Сделал')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pmach]');if(!b)return;e.preventDefault();const on=b.classList.contains('on');document.querySelectorAll('[data-pmach]').forEach(x=>x.classList.remove('on'));if(!on)b.classList.add('on');
+  const m=!on&&machList().find(x=>x.id==b.dataset.pmach);if(!m)return;const w=machW(m),me=twOf(UID),s1=$('fpW1'),s2=$('fpW2');if(s1){s1.value=w[0]||'';if(s2)s2.value=w[1]||''}else if(s2)s2.value=w.find(x=>!me||x!=me.id)||''});
 async function prodMark2(id,k,info){const p=PROD[id];if(!p)return;
   const dt=new Date(),t=String(dt.getHours()).padStart(2,'0')+':'+String(dt.getMinutes()).padStart(2,'0'),cur=pDone(p,k);
   const dn={...(p.dn||{}),[k]:cur?null:{d:today(),t,ts:Date.now(),by:UID||'',...(info||{})}},old=p.dn;p.dn=dn;renderProd();if(curTab=='log')renderLog();
   try{await DB.doc('prod/'+id).update({dn});audit('stage',(cur?'Снята отметка ':'Отметка ')+PROD_NM[k]+': '+(p.client||'заказ'),info&&info.w?info.w.map(twName).join(' + ')+(info.st?' · станок '+info.st:''):'');toast((cur?'Отменено: ':'✓ ')+PROD_NM[k]+' — '+(p.client||'заказ'))}catch(_){p.dn=old;renderProd();toast('Не сохранилось — нет доступа')}
   const o=saved.find(x=>x.id==id);if(o){o.dn=dn;try{await DB.doc(o._col+'/'+o.id).update({dn})}catch(_){}}}
+// ===== Станки и пары =====
+$('aoBtn').onclick=()=>aoOpen();$('bdBtn').onclick=()=>boardOpen();$('mcBtn').onclick=()=>mcOpen();
+const MACH_DEF=[['g','Амир + Умед',['Амир','Умед']],['g','Джахонгир + Шохрух',['Джахонгир','Шохрух']],['g','Азиз + Бехбуд',['Азиз','Бехбуд']],['g','Фарух + Парвиз',['Фарух','Парвиз']],['g','Рахмаджон + Лазиз',['Рахмаджон','Лазиз']],['l','Лазер — Сухраб',['Сухраб']],['r','Резка — Санджар',['Санджар']],['p','Профнастил — Азиз',['Азиз']],['d','Отгрузка — Азиз',['Азиз']]];
+let MACH=null,MACH_ON=false;
+function machDef(){return MACH_DEF.map(([k,n,wn],i)=>({id:'m'+(i+1),k,n,w:[],wn}))}
+function machList(){return MACH||machDef()}
+function machStart(){if(MACH_ON||!DB)return;MACH_ON=true;try{DB.doc('sk_cfg/mach').onSnapshot(d=>{MACH=d.exists&&Array.isArray(d.data().list)?d.data().list:null;if($('mcBox'))mcRender()},()=>{})}catch(_){}}
+function machWp(m){const ppl=staffL();let w=(m.w||[]).filter(id=>id&&ppl.some(x=>x.id==id));if(w.length)return w;return (m.wn||[]).map(n=>{const f=ppl.filter(x=>new RegExp('(^|\\s)'+n+'(\\s|$)','i').test(x.name||''));return f.length==1?f[0].id:''})}
+function machW(m){return machWp(m).filter(Boolean)}
+function machWho(m){const w=machW(m);return w.length?w.map(twName).join(' + '):(m.wn||[]).join(' + ')}
+// ===== общая полноэкранная панель =====
+function panOpen(id,title,html){drawer(false);let p=$(id);if(!p){p=document.createElement('div');p.id=id;p.className='pan';document.body.appendChild(p)}
+  p.innerHTML='<div class="panh"><b>'+title+'</b><button class="panx" data-panx>✕</button></div><div class="panb">'+html+'</div>';p.hidden=false;document.body.classList.add('panopen');return p}
+function panClose(p){if(p)p.remove();if(!document.querySelector('.pan'))document.body.classList.remove('panopen')}
+document.addEventListener('click',e=>{const x=e.target.closest('[data-panx]');if(x)panClose(x.closest('.pan'))});
+// ===== Все заказы =====
+let AO={q:'',per:'all',st:'*'};
+function aoOpen(){panOpen('aoFull','🗂 Все заказы','<input class="search" id="aoQ" placeholder="Поиск: имя, телефон (4 цифры), сумма, деталь…" value="'+esc(AO.q)+'"><div id="aoF" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"></div><div id="aoS" style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px"></div><div id="aoCnt" class="wks"></div><div id="aoList"></div>');
+  let t=null;$('aoQ').addEventListener('input',()=>{clearTimeout(t);t=setTimeout(()=>{AO.q=$('aoQ').value;aoRender()},200)});aoRender()}
+function aoMatch(o,q){if(!q)return true;const qd=q.replace(/[\s.,]/g,'');const txt=[o.client,o.phone,o.color,o.note,o.date,o.seller,...(o.lines||[]).map(l=>l.n||l.name||'')].join(' ').toLowerCase();
+  if(q.split(/\s+/).filter(Boolean).every(w=>txt.includes(w)))return true;
+  if(/^\d+$/.test(qd)){if(qd.length>=3&&String(o.phone||'').replace(/\D/g,'').includes(qd))return true;if(qd.length>=3&&String(Math.round(num(o.total)||0)).includes(qd))return true}return false}
+function aoRender(){const b=$('aoList');if(!b)return;const q=(AO.q||'').trim().toLowerCase();
+  $('aoF').innerHTML=[['d','Сегодня'],['m0','Этот месяц'],['m1','Прошлый месяц'],['y','Этот год'],['all','Всё время']].map(([k,t])=>'<button class="chip'+(AO.per==k?' on':'')+'" data-aop="'+k+'">'+t+'</button>').join('');
+  const base=saved.filter(o=>inPeriod(o,AO.per)&&aoMatch(o,q));
+  $('aoS').innerHTML=[['*','Все · '+base.length],['w','⏳ В работе · '+base.filter(o=>oSf(o)<ST_DONE).length],...STAGES.map((x,i)=>[String(i),x[0]+' '+x[1]+' · '+base.filter(o=>oSt(o)==i).length])].map(([k,t])=>'<button class="chip'+(AO.st==k?' on':'')+'" data-aos="'+k+'">'+t+'</button>').join('');
+  const L=base.filter(o=>AO.st=='*'||(AO.st=='w'?oSf(o)<ST_DONE:oSt(o)==+AO.st)).sort((a,c)=>(c.ts||0)-(a.ts||0));
+  const tot=L.reduce((a,o)=>a+(num(o.total)||0),0);$('aoCnt').innerHTML='Найдено: <b>'+L.length+'</b>'+(tot?' · на сумму <b>'+money(tot)+' сум</b>':'');
+  b.innerHTML=L.slice(0,300).map(o=>{const s=STAGES[oSt(o)],dt=oDebt(o);return '<div class="card aoc" data-ao="'+o.id+'"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1;min-width:0"><b>'+esc(o.client||'без имени')+'</b><div class="wks">'+esc(o.date||'')+(o.phone?' · '+esc(o.phone):'')+(o.mode=='tun'?' · тунукабонд':'')+'</div></div><div style="text-align:right;white-space:nowrap">'+(o.total?'<b>'+money(o.total)+'</b><div class="wks">'+(dt>0?'<span style="color:#dc2626">долг '+money(dt)+'</span>':'оплачено ✓')+'</div>':'')+'</div></div>'+
+    '<div class="wks" style="margin-top:4px">'+esc((o.lines||[]).slice(0,4).map(l=>l.n||l.name||'').filter(Boolean).join(', '))+((o.lines||[]).length>4?' …':'')+'</div>'+
+    '<div style="display:flex;gap:6px;align-items:center;margin-top:6px"><span class="aost">'+s[0]+' '+s[1]+'</span><span style="flex:1"></span><button class="chip" data-aov>📄 Лист</button><button class="chip on" data-aoo>Открыть</button></div></div>'}).join('')||'<div class="card empty">Ничего не найдено</div>'}
+document.addEventListener('click',e=>{const p=e.target.closest('[data-aop]');if(p){AO.per=p.dataset.aop;aoRender();return}const s=e.target.closest('[data-aos]');if(s){AO.st=s.dataset.aos;aoRender();return}
+  const c=e.target.closest('[data-ao]');if(!c)return;const o=saved.find(x=>x.id==c.dataset.ao);if(!o)return;
+  if(e.target.closest('[data-aov]')){shvFull(o);return}
+  if(e.target.closest('[data-aoo]')){panClose($('aoFull'));const t=document.createElement('div');t.dataset.o=o.id;t.hidden=true;t.innerHTML='<button data-open></button>';$('logList').appendChild(t);t.querySelector('button').click();t.remove()}});
+// ===== Доска цеха (как Trello) =====
+const BD_COL=[['l','🔆 Лазер'],['r','✂️ Резка'],['g','🔧 Гибка'],['p','📏 Профнастил'],['7','✅ Готов'],['8','🚚 Отгружен']];
+function pLast(p){let t=p.ts||0,by='',k='';Object.entries(p.dn||{}).forEach(([kk,d])=>{if(d&&d.ts>t){t=d.ts;by=pWho(d);k=PROD_NM[kk]}});(p.stH||[]).forEach(h=>{if(h.ts>t){t=h.ts;by=whoName(h.by);k=FLOW[h.f]?FLOW[h.f][1]:''}});return {t,by,k}}
+function pCol(p){const f=+p.sf||0;if(f>=8)return '8';if(f>=7)return '7';for(const k of ['l','r','g','p'])if(pNeed(p,k)&&!pDone(p,k))return k;return '7'}
+function agoTxt(ms){const h=Math.floor(ms/36e5);if(h<1)return Math.max(1,Math.floor(ms/6e4))+' мин';if(h<24)return h+' ч';return Math.floor(h/24)+' д '+(h%24)+' ч'}
+let BD_SH='*';
+function boardOpen(){prodStart();machStart();panOpen('bdFull','🏭 Доска цеха','<div id="bdTop" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px"></div><div id="bdBox" class="bd"></div>');boardRender()}
+function boardRender(){const box=$('bdBox');if(!box)return;const now=Date.now(),ms=myStage(),msh=myShop(),fsh=msh||(BD_SH!='*'?BD_SH:'');
+  $('bdTop').innerHTML=(msh?'<span class="chip on">🏭 Цех '+msh+'</span>':[['*','Оба цеха'],['1','Цех 1'],['2','Цех 2']].map(([k,t])=>'<button class="chip'+(BD_SH==k?' on':'')+'" data-bdsh="'+k+'">'+t+'</button>').join(''))+'<span class="wks" style="align-self:center">🔴 стоит больше 2 дней · 🟠 больше 1 дня</span>';
+  const all=Object.values(PROD).filter(p=>!fsh||!p.shop||p.shop==fsh).filter(p=>(+p.sf||0)<8||now-pLast(p).t<3*864e5);
+  const C={};BD_COL.forEach(([k])=>C[k]=[]);all.forEach(p=>C[pCol(p)].push(p));
+  box.innerHTML=BD_COL.map(([k,t])=>{const L=C[k].sort((a,c)=>pLast(a).t-pLast(c).t);return '<div class="bdc"><div class="bdch">'+t+' <span>'+L.length+'</span></div>'+L.map(p=>{const la=pLast(p),age=now-la.t,cls=k=='8'?'':age>2*864e5?' red':age>864e5?' amb':'';
+    const m=pMeters(p,'g')+pMeters(p,'p');
+    const nx=k=='8'?'':k=='7'?((!ms||ms=='d')?(+p.sf||0)<7?'<button class="stn" data-psf="7">✅ Готов</button>':'<button class="stn" data-psf="8">🚚 Отгружен</button>':''):((!ms||ms==k)?'<button class="stn" data-pdn="'+k+'">'+PROD_NM[k].split(' ')[0]+' сделал →</button>':'');
+    return '<div class="bdk'+cls+'" data-pr="'+p.id+'"><b>'+esc(p.client||'без имени')+'</b>'+(p.shop?' <small>Цех '+esc(p.shop)+'</small>':'')+'<div class="wks">'+esc(p.date||'')+(m?' · '+fmt(m)+' м':'')+'</div><div class="wks">'+(k=='8'?'отгружен ':'ждёт ')+agoTxt(age)+(la.by?' · '+esc(la.k)+': '+esc(la.by):'')+'</div>'+(nx?'<div class="stb">'+nx+'</div>':'')+'</div>'}).join('')+'</div>'}).join('')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-bdsh]');if(b){BD_SH=b.dataset.bdsh;boardRender()}});
+// ===== Настройки: станки и пары =====
+let MC_ED=null;
+function mcOpen(){if(!IS_OWNER){toast('Только руководитель');return}machStart();MC_ED=JSON.parse(JSON.stringify(machList())).map(m=>{const w=machWp(m);return {...m,w:[w[0]||'',w[1]||''],wn:w.every(Boolean)?null:m.wn||null}});panOpen('mcFull','🛠 Станки и пары','<div class="wks">Название станка и кто на нём работает. Пара выбирается один раз — при отметке «сделал» люди подставятся сами. Метры делятся поровну.</div><div id="mcBox"></div>');mcRender()}
+function mcRender(){const b=$('mcBox');if(!b||!MC_ED)return;const ppl=staffL().filter(w=>w.name);
+  const opt=s=>'<option value="">— нет —</option>'+ppl.map(w=>'<option value="'+w.id+'"'+(w.id==s?' selected':'')+'>'+esc(w.name)+'</option>').join('');
+  const stg=[['g','🔧 Гибка'],['l','🔆 Лазер'],['r','✂️ Резка'],['p','📏 Профнастил'],['d','🚚 Отгрузка']];
+  b.innerHTML=MC_ED.map((m,i)=>'<div class="card mcr" data-mi="'+i+'"><div style="display:flex;gap:6px"><select data-mf="k" style="flex:0 0 auto">'+stg.map(([k,t])=>'<option value="'+k+'"'+(m.k==k?' selected':'')+'>'+t+'</option>').join('')+'</select><input data-mf="n" value="'+esc(m.n||'')+'" placeholder="Название станка" style="flex:1;min-width:0"><button class="chip" data-mdel title="Удалить">🗑</button></div>'+
+    '<div style="display:flex;gap:6px;margin-top:6px"><select data-mf="w0" style="flex:1;min-width:0">'+opt(m.w[0])+'</select><select data-mf="w1" style="flex:1;min-width:0">'+opt(m.w[1])+'</select></div>'+(m.wn?'<div class="wks" style="color:#b45309">Выберите: '+esc(m.wn.join(' + '))+'</div>':'')+'</div>').join('')+
+    '<div style="display:flex;gap:8px;margin-top:10px"><button class="chip" data-madd>＋ Добавить станок</button><span style="flex:1"></span><button class="stn" data-msave>💾 Сохранить</button></div>'}
+document.addEventListener('change',e=>{const f=e.target.closest('[data-mf]');if(!f||!MC_ED)return;const m=MC_ED[+f.closest('[data-mi]').dataset.mi],k=f.dataset.mf;if(k=='k'||k=='n')m[k]=f.value;else{m.w[+k.slice(1)]=f.value;m.w=[m.w[0]||'',m.w[1]||''];if(m.w.every(Boolean)||!m.wn||m.w.filter(Boolean).length>=m.wn.length)m.wn=null}});
+document.addEventListener('input',e=>{const f=e.target.closest('[data-mf="n"]');if(f&&MC_ED)MC_ED[+f.closest('[data-mi]').dataset.mi].n=f.value});
+document.addEventListener('click',async e=>{if(!MC_ED)return;if(e.target.closest('[data-madd]')){MC_ED.push({id:'m'+Date.now().toString(36),k:'g',n:'',w:[]});mcRender();return}
+  const d=e.target.closest('[data-mdel]');if(d){const i=+d.closest('[data-mi]').dataset.mi;ask('Удалить станок?',MC_ED[i].n||'',()=>{MC_ED.splice(i,1);mcRender()});return}
+  if(e.target.closest('[data-msave]')){const list=MC_ED.map(m=>({id:m.id,k:m.k,n:(m.n||'').trim()||'Станок',w:(m.w||[]).filter(Boolean),...(m.wn&&(m.w||[]).filter(Boolean).length<m.wn.length?{wn:m.wn}:{})}));
+    try{await DB.doc('sk_cfg/mach').set({list,ts:Date.now()});MACH=list;audit('cfg','Станки и пары сохранены',list.length+' станков');toast('✓ Сохранено');panClose($('mcFull'))}catch(_){toast('Не сохранилось — нет доступа')}}});
 async function prodMove(id,d){const p=PROD[id];if(!p)return;const f=+p.sf||0;let n;if(d==='j3')n=3;else{d=+d;n=Math.max(0,Math.min(FLOW.length-1,f+d))}if(n==f)return;
   const ms=myStage();if(ms&&ms!='d'){toast('Это не ваш участок');return}const dt=new Date(),t=String(dt.getHours()).padStart(2,'0')+':'+String(dt.getMinutes()).padStart(2,'0');
   const h=(p.stH||[]).concat([{f:n,d:today(),t,ts:Date.now(),by:UID||''}]);const old=[p.sf,p.stH];p.sf=n;p.stH=h;renderProd();if(curTab=='log')renderLog();
@@ -3524,12 +3609,12 @@ async function tgMsg(token,chat,text){const u='https://api.telegram.org/bot'+tok
   try{await fetch(u,{method:'POST',body:b,mode:'no-cors'});return {ok:null}}catch(_){return {ok:false,description:'нет связи с Telegram'}}}
 async function geoTgForm(){let c={};try{const d=await DB.doc('sk_cfg/tg').get();c=d.exists?d.data():{}}catch(_){}
   skOpen('🔔 Уведомления в Telegram','<div style="font-size:13px;line-height:1.5">1. В Telegram откройте <b>@BotFather</b> → /newbot → придумайте имя → он даст <b>токен</b>.<br>2. Откройте своего нового бота и нажмите <b>Start</b>.<br>3. Откройте <b>@userinfobot</b> → он покажет ваш <b>Id</b> (цифры).</div>'+
-   '<label>Токен бота<input id="tgTok" value="'+esc(c.token||'')+'" placeholder="123456:ABC…"></label><label>Ваш Id в Telegram<input id="tgChat" inputmode="numeric" value="'+esc(c.chat||'')+'" placeholder="123456789"></label>',
+   '<label>Токен бота<input id="tgTok" value="'+esc(c.token||'')+'" placeholder="123456:ABC…"></label><label>Ваш Id в Telegram<input id="tgChat" inputmode="numeric" value="'+esc(c.chat||'')+'" placeholder="123456789"></label><label>Мост для голосовых (Cloudflare, по желанию)<input id="tgProxy" value="'+esc(c.proxy||'')+'" placeholder="https://sps-tg.ВАШ.workers.dev"></label>',
    async()=>{const token=skVal('tgTok').trim(),chat=skVal('tgChat').trim();if(!token||!chat){toast('Впишите токен и Id');return}
      if(!/^\d+:[\w-]{20,}$/.test(token)){toast('Токен неполный — скопируйте его целиком из BotFather');return}if(!/^-?\d{5,}$/.test(chat)){toast('Id — это только цифры из @userinfobot');return}
      const j=await tgMsg(token,chat,'✅ SPS Group: уведомления подключены');
      if(j.ok===false){const d=String(j.description||'');toast(/unauthorized/i.test(d)?'Telegram: неверный токен — вставьте последний из BotFather':/chat not found|blocked/i.test(d)?'Telegram: нажмите Start у своего бота и проверьте Id':'Telegram: '+d);return}
-     try{await DB.doc('sk_cfg/tg').set({token,chat,ts:Date.now()});GEO_TG={token,chat};$('mSk').classList.remove('show');toast(j.ok?'🔔 Готово — сообщение отправлено в Telegram':'🔔 Сохранено — проверьте, пришло ли сообщение в Telegram')}catch(e){toast('Не сохранилось: '+(e&&e.code||e&&e.message||''))}},'💾 Сохранить и проверить')}
+     const proxy=skVal('tgProxy').trim();try{await DB.doc('sk_cfg/tg').set({token,chat,proxy,ts:Date.now()});GEO_TG={token,chat,proxy};$('mSk').classList.remove('show');toast(j.ok?'🔔 Готово — сообщение отправлено в Telegram':'🔔 Сохранено — проверьте, пришло ли сообщение в Telegram')}catch(e){toast('Не сохранилось: '+(e&&e.code||e&&e.message||''))}},'💾 Сохранить и проверить')}
 document.addEventListener('click',e=>{if(e.target.id=='geoGo'){geoShow();return}if(e.target.id=='geoWeek'){geoWeek();return}if(e.target.id=='geoTgB'){geoTgForm();return}
   if(e.target.id=='geoHere'){if(!navigator.geolocation){toast('Геолокация недоступна');return}toast('Определяю место…');navigator.geolocation.getCurrentPosition(async p=>{const cfg={lat:p.coords.latitude,lng:p.coords.longitude,r:num($('geoR').value)||150,ts:Date.now()};try{await DB.doc('sk_cfg/geo').set(cfg);GEO_CFG=cfg;toast('🏭 Завод записан, радиус '+cfg.r+' м');geoShow()}catch(_){toast('Не сохранилось')}},()=>toast('Разрешите геолокацию'),{enableHighAccuracy:true,timeout:20000})}});
 document.addEventListener('change',e=>{if(e.target.id=='geoR'&&GEO_CFG&&GEO_CFG.lat){GEO_CFG.r=num(e.target.value)||150;DB.doc('sk_cfg/geo').set(GEO_CFG).then(()=>{toast('Радиус '+GEO_CFG.r+' м');geoShow()}).catch(()=>{})}});
@@ -3999,10 +4084,10 @@ async function tgjAsk(q){if(!$('aicQ'))aicOpen();const v=AIC_VOICE;AIC_VOICE=fal
 // голосовое из Telegram: скачать ogg и распознать тем же ИИ, что и голос Джарвиса
 async function tgjVoice(c,fid){const CH=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.CapacitorHttp;
   const gf=await (await fetch('https://api.telegram.org/bot'+c.token+'/getFile?file_id='+encodeURIComponent(fid))).json();if(!gf.ok)throw new Error('getFile');
-  const url='https://api.telegram.org/file/bot'+c.token+'/'+gf.result.file_path;let blob;
+  const url=(c.proxy?String(c.proxy).replace(/\/+$/,''):'https://api.telegram.org')+'/file/bot'+c.token+'/'+gf.result.file_path;let blob;
   if(CH){const r=await CH.request({url,method:'GET',responseType:'blob'});const bin=atob(String(r.data).replace(/^data:[^,]*,/,''));const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);blob=new Blob([u],{type:'audio/ogg'})}
-  else{const r=await fetch(url);blob=new Blob([await r.arrayBuffer()],{type:'audio/ogg'})}
-  const sm=await aiSm();const r=await sm.json('Это голосовое сообщение. Перепиши ДОСЛОВНО, что сказал человек (русский, узбекский или английский). Имя помощника пиши как «Джарвис». Обычно говорят про фирму SPS Group: заказы, клиенты, долги, рулоны, склад, карниз, конёк, профнастил, этапы (лазер, резка, гибка), кто пришёл на работу, курс доллара, погода. Если речи нет — верни пустую строку. Ответь JSON {"text":"..."}',{images:[blob],models:['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-flash-latest']});
+  else{let r;try{r=await fetch(url)}catch(e){throw new Error(c.proxy?'мост Cloudflare не ответил — проверьте адрес':'браузер компьютера не даёт скачать голосовое из Telegram. Нужен бесплатный мост Cloudflare (адрес вписать в настройках Telegram в программе) или откройте программу в приложении APK')}if(!r.ok)throw new Error('DL '+r.status);blob=new Blob([await r.arrayBuffer()],{type:'audio/ogg'})}
+  let sm,r;try{sm=await aiSm();r=await sm.json('Это голосовое сообщение. Перепиши ДОСЛОВНО, что сказал человек (русский, узбекский или английский). Имя помощника пиши как «Джарвис». Обычно говорят про фирму SPS Group: заказы, клиенты, долги, рулоны, склад, карниз, конёк, профнастил, этапы (лазер, резка, гибка), кто пришёл на работу, курс доллара, погода. Если речи нет — верни пустую строку. Ответь JSON {"text":"..."}',{images:[blob],models:['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-flash-latest']})}catch(e){throw new Error('AI: '+(e&&e.message||e))}
   return String(r&&r.text||'').trim()}
 async function tgjLoop(){if(TGJ.on||!IS_OWNER||!DB)return;TGJ.on=true;
   while(true){try{const cd=await DB.doc('sk_cfg/tg').get(),c=cd.exists?cd.data():null;if(!c||!c.token||!c.chat||c.jarvis===false){await new Promise(r=>setTimeout(r,60000));continue}
@@ -4014,7 +4099,7 @@ async function tgjLoop(){if(TGJ.on||!IS_OWNER||!DB)return;TGJ.on=true;
       for(const u of j.result||[]){TGJ.off=Math.max(TGJ.off,u.update_id);try{await DB.doc('sk_cfg/tgpoll').set({dev:TGJ.dev,ts:Date.now(),off:TGJ.off})}catch(_){}
         const m=u.message;if(!m||!m.chat||String(m.chat.id)!=String(c.chat))continue;let q=String(m.text||m.caption||'').trim(),heard='';
         const vf=m.voice||m.audio||m.video_note;if(vf&&vf.file_id){try{fetch('https://api.telegram.org/bot'+c.token+'/sendChatAction',{method:'POST',body:new URLSearchParams({chat_id:String(c.chat),action:'typing'})}).catch(()=>{})}catch(_){}
-          try{heard=await tgjVoice(c,vf.file_id)}catch(e){await tgMsg(c.token,c.chat,'Не смог прослушать голосовое, сэр. Напишите текстом, пожалуйста.');continue}
+          try{heard=await tgjVoice(c,vf.file_id)}catch(e){await tgMsg(c.token,c.chat,'Не смог прослушать голосовое, сэр. Причина: '+String(e&&e.message||e).slice(0,200));continue}
           if(!heard){await tgMsg(c.token,c.chat,'Не расслышал, сэр. Повторите, пожалуйста.');continue}q=heard}
         if(!q)continue;
         if(/^\/start/.test(q)){await tgMsg(c.token,c.chat,'Джарвис на связи, сэр. Пишите или присылайте голосовые: кто пришёл, заказы в цеху, долги, склад, курс.');continue}
