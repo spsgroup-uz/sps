@@ -686,6 +686,7 @@ body.panopen .modal{z-index:9999}body.panopen #bnav{display:none}
   <button class="dl" id="bdBtn">📋 Доска цеха</button>
   <button class="dl" data-dtab="dxf">📐 Расчёт по DXF</button>
   <button class="dl" data-dtab="ugol">📐 Угол карниза → DXF</button>
+  <button class="dl" data-dtab="lotok">📦 Лоток (3 борта) → DXF</button>
   <button class="dl" id="pwaBtn" hidden>📲 Установить приложение</button>
   <div class="dsec own-only">Деньги и склад</div>
   <button class="dl own-only" data-dtab="sk">📦 Склад и отчёт</button>
@@ -1418,8 +1419,8 @@ function alikStep(){const A=ALIK;if(num(A.step)&&A.step!='0.57')return num(A.ste
 function alikPlan(){const A=ALIK,V1=A.v=='1',off=num(A.off)/100,st=alikStep(),zap=num(A.zap);const R=A.rows.map(r=>{const w=num(r.w),l=num(r.l);if(!w||!l)return null;const kas=Math.round((w-off)*100)/100,n=num(r.n)||Math.max(1,Math.round(l/st));return {w,l,kas,n}}).filter(Boolean);
   if(!R.length)return null;const SL=R.reduce((a,r)=>a+r.l,0),N=R.reduce((a,r)=>a+r.n,0),lb=num(A.lenB)||0.55;
   const P=[['alKosh','Кош',Math.round((SL+zap)*100)/100,A.cK]].concat(V1?[]:[['alKarn','Карниз',Math.round((SL+zap)*100)/100,A.cKr]]).concat([['alPlint','Плинтус',Math.round((SL+zap)*100)/100,A.cP]]).map(([ic,nm,m,col])=>({ic,nm,m,col,div:stripsOf(ic)}));
-  const kas=[];const ad=num(A.addK!=null&&A.addK!==''?A.addK:13)/100;
-  const pa=R.map(r=>({nm:'Кассета 1 — низ '+fmt(r.kas)+' м',n:r.n,len:Math.round((r.kas+ad)*100)/100,col:A.cA,div:stripsOf('alPlA')}));
+  const kas=[];const ad=A.addK!=null&&A.addK!==''?num(A.addK)/100:((num(A.lob)||100)+31)/1000;
+  const pa=R.map(r=>({kas:r.kas,nm:'Кассета 1 — низ '+fmt(r.kas)+' м',n:r.n,len:Math.round((r.kas+ad)*100)/100,col:A.cA,div:stripsOf('alPlA')}));
   const pb=R.map(r=>({nm:'Кассета 2 — низ '+fmt(r.kas)+' м',n:r.n,len:Math.round((r.kas+ad)*100)/100,col:A.cB,div:stripsOf('alPlB')}));
   const col={};const add=(c,m)=>{col[c]=(col[c]||0)+m};P.forEach(x=>add(x.col,x.m/x.div));pa.forEach(x=>add(x.col,x.n*x.len/x.div));pb.forEach(x=>add(x.col,x.n*x.len/x.div));
   return {R,SL,N,P,kas,pa,pb,col}}
@@ -1432,10 +1433,10 @@ function alikHtml(){const A=ALIK,g=alikPlan(),inp=(k,v,ph,w)=>'<input data-af="'
   if(g){h+='<div style="font-size:12px;color:var(--mut);margin:8px 0 4px;white-space:normal">Сумма длин полос: <b>'+fmt(Math.round(g.SL*100)/100)+' м</b> · в ряду: кассета 1 ('+fmt(alikFace('alPlA'))+' см)'+(alikFace('alPlB')?' + кассета 2 ('+fmt(alikFace('alPlB'))+' см)':'')+' = шаг '+fmt(Math.round(alikStep()*1000)/10)+' см · кассет: <b>'+g.N+(alikFace('alPlB')?' + '+g.N:'')+' шт</b></div><table class="rtab">'+
     g.P.map(x=>'<tr><td>'+x.nm+' <span class="who">'+esc(x.col)+'</span><div style="font-size:11px;color:var(--mut)">полосы + '+fmt(num(A.zap))+' м запас · '+x.div+' из ширины рулона</div></td><td><b>'+fmt(x.m)+' м</b><div style="font-size:11px;color:var(--mut)">рулона '+fmt(Math.round(x.m/x.div*10)/10)+' м</div></td></tr>').join('')+
     g.kas.map(x=>'<tr><td>'+x.nm+'</td><td><b>'+x.n+' шт</b></td></tr>').join('')+
-    g.pa.map(x=>'<tr><td>'+x.nm+' <span class="who">'+esc(x.col)+'</span><div style="font-size:11px;color:var(--mut)">заготовка '+fmt(x.len)+' м (низ + борт 10 + загибы) · '+x.div+' из ширины</div></td><td><b>'+x.n+' шт</b><div style="font-size:11px;color:var(--mut)">рулона '+fmt(Math.round(x.n*x.len/x.div*10)/10)+' м</div></td></tr>').join('')+
+    g.pa.map((x,i)=>'<tr><td>'+x.nm+' <span class="who">'+esc(x.col)+'</span><div style="font-size:11px;color:var(--mut)">заготовка '+fmt(x.len)+' м (низ + лоб '+fmt(num(A.lob)||100)+' мм + загибы) · '+x.div+' из ширины</div><button class="chip" data-altray="'+i+'" style="margin-top:4px">📐 Развёртка для лазера</button></td><td><b>'+x.n+' шт</b><div style="font-size:11px;color:var(--mut)">рулона '+fmt(Math.round(x.n*x.len/x.div*10)/10)+' м</div></td></tr>').join('')+
     g.pb.map(x=>'<tr><td>'+x.nm+' <span class="who">'+esc(x.col)+'</span><div style="font-size:11px;color:var(--mut)">столько же, сколько кассет 1 · '+x.div+' из ширины</div></td><td><b>'+x.n+' шт</b><div style="font-size:11px;color:var(--mut)">рулона '+fmt(Math.round(x.n*x.len/x.div*10)/10)+' м</div></td></tr>').join('')+
 
-    '<tr class="grp"><td colspan="2">Рулон: '+Object.entries(g.col).map(([c,m])=>esc(c)+' — <b>'+fmt(Math.round(m*10)/10)+' м</b>').join(' · ')+'</td></tr></table>'+autoNote(9)}
+    '<tr><td colspan="2"><button class="chip on" data-altrayall>⬇️ DXF всех кассет 1 для лазера</button></td></tr>'+'<tr class="grp"><td colspan="2">Рулон: '+Object.entries(g.col).map(([c,m])=>esc(c)+' — <b>'+fmt(Math.round(m*10)/10)+' м</b>').join(' · ')+'</td></tr></table>'+autoNote(9)}
   if(g&&g.pa.some(x=>x.len>MAXSHEET))h+='<div class="skcalc" style="color:#b91c1c;font-weight:700">⚠ Кассета длиннее 4 м ('+g.pa.filter(x=>x.len>MAXSHEET).map(x=>fmt(x.len)+' м').join(', ')+') — гибочный станок 4 м её не согнёт. Разделите полосу на две.</div>';
   return h+'</div>'}
 function alikRerender(focusKey){document.querySelectorAll('[data-alik]').forEach(c=>{c.outerHTML=alikHtml()});if(focusKey){const n=document.querySelector('[data-alik] [data-af="'+focusKey+'"]');if(n){n.focus();try{n.setSelectionRange(n.value.length,n.value.length)}catch(_){}}}}
@@ -1452,6 +1453,16 @@ function alikFlush(){if(!ALIK_DIRTY)return;const ae=document.activeElement;if(ae
 document.addEventListener('focusout',()=>setTimeout(alikFlush,30));
 document.addEventListener('click',e=>{const av=e.target.closest('[data-av]');if(av){ALIK.v=av.dataset.av;ALIK.off=ALIK.v=='1'?String(koshReach()):String(koshReach()+karnReach());if(ALIK.v=='2')ALIK.plv='4';else if(ALIK.plv=='4')ALIK.plv='1';alikSave();alikRerender();return}if(e.target.closest('[data-arow-add]')){ALIK.rows.push({w:'',l:''});alikSave();alikRerender('w'+(ALIK.rows.length-1));return}
   const d=e.target.closest('[data-arow-del]');if(d){ALIK.rows.splice(+d.dataset.arowDel,1);alikSave();alikRerender()}});
+
+// ---- кассета 1 Аликафона = лоток с 3 бортами: развёртка для лазера ----
+function alikTray(x){const sg=alikSeg('alPlA').map(v=>Math.round(num(v)*10*10)/10);return {A:sg[2]||534,B:Math.round(x.kas*1000),H:sg[1]||30,L:sg[0]||15,E:num(ALIK.lob)||100,F:15,G:15,n:x.n,name:'Kasseta1_Alikafon'}}
+function alikLobAsk(cb){skOpen('Лоб кассеты','<label>Лоб кассеты 1 (торцевой борт), мм<input id="fLob" inputmode="decimal" value="'+esc(ALIK.lob||'100')+'"></label><div style="font-size:13px;color:var(--mut)">Остальное программа сделает сама: дно, боковые борта 30 + 15, загибы и вырезы в углах.</div>',()=>{const v=num(String(skVal('fLob')).replace(',','.'));if(!(v>=20&&v<=400)){toast('Лоб от 20 до 400 мм');return}ALIK.lob=String(v);alikSave();$('mSk').classList.remove('show');setTimeout(cb,50)},'Дальше ✓');setTimeout(()=>{const f=$('fLob');if(f){f.focus();f.select()}},100)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-altray]');if(b){const i=+b.dataset.altray;alikLobAsk(()=>{const g=alikPlan();const x=g&&g.pa[i];if(!x)return;LT=Object.assign({},LT,alikTray(x));store.set('rz_lt',LT);ltOpen()});return}
+  if(e.target.closest('[data-altrayall]')){alikLobAsk(()=>{const g=alikPlan();if(!g)return;const L=g.pa.map(alikTray);const o=['0','SECTION','2','HEADER','9','$INSUNITS','70','4','0','ENDSEC','0','SECTION','2','ENTITIES'];let ox=0;
+    L.forEach(p=>{const G=ltPts(p);G.pts.forEach((a,j)=>{const c=G.pts[(j+1)%G.pts.length];o.push('0','LINE','8','0','10',(a[0]+ox).toFixed(3),'20',a[1].toFixed(3),'30','0','11',(c[0]+ox).toFixed(3),'21',c[1].toFixed(3),'31','0')});ox+=G.W+30});
+    o.push('0','ENDSEC','0','EOF');const h0=readHead(),name=lat('Kasseta1_Alikafon_'+L.map(p=>p.B+'x'+p.n).join('_')+'_'+(h0.hClient||'')).replace(/[\\/:*?"<>|\s]+/g,'_').slice(0,120);
+    (async()=>{try{if(!dl){try{dl=await window.claude.use('downloads')}catch(_){}}if(!dl){toast('Скачивание недоступно');return}await dl.save({filename:name+'.dxf',data:new Blob([o.join('\r\n')+'\r\n'],{type:'application/dxf'})});
+      toast('DXF кассет 1 готов: '+L.map(p=>(p.A)+'×'+p.B+' — '+p.n+' шт').join(', '))}catch(e){if(!(e&&e.code=='declined'))toast('Ошибка: '+(e&&e.message||e))}})()})}});
 function alikAdd(quiet){const g=alikPlan();if(!g){if(!quiet)toast('Впишите ширину и длину полос');return}let n=0;const it=ic=>itByIcon(9,ic);order=order.filter(l=>l.auto!=9&&!emptyOf(l,9));
   const push=(ic,name,len,qty,div,col)=>{const pk=alikPick(ic),x=pk||it(ic);if(!x||!qty)return;if(pk)name=pk.name+(name.match(/ — .*$/)||[''])[0];const l={uid:Date.now()+Math.random(),itemId:x.id+':'+name,icon:x.icon,name,unit:x.unit,len:len?String(len):'',qty:String(qty),note:[div>1?div+'б':'',col||''].filter(Boolean).join(' · '),auto:9};if(div>1)l.div=String(div);if(col)l.col=String(col);if(pk)l.seg=(DEFSEG[pk.icon]||[]).map(v=>fmt(v));else if(ic=='alPlint')l.seg=plinSeg().map(v=>fmt(v));else if(/^alPl[AB]$/.test(ic)&&ALIK.segs&&ALIK.segs[ic])l.seg=alikSeg(ic).map(v=>fmt(v));order.push(l);n++};
   g.P.forEach(x=>{const k=Math.max(1,Math.ceil(x.m/MAXSHEET-1e-9)),each=Math.ceil(x.m/k*100-1e-6)/100;push(x.ic,x.nm,each,k,x.div,x.col)});
@@ -1801,7 +1812,7 @@ function drawerSync(){document.querySelectorAll('[data-dtab]').forEach(b=>b.clas
 function drawer(o){$('drawer').classList.toggle('open',o);$('drawerBg').classList.toggle('show',o)}
 $('menuBtn').onclick=()=>{if(innerWidth>=900){const h=!document.body.classList.contains('navhide');document.body.classList.toggle('navhide',h);store.set('rz_navhide',h?1:0)}else drawer(true)};
 if(store.get('rz_navhide',0))document.body.classList.add('navhide'); $('drawerBg').onclick=()=>drawer(false);
-$('drawer').addEventListener('click',e=>{const b=e.target.closest('[data-dtab]');if(b&&b.dataset.dtab=='dxf'){drawer(false);dxfOpen();return}if(b&&b.dataset.dtab=='jal'){drawer(false);jalOpen();return}if(b&&b.dataset.dtab=='geo'){drawer(false);geoMapOpen();return}if(b&&b.dataset.dtab=='ugol'){drawer(false);ugOpen();return}if(b&&b.dataset.dtab=='bak'){drawer(false);bakOpen();return}if(b&&b.dataset.dtab=='rate'){drawer(false);TB_SEG='rate';tab('tab');renderTab();return}if(b&&b.dataset.dtab=='mst'){drawer(false);TB_SEG='mst';tab('tab');renderTab();return}if(b&&b.dataset.dtab=='usr'){drawer(false);USR_OPEN=true;renderSk();tab('sk');renderUsers();setTimeout(()=>{const u=$('usrBox');if(u){u.scrollIntoView({behavior:'smooth',block:'start'});u.style.outline='3px solid #2563eb';setTimeout(()=>u.style.outline='',2500)}},120);return}
+$('drawer').addEventListener('click',e=>{const b=e.target.closest('[data-dtab]');if(b&&b.dataset.dtab=='dxf'){drawer(false);dxfOpen();return}if(b&&b.dataset.dtab=='jal'){drawer(false);jalOpen();return}if(b&&b.dataset.dtab=='geo'){drawer(false);geoMapOpen();return}if(b&&b.dataset.dtab=='ugol'){drawer(false);ugOpen();return}if(b&&b.dataset.dtab=='lotok'){drawer(false);ltOpen();return}if(b&&b.dataset.dtab=='bak'){drawer(false);bakOpen();return}if(b&&b.dataset.dtab=='rate'){drawer(false);TB_SEG='rate';tab('tab');renderTab();return}if(b&&b.dataset.dtab=='mst'){drawer(false);TB_SEG='mst';tab('tab');renderTab();return}if(b&&b.dataset.dtab=='usr'){drawer(false);USR_OPEN=true;renderSk();tab('sk');renderUsers();setTimeout(()=>{const u=$('usrBox');if(u){u.scrollIntoView({behavior:'smooth',block:'start'});u.style.outline='3px solid #2563eb';setTimeout(()=>u.style.outline='',2500)}},120);return}
   if(b&&['tab','me','cl','pl','home','des','prod'].includes(b.dataset.dtab)){tab(b.dataset.dtab);drawer(false);return}if(b){({cat:'tCat',ord:'tOrd',cli:'tCli',log:'tLog',sk:'tSk'})[b.dataset.dtab]&&$(({cat:'tCat',ord:'tOrd',cli:'tCli',log:'tLog',sk:'tSk'})[b.dataset.dtab]).click();drawer(false)} if(e.target.closest('[data-dmode]'))drawer(false)});
 function tab(w){try{namesStart()}catch(_){}try{if(['cli','ord','cat','cl'].includes(w))clStart()}catch(_){}if(typeof IS_OWNER!='undefined'&&!IS_OWNER){const ok=document.body.classList.contains('sales')?['me','cat','ord','cli','log','des','prod','cl']:['me'];if(!ok.includes(w))w='me'}document.body.classList.toggle('t-work',['cat','ord','cli','cl','log','prod'].includes(w));if(w=='me')setTimeout(meNewRender,50);if(!TAB_BACK&&curTab&&curTab!=w){TAB_HIST.push(curTab);if(TAB_HIST.length>30)TAB_HIST.shift()}curTab=w;$('vProd').hidden=w!='prod';if(w=='prod')renderProd();if(['cat','ord','cli'].includes(w))store.set('rz_step',w);$('vDes').hidden=w!='des';if(w=='des'){const rb=$('cliRoomBox');if(rb){if(rb.parentNode!==$('desBody')){$('desBody').appendChild(rb);rb.open=true}renderCli()}else $('desBody').innerHTML='<div class="card" style="text-align:center"><div style="font-weight:800;margin-bottom:8px">Скат, Дила, Палма и Аликафон считаются в режиме Тунукабонд</div><a class="pri" href="#tun" style="display:inline-block;padding:12px 18px;border-radius:12px;text-decoration:none">🧩 Перейти в Тунукабонд</a></div>'}document.body.classList.toggle('stepv',['cat','ord','cli'].includes(w));document.querySelectorAll('[data-step]').forEach(x=>x.classList.toggle('on',x.dataset.step==w));document.querySelectorAll('[data-bn]').forEach(x=>x.classList.toggle('on',x.dataset.bn==w||(x.dataset.bn=='order'&&['cat','ord','cli'].includes(w))));$('vTab').hidden=w!='tab';if(w=='tab')renderTab();$('vMe').hidden=w!='me';if(w=='me')renderMe();$('vCl').hidden=w!='cl';if(w=='cl')renderCl();$('vPl').hidden=w!='pl';if(w=='pl')renderPl();$('vHome').hidden=w!='home';if(w=='home')renderHome();setTimeout(drawerSync,0);$('vSk').hidden=w!='sk';$('tSk').classList.toggle('on',w=='sk');$('vCat').hidden=w!='cat';$('vOrd').hidden=w!='ord';$('vLog').hidden=w!='log';$('vCli').hidden=w!='cli';$('tCat').classList.toggle('on',w=='cat');$('tOrd').classList.toggle('on',w=='ord');$('tLog').classList.toggle('on',w=='log');$('tCli').classList.toggle('on',w=='cli');document.querySelector('.bar').hidden=['log','sk','tab','me','cl','pl','home','des','prod'].includes(w);window.scrollTo(0,0)}
 $('tLog').onclick=()=>{renderLog();tab('log')};
@@ -1975,7 +1986,7 @@ const MACH_DEF=[['g','Амир + Умед',['Амир','Умед']],['g','Джа
 let MACH=null,MACH_ON=false;
 function machDef(){return MACH_DEF.map(([k,n,wn],i)=>({id:'m'+(i+1),k,n,w:[],wn}))}
 function machList(){return MACH||machDef()}
-function machStart(){if(MACH_ON||!DB)return;MACH_ON=true;try{DB.doc('sk_cfg/mach').onSnapshot(d=>{MACH=d.exists&&Array.isArray(d.data().list)?d.data().list:null;if($('mcBox'))mcRender()},()=>{})}catch(_){}}
+function machStart(){try{tgcliStart()}catch(_){}if(MACH_ON||!DB)return;MACH_ON=true;try{DB.doc('sk_cfg/mach').onSnapshot(d=>{MACH=d.exists&&Array.isArray(d.data().list)?d.data().list:null;if($('mcBox'))mcRender()},()=>{})}catch(_){}}
 function machWp(m){const ppl=staffL();let w=(m.w||[]).filter(id=>id&&ppl.some(x=>x.id==id));if(w.length)return w;return (m.wn||[]).map(n=>{const f=ppl.filter(x=>new RegExp('(^|\\s)'+n+'(\\s|$)','i').test(x.name||''));return f.length==1?f[0].id:''})}
 function machW(m){return machWp(m).filter(Boolean)}
 function machWho(m){const w=machW(m);return w.length?w.map(twName).join(' + '):(m.wn||[]).join(' + ')}
@@ -1999,7 +2010,7 @@ function aoRender(){const b=$('aoList');if(!b)return;const q=(AO.q||'').trim().t
   const tot=L.reduce((a,o)=>a+(num(o.total)||0),0);$('aoCnt').innerHTML='Найдено: <b>'+L.length+'</b>'+(tot?' · на сумму <b>'+money(tot)+' сум</b>':'');
   b.innerHTML=L.slice(0,300).map(o=>{const s=STAGES[oSt(o)],dt=oDebt(o);return '<div class="card aoc" data-ao="'+o.id+'"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1;min-width:0"><b>'+esc(o.client||'без имени')+'</b><div class="wks">'+esc(o.date||'')+(o.phone?' · '+esc(o.phone):'')+(o.mode=='tun'?' · тунукабонд':'')+'</div></div><div style="text-align:right;white-space:nowrap">'+(o.total?'<b>'+money(o.total)+'</b><div class="wks">'+(dt>0?'<span style="color:#dc2626">долг '+money(dt)+'</span>':'оплачено ✓')+'</div>':'')+'</div></div>'+
     '<div class="wks" style="margin-top:4px">'+esc((o.lines||[]).slice(0,4).map(l=>l.n||l.name||'').filter(Boolean).join(', '))+((o.lines||[]).length>4?' …':'')+'</div>'+
-    '<div style="display:flex;gap:6px;align-items:center;margin-top:6px"><span class="aost">'+s[0]+' '+s[1]+'</span><span style="flex:1"></span><button class="chip" data-aov>📄 Лист</button><button class="chip on" data-aoo>Открыть</button></div></div>'}).join('')||'<div class="card empty">Ничего не найдено</div>'}
+    '<div style="display:flex;gap:6px;align-items:center;margin-top:6px"><span class="aost">'+s[0]+' '+s[1]+'</span><span style="flex:1"></span>'+(dt>0?'<button class="chip" data-rem="'+o.id+'">📩</button>':'')+'<button class="chip" data-aov>📄 Лист</button><button class="chip on" data-aoo>Открыть</button></div></div>'}).join('')||'<div class="card empty">Ничего не найдено</div>'}
 document.addEventListener('click',e=>{const p=e.target.closest('[data-aop]');if(p){AO.per=p.dataset.aop;aoRender();return}const s=e.target.closest('[data-aos]');if(s){AO.st=s.dataset.aos;aoRender();return}
   const c=e.target.closest('[data-ao]');if(!c)return;const o=saved.find(x=>x.id==c.dataset.ao);if(!o)return;
   if(e.target.closest('[data-aov]')){shvFull(o);return}
@@ -2492,7 +2503,41 @@ function oDebt(o){return Math.max(0,Math.round((o.total||0)-oPaid(o)))}
 function modeIs(o){const m=o.mode||'roof';return m==MODE||m=='mix'}
 function debtHtml(){const L=saved.filter(o=>modeIs(o)&&oDebt(o)>0).sort((a,b)=>b.ts-a.ts);const tot=L.reduce((a,o)=>a+oDebt(o),0);
   if(!L.length) return '<div class="dt"><span>💰 Долги клиентов</span><b class="okc">нет ✓</b></div>';
-  return '<div class="dt"><span>💰 Долги клиентов ('+L.length+')</span><b>'+money(tot)+' сум</b></div>'+L.map(o=>'<div class="dr" data-o="'+o.id+'"><div><b>'+esc(o.client||'без имени')+'</b>'+(o.phone?' · '+esc(o.phone):'')+'<br><span>'+esc(o.date||'')+' · заказ '+money(o.total)+' · оплачено '+money(oPaid(o))+'</span></div><div class="dv">'+money(oDebt(o))+'</div><button class="pay" data-pay="'+o.id+'">+ Оплата</button></div>').join('')}
+  return '<div class="dt"><span>💰 Долги клиентов ('+L.length+')</span><b>'+money(tot)+' сум</b></div>'+L.map(o=>'<div class="dr" data-o="'+o.id+'"><div><b>'+esc(o.client||'без имени')+'</b>'+(o.phone?' · '+esc(o.phone):'')+'<br><span>'+esc(o.date||'')+' · заказ '+money(o.total)+' · оплачено '+money(oPaid(o))+'</span>'+(o.remTs?'<br><span style="color:#0284c7">📩 напомнили '+new Date(o.remTs).toLocaleDateString('ru-RU')+'</span>':'')+'</div><div class="dv">'+money(oDebt(o))+'</div><button class="pay" data-rem="'+o.id+'" style="background:#0284c7">📩</button><button class="pay" data-pay="'+o.id+'">+ Оплата</button></div>').join('')}
+// ===== Напоминание о долге (WhatsApp / Telegram / SMS с вашего телефона) =====
+function remPhone(p){let d=String(p||'').replace(/\D/g,'');if(d.length==9)d='998'+d;return d}
+function remOrders(o){const ph=remPhone(o.phone).slice(-9);return saved.filter(x=>oDebt(x)>0&&(ph.length==9?remPhone(x.phone).slice(-9)==ph:x.id==o.id))}
+function remText(o,lang){const L=remOrders(o),tot=L.reduce((a,x)=>a+oDebt(x),0),nm=(o.client||'').replace(/\s*усто\s*/i,' ').trim();
+  const rows=L.map(x=>'• '+(x.date||'')+' — '+money(oDebt(x))+(lang=='uz'?" so'm":' сум')).join('\n');
+  return lang=='uz'?'Assalomu alaykum'+(nm?', '+nm:'')+'!\nSPS Group (Samarqand) dan eslatma: sizda to\'lanmagan qarz bor.\n'+rows+'\nJami: '+money(tot)+' so\'m.\nIltimos, imkon bo\'lganda to\'lab qo\'ying. Rahmat!'
+   :'Здравствуйте'+(nm?', '+nm:'')+'!\nНапоминание от SPS Group (Самарканд): за вами долг.\n'+rows+'\nИтого: '+money(tot)+' сум.\nПожалуйста, оплатите, когда будет возможность. Спасибо!'}
+let REM_LANG=store.get('rz_remlang','uz');
+function remForm(o){try{tgcliStart();if(IS_OWNER)tgBotName()}catch(_){}const ph=remPhone(o.phone),L=remOrders(o),last=Math.max(0,...L.map(x=>x.remTs||0));
+  skOpen('📩 Напомнить о долге: '+(o.client||'без имени'),
+   '<div style="display:flex;gap:6px">'+[['uz',"O'zbekcha"],['ru','Русский']].map(([k,t])=>'<button type="button" class="chip'+(REM_LANG==k?' on':'')+'" data-reml="'+k+'">'+t+'</button>').join('')+'</div>'+
+   '<textarea id="fRem" rows="8" style="width:100%;font-size:15px;padding:10px;border:1px solid var(--line);border-radius:10px;font-family:inherit">'+esc(remText(o,REM_LANG))+'</textarea>'+
+   (ph.length>=12?'':'<div style="color:#b45309;font-size:13px">⚠ У клиента нет телефона — можно отправить через Telegram, выбрав контакт вручную.</div>')+
+   (last?'<div style="font-size:13px;color:var(--mut)">Последнее напоминание: '+new Date(last).toLocaleDateString('ru-RU')+'</div>':'')+
+   (IS_OWNER?(tgcliOf(o.phone)?'<button type="button" data-remgo="bot" style="width:100%;background:#7c3aed;color:#fff;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:800;font-family:inherit;margin-top:6px">🤖 Отправить через бот SPS — сразу</button>':(ph.length>=12?'<button type="button" data-remgo="inv" style="width:100%;background:#ede9fe;color:#5b21b6;border:0;border-radius:12px;padding:11px;font-size:14px;font-weight:700;font-family:inherit;margin-top:6px">🔗 Клиент не в боте — пригласить (через WhatsApp)</button>':'')):'')+
+   '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:6px"><button type="button" data-remgo="wa" style="background:#16a34a;color:#fff;border:0;border-radius:12px;padding:13px 4px;font-size:15px;font-weight:800;font-family:inherit">WhatsApp</button><button type="button" data-remgo="tg" style="background:#0284c7;color:#fff;border:0;border-radius:12px;padding:13px 4px;font-size:15px;font-weight:800;font-family:inherit">Telegram</button><button type="button" data-remgo="sms" style="background:#475569;color:#fff;border:0;border-radius:12px;padding:13px 4px;font-size:15px;font-weight:800;font-family:inherit">SMS</button></div>'+
+   '<div style="font-size:12px;color:var(--mut)">Откроется ваш WhatsApp / Telegram / SMS с готовым текстом — останется нажать «Отправить». Сервис бесплатный.</div>',
+   ()=>{navigator.clipboard&&navigator.clipboard.writeText($('fRem').value).then(()=>toast('Текст скопирован'),()=>{})},'📋 Копировать');
+  $('mSk').dataset.remid=o.id}
+document.addEventListener('click',async e=>{const r=e.target.closest('[data-rem]');if(r){e.stopPropagation();const o=saved.find(x=>x.id==r.dataset.rem);if(o)remForm(o);return}
+  const l=e.target.closest('[data-reml]');if(l){REM_LANG=l.dataset.reml;store.set('rz_remlang',REM_LANG);const o=saved.find(x=>x.id==$('mSk').dataset.remid);if(o)remForm(o);return}
+  const g=e.target.closest('[data-remgo]');if(!g)return;const o=saved.find(x=>x.id==$('mSk').dataset.remid);if(!o)return;const t=$('fRem').value,ph=remPhone(o.phone),k=g.dataset.remgo,enc=encodeURIComponent(t);
+  if(k=='bot'){const c=await tgCfg(),cl=tgcliOf(o.phone);if(!c||!c.token||!cl){toast('Бот не настроен');return}const j=await tgApi(c.token,'sendMessage',{chat_id:cl.chat,text:t});
+    if(j&&j.ok===false){toast('Не отправилось: клиент мог удалить бота');return}toast('✓ Отправлено через бот');$('mSk').classList.remove('show')}
+  else if(k=='inv'){const un=TG_UN||await tgBotName();if(!un){toast('Бот не настроен (Меню → Где персонал → Telegram)');return}
+    const inv=(REM_LANG=='uz'?"Assalomu alaykum! SPS Group botimizga ulaning — buyurtma tayyorligi va to'lov haqidagi xabarlar shu yerga keladi:\n":'Здравствуйте! Подключитесь к боту SPS Group — сюда будут приходить сообщения о готовности заказа и оплате:\n')+'https://t.me/'+un+'?start=sps';
+    window.open('https://wa.me/'+ph+'?text='+encodeURIComponent(inv),'_blank');return}
+  if(k!='tg'&&k!='bot'&&ph.length<12){toast('Нет номера телефона у клиента');return}
+  if(k!='bot'){
+  const url=k=='wa'?'https://wa.me/'+ph+'?text='+enc:k=='tg'?'https://t.me/share/url?url='+encodeURIComponent(' ')+'&text='+enc:'sms:+'+ph+'?body='+enc;
+  if(k=='tg')try{await navigator.clipboard.writeText(t)}catch(_){}
+  window.open(url,'_blank')}const ts=Date.now();
+  for(const x of remOrders(o)){x.remTs=ts;try{await DB.doc(x._col+'/'+x.id).update({remTs:ts})}catch(_){}}
+  try{audit('rem','Напоминание о долге: '+(o.client||''),k)}catch(_){}},true);
 function payForm(o){const lm=store.get('rz_lastpm','cash');skOpen('Оплата: '+(o.client||'без имени'),'<div class="skcalc">Заказ '+money(o.total)+' сум · оплачено '+money(oPaid(o))+' · <b>долг '+money(oDebt(o))+' сум</b></div><label>Сумма оплаты, сум<input id="fPay" inputmode="numeric" value="'+oDebt(o)+'"></label><div class="pmw" id="fPm" data-v="'+lm+'"><span style="font-size:12px;color:var(--mut)">Как оплатил:</span>'+pmChips(lm,'data-paym')+'</div><label>Примечание<input id="fPn" placeholder="№ счёта, кто платил"></label>'+
   ((o.pays||[]).length?'<div style="font-size:13px;color:var(--mut)">Оплаты: '+(o.pays||[]).map(p=>esc(p.date)+' — '+PM_I(pmGuess(p))+' '+money(p.sum)).join('; ')+'</div>':''),
   async()=>{const v=num(String(skVal('fPay')).replace(/\s/g,''));if(!v){toast('Впишите сумму');return}
@@ -2537,7 +2582,7 @@ function renderLog(){
   setTimeout(()=>document.querySelectorAll('#logList .shvbox').forEach(shvFit),0);
   $('logList').innerHTML=list.map(o=>'<div class="card lo" data-o="'+o.id+'"><div class="b"><b>'+esc(o.date||'')+' · '+esc(o.client||'без имени')+'</b>'+(o.paper?' <span class="who" style="background:#fef3c7;color:#92400e">📝 с бумаги</span>':'')+(IS_OWNER&&o._by?'<span class="who">👤 '+esc(((TW.list||[]).find(x=>x.uid==o._by)||{}).name||uName(o._by))+'</span>':'')+(o.id==curId?' <span class="cur">● открыт</span>':'')+
     '<div>'+esc(o.color||'')+(o.phone?' · '+esc(o.phone):'')+'</div><div>Строк: '+(o.lines||[]).length+(o.total?' · <b style="color:var(--ink)">'+money(o.total)+' сум</b>':'')+(o.sum&&o.sum.area?' · металл '+fmt(o.sum.area)+' м²':'')+'</div>'+(o.total?(oDebt(o)>0?'<div class="dbt">долг '+money(oDebt(o))+' сум</div>':'<div class="pd">оплачено ✓</div>'):'')+'</div>'+
-    (o.total&&oDebt(o)>0?'<button class="pay" data-pay="'+o.id+'">+ Оплата</button>':'')+'<div class="stw">'+stHtml(o)+'</div><button data-shv>'+(SHV_OPEN==o.id?'▲ Лист':'📄 Лист')+'</button>'+(SHV_OPEN==o.id?'<button data-shf>⛶ Весь экран</button>':'')+'<button data-open>Открыть</button><button class="x" data-del>✕</button>'+(SHV_OPEN==o.id?'<div class="shvbox">'+savedSheets(o)+'</div>':'')+'</div>').join('')||(DB?'':'');
+    (o.total&&oDebt(o)>0?'<button class="pay" data-pay="'+o.id+'">+ Оплата</button><button class="pay" data-rem="'+o.id+'" style="background:#0284c7">📩 Напомнить</button>':'')+'<div class="stw">'+stHtml(o)+'</div><button data-shv>'+(SHV_OPEN==o.id?'▲ Лист':'📄 Лист')+'</button>'+(SHV_OPEN==o.id?'<button data-shf>⛶ Весь экран</button>':'')+'<button data-open>Открыть</button><button class="x" data-del>✕</button>'+(SHV_OPEN==o.id?'<div class="shvbox">'+savedSheets(o)+'</div>':'')+'</div>').join('')||(DB?'':'');
 }
 $('fPer').onchange=renderLog; $('fCol').onchange=renderLog; $('fUsr').onchange=renderLog;
 {let qT=null;$('logQ').addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(renderLog,200)})}
@@ -3391,6 +3436,37 @@ function ugHtml(){const f=(k,ph,w)=>'<input data-ugf="'+k+'" inputmode="decimal"
    (fromCat.length?'<select id="ugCat" style="max-width:200px"><option value="">Взять профиль из каталога…</option>'+fromCat.map(i=>'<option value="'+i.id+'">'+esc(i.name)+'</option>').join('')+'</select>':'')+
    '<button class="chip" data-ugkeep>💾 Запомнить профиль</button></div>'+
    (UG.saved.length?'<div class="rw2" style="margin-top:6px;gap:6px;flex-wrap:wrap">'+UG.saved.map((p,i)=>'<button class="chip" data-ugload="'+i+'">📁 '+esc(p.name)+'</button><button class="chip" data-ugdel="'+i+'">✕</button>').join('')+'</div>':'')}
+// ===== Лоток (кассета с 3 бортами) → DXF для лазера =====
+let LT=Object.assign({A:534,B:859,H:30,L:15,E:100,F:15,G:15,n:1,name:''},store.get('rz_lt',{}));
+function ltPts(p){const A=+p.A,B=+p.B,H=+p.H,L=+p.L,E=+p.E,F=+p.F,G=+p.G,d=.5,r=1,m=5;
+  const xa=L+d+H,W=2*xa+A,yB=G+B,yE=yB+r,yT=yE+E,yTop=yT+F;
+  const lc=[[xa,0],[xa,G],[L+d,G],[L+d,G+m],[L,G+m],[L,G],[0,G],[0,yB-H+1],[L,yB-H+1],[L+H,yB],[L+H,yE],[L,yE],[L,yE+H],[0,yE+H],[0,yT],[L,yT],[L,yT-m],[L+d,yT-m],[L+d,yT],[xa,yT],[xa,yTop]];
+  const pts=lc.slice().reverse().concat(lc.map(([x,y])=>[W-x,y]));return {pts,W,Ht:yTop,yB,yE,yT,xa}}
+function ltOk(){return ['A','B','H','L','E','F','G'].every(k=>num(LT[k])>0)&&num(LT.H)>2}
+function ltSvg(){if(!ltOk())return '<div class="empty">Впишите все размеры</div>';const g=ltPts(LT),P=g.pts,s=v=>Math.round(v*10)/10,pad=60;
+  const pl=P.map(([x,y])=>s(x)+','+s(g.Ht-y)).join(' '),f=Math.max(g.W,g.Ht)/90;
+  const bl=(x1,y1,x2,y2)=>'<line x1="'+s(x1)+'" y1="'+s(g.Ht-y1)+'" x2="'+s(x2)+'" y2="'+s(g.Ht-y2)+'" stroke="#94a3b8" stroke-dasharray="'+f*1.5+' '+f+'" stroke-width="'+f/4+'"/>';
+  const L=+LT.L,H=+LT.H,d=.5;
+  const bends=bl(g.xa,+LT.G,g.xa,g.yB)+bl(g.W-g.xa,+LT.G,g.W-g.xa,g.yB)+bl(L+d/2,+LT.G,L+d/2,g.yB-H+1)+bl(g.W-L-d/2,+LT.G,g.W-L-d/2,g.yB-H+1)+bl(g.xa,+LT.G,g.W-g.xa,+LT.G)+bl(g.xa,g.yE,g.W-g.xa,g.yE)+bl(g.xa,g.yT,g.W-g.xa,g.yT);
+  const t=(x,y,v,rot)=>'<text x="'+s(x)+'" y="'+s(g.Ht-y)+'" font-size="'+f*2.6+'" fill="#2563eb" text-anchor="middle"'+(rot?' transform="rotate(-90 '+s(x)+' '+s(g.Ht-y)+')"':'')+'>'+v+'</text>';
+  return '<svg viewBox="'+(-pad)+' '+(-pad)+' '+(g.W+2*pad)+' '+(g.Ht+2*pad)+'" style="width:100%;max-height:60vh;background:#fff;border-radius:12px">'+bends+'<polygon points="'+pl+'" fill="#e0f2fe" stroke="#0f172a" stroke-width="'+f/3+'"/>'+
+   t(g.W/2,(+LT.G+g.yB)/2,LT.A+' × '+LT.B)+t(g.W/2,g.yE+LT.E/2,'борт '+LT.E)+t(g.W/2,g.Ht+pad/2.2,'Заготовка '+s(g.W)+' × '+s(g.Ht)+' мм')+t(g.W/2,-pad/1.5,'снизу отгиб '+LT.G+' · сверху загиб '+LT.F)+t(g.xa/2,(g.yB)/2,'борт '+LT.H+' + '+LT.L,1)+'</svg>'}
+function ltHtml(){const fl=(k,t)=>'<label>'+t+'<input data-lt="'+k+'" inputmode="decimal" value="'+esc(String(LT[k]))+'"></label>';
+  const g=ltOk()?ltPts(LT):null,m2=g?g.W*g.Ht/1e6:0;
+  return '<div class="skf" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">'+fl('A','Дно, ширина')+fl('B','Дно, длина')+fl('n','Кол-во, шт')+fl('H','Боковой борт')+fl('L','Загиб бокового')+fl('E','Торцевой борт')+fl('F','Загиб торца')+fl('G','Отгиб снизу')+'<label>Название<input data-lt="name" value="'+esc(LT.name||'')+'" placeholder="Лоток"></label></div>'+
+   '<div id="ltSvg" style="margin-top:8px">'+ltSvg()+'</div>'+(g?'<div class="wks" style="margin-top:6px">Лист на 1 шт: <b>'+fmt(Math.round(g.W*10)/10)+' × '+fmt(Math.round(g.Ht*10)/10)+' мм</b> · '+fmt(Math.round(m2*1000)/1000)+' м² · всего '+fmt(Math.round(m2*num(LT.n||1)*100)/100)+' м²</div>':'')+
+   '<div class="wks">Пунктир — линии гиба (в DXF не попадают, лазер режет только контур).</div>'}
+function ltOpen(){skOpen('📦 Лоток → DXF для лазера','<div id="ltBox">'+ltHtml()+'</div>',ltDxf,'⬇️ Скачать DXF');$('mSk').classList.add('wide')}
+document.addEventListener('input',e=>{const f=e.target.closest&&e.target.closest('[data-lt]');if(!f)return;LT[f.dataset.lt]=f.dataset.lt=='name'?f.value:f.value.replace(',','.');store.set('rz_lt',LT);
+  const s=$('ltSvg');if(s)s.innerHTML=ltSvg();clearTimeout(window.__ltT);window.__ltT=setTimeout(()=>{const b=$('ltBox');if(!b)return;const a=document.activeElement,k=a&&a.dataset&&a.dataset.lt,pos=a&&a.selectionStart;b.innerHTML=ltHtml();if(k){const n=b.querySelector('[data-lt="'+k+'"]');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}}},700)});
+function ltDxfText(){if(!ltOk())return '';const P=ltPts(LT).pts,o=['0','SECTION','2','HEADER','9','$INSUNITS','70','4','0','ENDSEC','0','SECTION','2','ENTITIES'],n=Math.max(1,Math.min(50,Math.round(num(LT.n)||1))),g=ltPts(LT);
+  const cols=Math.min(n,5);for(let i=0;i<n;i++){const ox=(i%cols)*(g.W+20),oy=Math.floor(i/cols)*(g.Ht+20);
+    for(let j=0;j<P.length;j++){const a=P[j],b=P[(j+1)%P.length];o.push('0','LINE','8','0','10',(a[0]+ox).toFixed(3),'20',(a[1]+oy).toFixed(3),'30','0','11',(b[0]+ox).toFixed(3),'21',(b[1]+oy).toFixed(3),'31','0')}}
+  o.push('0','ENDSEC','0','EOF');return o.join('\r\n')+'\r\n'}
+function ltDxf(){const t=ltDxfText();if(!t){toast('Впишите все размеры');return}const h0=readHead(),n=Math.max(1,Math.round(num(LT.n)||1));
+  const name=lat((LT.name||'Lotok')+'_'+LT.A+'x'+LT.B+'_'+n+'sht_'+(h0.hClient||'')).replace(/[\\/:*?"<>|\s]+/g,'_');
+  (async()=>{try{if(!dl){try{dl=await window.claude.use('downloads')}catch(_){}}if(!dl){toast('Скачивание недоступно');return}
+    await dl.save({filename:name+'.dxf',data:new Blob([t],{type:'application/dxf'})});toast('DXF лотка готов')}catch(e){if(!(e&&e.code=='declined'))toast('Ошибка: '+(e&&e.message||e))}})()}
 function ugOpen(){skOpen('📐 Угол карниза → DXF','<div id="ugBox">'+ugHtml()+'</div>',ugDxf,'⬇️ Скачать DXF');$('mSk').classList.add('wide')}
 function ugRe(){const b=$('ugBox');if(b)b.innerHTML=ugHtml()}
 let UG_T=null;
@@ -4089,7 +4165,27 @@ async function tgjVoice(c,fid){const CH=window.Capacitor&&Capacitor.Plugins&&Cap
   else{let r;try{r=await fetch(url)}catch(e){throw new Error(c.proxy?'мост Cloudflare не ответил — проверьте адрес':'браузер компьютера не даёт скачать голосовое из Telegram. Нужен бесплатный мост Cloudflare (адрес вписать в настройках Telegram в программе) или откройте программу в приложении APK')}if(!r.ok)throw new Error('DL '+r.status);blob=new Blob([await r.arrayBuffer()],{type:'audio/ogg'})}
   let sm,r;try{sm=await aiSm();r=await sm.json('Это голосовое сообщение. Перепиши ДОСЛОВНО, что сказал человек (русский, узбекский или английский). Имя помощника пиши как «Джарвис». Обычно говорят про фирму SPS Group: заказы, клиенты, долги, рулоны, склад, карниз, конёк, профнастил, этапы (лазер, резка, гибка), кто пришёл на работу, курс доллара, погода. Если речи нет — верни пустую строку. Ответь JSON {"text":"..."}',{images:[blob],models:['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-flash-latest']})}catch(e){throw new Error('AI: '+(e&&e.message||e))}
   return String(r&&r.text||'').trim()}
-async function tgjLoop(){if(TGJ.on||!IS_OWNER||!DB)return;TGJ.on=true;
+// ===== Клиенты в Telegram-боте: подключение по номеру и отправка из программы =====
+let TGCLI={},TGCLI_ON=false,TG_UN=localStorage.getItem('sps_tgun')||'';
+function tgcliStart(){if(TGCLI_ON||!DB)return;TGCLI_ON=true;try{DB.doc('sk_cfg/tgcli').onSnapshot(d=>{TGCLI=d.exists?d.data():{}},()=>{})}catch(_){}}
+function tgcliOf(phone){const p=remPhone(phone).slice(-9);return p.length==9?TGCLI[p]:null}
+async function tgApi(token,method,params){const u='https://api.telegram.org/bot'+token+'/'+method,b=new URLSearchParams();for(const k in params)b.set(k,typeof params[k]=='object'?JSON.stringify(params[k]):String(params[k]));
+  try{const r=await fetch(u,{method:'POST',body:b});return await r.json()}catch(_){try{await fetch(u,{method:'POST',body:b,mode:'no-cors'});return {ok:null}}catch(e){return {ok:false}}}}
+async function tgCfg(){try{const d=await DB.doc('sk_cfg/tg').get();return d.exists?d.data():null}catch(_){return null}}
+async function tgBotName(){if(TG_UN)return TG_UN;const c=await tgCfg();if(!c||!c.token)return '';try{const j=await tgApi(c.token,'getMe',{});if(j&&j.ok){TG_UN=j.result.username;localStorage.setItem('sps_tgun',TG_UN)}}catch(_){}return TG_UN}
+const TGC_HI="Assalomu alaykum! Bu SPS Group (Samarqand) boti.\nBuyurtmangiz tayyor bo'lganda va to'lov haqida xabarlar shu yerga keladi.\n👇 Pastdagi tugmani bosib, raqamingizni yuboring.\n\nЗдравствуйте! Это бот SPS Group. Сюда будут приходить сообщения о готовности заказа и оплате. Нажмите кнопку ниже, чтобы отправить свой номер.";
+// сообщения не от руководителя: только подключение клиента; в ИИ не передаются
+async function tgcHandle(c,m){if(!m.chat||m.chat.type!='private')return;const ch=m.chat.id,nm=[m.from&&m.from.first_name,m.from&&m.from.last_name].filter(Boolean).join(' ');
+  if(m.contact){if(!m.from||m.contact.user_id!=m.from.id){await tgApi(c.token,'sendMessage',{chat_id:ch,text:"Iltimos, o'zingizning raqamingizni tugma orqali yuboring.\nОтправьте, пожалуйста, свой номер кнопкой."});return}
+    const p=String(m.contact.phone_number||'').replace(/\D/g,'').slice(-9);if(p.length!=9)return;
+    await DB.doc('sk_cfg/tgcli').set({[p]:{chat:ch,name:nm,ts:Date.now()}},{merge:true});
+    await tgApi(c.token,'sendMessage',{chat_id:ch,text:"✅ Rahmat! Siz ulandingiz. Endi xabarlar shu yerga keladi.\n✅ Спасибо! Вы подключены.",reply_markup:{remove_keyboard:true}});
+    const cl=saved.find(o=>remPhone(o.phone).slice(-9)==p);await tgMsg(c.token,c.chat,'🔗 Клиент подключился к боту: '+(cl?cl.client:nm)+' · +998'+p);return}
+  const t=String(m.text||'').trim();
+  if(/^\/start/.test(t)||!Object.values(TGCLI).some(x=>String(x.chat)==String(ch))){await tgApi(c.token,'sendMessage',{chat_id:ch,text:TGC_HI,reply_markup:{keyboard:[[{text:"📱 Raqamni yuborish / Отправить номер",request_contact:true}]],resize_keyboard:true,one_time_keyboard:true}});return}
+  if(t){const e=Object.entries(TGCLI).find(([,x])=>String(x.chat)==String(ch));await tgMsg(c.token,c.chat,'💬 Пишет клиент '+(nm||'')+(e?' (+998'+e[0]+')':'')+':\n'+t.slice(0,1500));
+    await tgApi(c.token,'sendMessage',{chat_id:ch,text:"Xabaringiz yetkazildi, tez orada javob beramiz.\nСообщение передано, скоро ответим."})}}
+async function tgjLoop(){if(TGJ.on||!IS_OWNER||!DB)return;TGJ.on=true;try{tgcliStart()}catch(_){}
   while(true){try{const cd=await DB.doc('sk_cfg/tg').get(),c=cd.exists?cd.data():null;if(!c||!c.token||!c.chat||c.jarvis===false){await new Promise(r=>setTimeout(r,60000));continue}
       // одно устройство отвечает (кто первым занял; занятость обновляется каждые ~30 с)
       const pd=await DB.doc('sk_cfg/tgpoll').get(),p=pd.exists?pd.data():{};if(p.dev&&p.dev!=TGJ.dev&&Date.now()-num(p.ts)<75000){await new Promise(r=>setTimeout(r,30000));continue}
@@ -4097,7 +4193,7 @@ async function tgjLoop(){if(TGJ.on||!IS_OWNER||!DB)return;TGJ.on=true;
       const url='https://api.telegram.org/bot'+c.token+'/getUpdates?timeout=25&offset='+(TGJ.off+1)+'&allowed_updates=%5B%22message%22%5D',CH=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.CapacitorHttp;let j;if(CH){const rr=await CH.request({url,method:'GET',readTimeout:35000,connectTimeout:15000});j=typeof rr.data=='string'?JSON.parse(rr.data):rr.data}else{const r=await fetch(url);j=await r.json()}
       if(!j.ok){await new Promise(r=>setTimeout(r,30000));continue}
       for(const u of j.result||[]){TGJ.off=Math.max(TGJ.off,u.update_id);try{await DB.doc('sk_cfg/tgpoll').set({dev:TGJ.dev,ts:Date.now(),off:TGJ.off})}catch(_){}
-        const m=u.message;if(!m||!m.chat||String(m.chat.id)!=String(c.chat))continue;let q=String(m.text||m.caption||'').trim(),heard='';
+        const m=u.message;if(!m||!m.chat)continue;if(String(m.chat.id)!=String(c.chat)){try{await tgcHandle(c,m)}catch(_){}continue}let q=String(m.text||m.caption||'').trim(),heard='';
         const vf=m.voice||m.audio||m.video_note;if(vf&&vf.file_id){try{fetch('https://api.telegram.org/bot'+c.token+'/sendChatAction',{method:'POST',body:new URLSearchParams({chat_id:String(c.chat),action:'typing'})}).catch(()=>{})}catch(_){}
           try{heard=await tgjVoice(c,vf.file_id)}catch(e){await tgMsg(c.token,c.chat,'Не смог прослушать голосовое, сэр. Причина: '+String(e&&e.message||e).slice(0,200));continue}
           if(!heard){await tgMsg(c.token,c.chat,'Не расслышал, сэр. Повторите, пожалуйста.');continue}q=heard}
