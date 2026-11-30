@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SPS Group — ваш заказ</title>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f1f5f9;color:#0f172a}
+.top{background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;padding:18px 16px 26px}
+.top h1{margin:0;font-size:20px}.top p{margin:4px 0 0;opacity:.8;font-size:14px}
+.wrap{max-width:560px;margin:-14px auto 30px;padding:0 12px}
+.card{background:#fff;border-radius:16px;padding:14px;margin-bottom:10px;box-shadow:0 1px 4px rgba(15,23,42,.08)}
+.st{display:flex;justify-content:space-between;gap:4px;margin-top:10px}
+.st div{flex:1;text-align:center;font-size:11px;color:#94a3b8}.st div b{display:block;font-size:22px;filter:grayscale(1);opacity:.4}
+.st div.on{color:#0f172a;font-weight:700}.st div.on b{filter:none;opacity:1}
+.big{font-size:22px;font-weight:800}.ok{color:#16a34a}.red{color:#dc2626}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:6px 2px;border-bottom:1px solid #e2e8f0}td:last-child{text-align:right;white-space:nowrap}
+.mut{color:#64748b;font-size:13px}
+</style></head><body>
+<div class="top"><h1>SPS Group</h1><p>Samarqand · Самарканд</p></div>
+<div class="wrap" id="app"><div class="card">Загрузка… / Yuklanmoqda…</div></div>
+<script>
+const KEY='AIzaSyCtYo65YflQk4fQaChJ_AZ3-2_EGJnTK7M',PRJ='sps-group-8ce00';
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const money=n=>Math.round(n||0).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+const ST=[['📥','Qabul qilindi','Принят'],['🔆','Lazer','Лазер'],['✂️','Kesish','Резка'],['🔧','Bukish','Гибка'],['✅','Tayyor','Готов'],['🚚','Yuborildi','Отгружен']];
+(async()=>{const id=(new URLSearchParams(location.search).get('id')||'').replace(/[^a-z0-9]/g,'');const A=document.getElementById('app');
+  if(!id){A.innerHTML='<div class="card">Havola noto‘g‘ri / Неверная ссылка</div>';return}
+  try{const r=await fetch('https://firestore.googleapis.com/v1/projects/'+PRJ+'/databases/(default)/documents/zak/'+id+'?key='+KEY);
+    if(!r.ok)throw 0;const j=await r.json(),o=JSON.parse(j.fields.j.stringValue);
+    const si=o.ship?5:o.done?4:Math.min(3,o.si||0);
+    A.innerHTML='<div class="card"><div class="mut">Buyurtma / Заказ · '+esc(o.d)+'</div><div class="big">'+esc(o.c||'')+'</div>'+(o.col?'<div class="mut">'+esc(o.col)+'</div>':'')+
+     '<div class="st">'+ST.map((s,i)=>'<div class="'+(i<=si?'on':'')+'"><b>'+s[0]+'</b>'+s[1]+'<br>'+s[2]+'</div>').join('')+'</div>'+
+     '<div style="margin-top:10px;font-weight:700" class="'+(o.done?'ok':'')+'">'+(o.ship?'🚚 Yuborildi / Отгружен':o.done?'✅ Tayyor — olib ketishingiz mumkin / Готов, можно забирать':'⏳ Tayyorlanmoqda / Изготавливается')+'</div></div>'+
+     (o.t?'<div class="card"><table><tr><td>Jami / Сумма</td><td><b>'+money(o.t)+'</b> so‘m</td></tr><tr><td>To‘landi / Оплачено</td><td>'+money(o.p)+'</td></tr><tr><td><b>Qarz / Долг</b></td><td class="'+(o.debt>0?'red':'ok')+'"><b>'+(o.debt>0?money(o.debt):'0 ✓')+'</b></td></tr></table></div>':'')+
+     (o.l&&o.l.length?'<div class="card"><b>Detallar / Детали</b><table>'+o.l.map(l=>'<tr><td>'+esc(l.n)+'</td><td>'+(l.len?esc(l.len)+' m × ':'')+esc(l.q)+' '+esc(l.u)+'</td></tr>').join('')+'</table></div>':'')+
+     '<div class="mut" style="text-align:center">Yangilangan / Обновлено: '+new Date(o.ts).toLocaleString('ru-RU')+'</div>'}
+  catch(e){A.innerHTML='<div class="card">Buyurtma topilmadi / Заказ не найден</div>'}})();
+</script></body></html>
