@@ -353,11 +353,11 @@ header{position:relative}
 #sheet th,#sheet td{border:1px solid #000;padding:6px 6px;vertical-align:middle}
 #sheet th{background:#eee}
 #sheet td svg{width:62px;height:40px;color:#000;display:block}
-#sheet .pp svg{width:140px;height:100px}
+#sheet .pp svg{width:100%;height:100px}#sheet td.ppc{padding:1px 2px;width:36%}
 #sheet .rz{font-size:13px;margin-top:4px}
 #sheet td img.ph{width:90px;height:56px;object-fit:cover;display:block}
 #sheet .nm{width:120px;font-size:13px}
-#sheet .rz{font-size:11px}
+#sheet .rz{font-size:14px;font-weight:700}
 #sheet .c{text-align:center}
 #sheet .big{font-size:17px;font-weight:bold;white-space:nowrap}
 #sheet .psum{margin-top:16px;width:60%}
@@ -521,11 +521,11 @@ input:focus,select:focus,textarea:focus{outline:none;box-shadow:0 0 0 3px rgba(9
 .shv th,.shv td{border:1px solid #000;padding:6px 6px;vertical-align:middle}
 .shv th{background:#eee}
 .shv td svg{width:62px;height:40px;color:#000;display:block}
-.shv .pp svg{width:140px;height:100px}
+.shv .pp svg{width:100%;height:100px}.shv td.ppc{padding:1px 2px;width:36%}
 .shv .rz{font-size:13px;margin-top:4px}
 .shv td img.ph{width:90px;height:56px;object-fit:cover;display:block}
 .shv .nm{width:120px;font-size:13px}
-.shv .rz{font-size:11px}
+.shv .rz{font-size:14px;font-weight:700}
 .shv .c{text-align:center}
 .shv .big{font-size:17px;font-weight:bold;white-space:nowrap}
 .shv .psum{margin-top:16px;width:60%}
@@ -1249,9 +1249,11 @@ function profSvg(k,seg,print){
     }
     const lx=best[0],ly=best[1]; used.push([lx,ly]);
     const col=print?'#000':(has?'#1d4ed8':'#9ca3af');
-    t+='<text x="'+lx.toFixed(1)+'" y="'+ly.toFixed(1)+'" font-size="'+(has?5:4)+'" font-family="Arial" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="'+col+'" stroke="#fff" stroke-width="1.4" paint-order="stroke">'+lab+'</text>';
+    t+='<text x="'+lx.toFixed(1)+'" y="'+ly.toFixed(1)+'" font-size="'+(print?8:has?5:4)+'" font-family="Arial" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="'+col+'" stroke="#fff" stroke-width="1.4" paint-order="stroke">'+lab+'</text>';
   }
-  return '<svg viewBox="-9 -9 78 58" '+SW.replace('2.4',print?'1.6':'2')+'><path d="'+ptsPath(p)+'"/>'+t+'</svg>';
+  if(print){const xs=p.map(q=>q[0]).concat(used.map(u=>u[0])),ys=p.map(q=>q[1]).concat(used.map(u=>u[1])),pd=5,x0=Math.min(...xs)-pd,y0=Math.min(...ys)-pd,w=Math.max(...xs)-Math.min(...xs)+2*pd,h=Math.max(...ys)-Math.min(...ys)+2*pd;
+    return '<svg viewBox="'+x0.toFixed(1)+' '+y0.toFixed(1)+' '+w.toFixed(1)+' '+h.toFixed(1)+'" preserveAspectRatio="xMidYMid meet" '+SW.replace('2.4','2')+'><path d="'+ptsPath(p)+'"/>'+t+'</svg>'}
+  return '<svg viewBox="-9 -9 78 58" '+SW.replace('2.4','2')+'><path d="'+ptsPath(p)+'"/>'+t+'</svg>';
 }
 function segDist(x,y,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy||1;let t=((x-a[0])*dx+(y-a[1])*dy)/L;t=Math.max(0,Math.min(1,t));return Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy)}
 function nSeg(l){return PTS[l.icon]?PTS[l.icon].length-1:0}
@@ -1884,7 +1886,7 @@ function buildSheet(){
     let size=(l.unit=='face'?'<span style="font-weight:normal;font-size:13px">'+esc(faceText(l))+'</span>':l.unit=='m'?(fmt(num(l.len))+' м × '+fmt(num(l.qty))+' шт'+(isTile(l)?'<div class="rz" style="font-weight:normal">с расходом: '+fmt(realLen(l))+' м<br>('+tileSteps(l)+' шаг. × '+fmt(num(l.extra))+' см)</div>':'')):(fmt(num(l.qty))+(l.unit=='kg'?' кг':' шт')))+(cutPlan(l)?'<div class="rz" style="font-weight:bold;font-size:14px">'+esc(cutText(l).replace('✂ ',''))+'</div>':'');
     {const c=cutPlan(l);if(c&&!c.pieces&&!isTile(l))size='<div style="font-size:22px;font-weight:800">'+partsText(c)+'</div><div style="font-size:16px;font-weight:700;margin-top:2px">÷ '+c.div+'</div>'}
     const tot=l.unit=='face'?(faceCalc(l)?fmt(Math.round(faceCalc(l).metal*100)/100)+' м² мет.':''):l.unit=='m'?fmt(meters(l))+' м':'';
-    return '<tr><td class="c">'+(i+1)+'</td><td>'+(nSeg(l)?'<div class="pp">'+profSvg(l.icon,l.seg,true)+'</div>':isPlain(l)?'':svg(l.icon))+'</td><td class="nm">'+esc(l.name)+(segText(l)?'<div class="rz">Развёртка: '+fmt(razv(l))+' см<br>'+esc(segText(l).split(' = ')[0])+'</div>':'')+'</td><td class="big">'+size+'</td><td class="c big">'+(l.note?'('+esc(l.note)+')':'')+'</td><td class="c">'+tot+'</td></tr>';
+    return '<tr><td class="c">'+(i+1)+'</td><td class="ppc">'+(nSeg(l)?'<div class="pp">'+profSvg(l.icon,l.seg,true)+'</div>':isPlain(l)?'':svg(l.icon))+'</td><td class="nm">'+esc(l.name)+(segText(l)?'<div class="rz">Развёртка: '+fmt(razv(l))+' см<br>'+esc(segText(l).split(' = ')[0])+'</div>':'')+'</td><td class="big">'+size+'</td><td class="c big">'+(l.note?'('+esc(l.note)+')':'')+'</td><td class="c">'+tot+'</td></tr>';
   }).join('');
   $('sheet').innerHTML='<div class="pbrand"><img src="'+LOGO_B+'" alt=""><span>SPS Group</span></div><h2>ЗАКАЗ</h2><div class="meta"><div>Дата: <b>'+esc(h.hDate)+'</b></div><div>Толщина / цвет: <b>'+esc(h.hColor)+'</b></div>'+
     '<div>Клиент: <b>'+esc(h.hClient)+'</b></div><div>Телефон: <b>'+esc(h.hPhone)+'</b></div>'+(roomInfo()?'<div style="grid-column:1/-1"><b>'+esc(roomInfo())+'</b></div>':'')+'</div>'+
