@@ -686,9 +686,94 @@ header{background:#111827!important;box-shadow:none!important;border-bottom:1px 
 
 @media (max-width:600px){#steps{gap:2px}#steps button{padding:6px 7px!important;font-size:13px!important}#steps button i{width:18px;height:18px;font-size:11px}#steps .sa{margin:0 -2px}}
 #shvFull .chk{font-size:13px;padding:5px 10px}
+
+/* тёмная тема как на видео: тёмно-синий фон, светящиеся блоки */
+html.dark{color-scheme:dark}
+html.dark body{--bg:#070b16!important;--card:#0f1729!important;--ink:#e5edff!important;--mut:#9fb0d0!important;--line:#1f2d4d!important;--acc:#3b82f6!important;--acc2:#172554!important;--sh:0 0 0 1px rgba(59,130,246,.12),0 8px 30px rgba(2,6,23,.6)!important;background:radial-gradient(1200px 600px at 20% -10%,#132046 0%,#070b16 55%) fixed!important;color:var(--ink)!important}
+html.dark .card,html.dark .room,html.dark details,html.dark .modal,html.dark .sheetbox,html.dark .popup{background:linear-gradient(180deg,#111b33,#0c1428)!important;border-color:#1f2d4d!important;color:var(--ink)!important;box-shadow:0 0 0 1px rgba(59,130,246,.10),0 0 24px rgba(59,130,246,.06)!important}
+html.dark input,html.dark select,html.dark textarea{background:#0a1224!important;color:#e5edff!important;-webkit-text-fill-color:#e5edff!important;border-color:#2a3b63!important}html.dark input::placeholder,html.dark textarea::placeholder{-webkit-text-fill-color:#6b7da3!important;color:#6b7da3!important}html.dark option{background:#0a1224;color:#e5edff}
+html.dark .chip,html.dark button.chip{background:#0d1730!important;color:#cfe0ff!important;border-color:#2a3b63!important}
+html.dark .chip.on,html.dark button.chip.on,html.dark .pri{background:linear-gradient(180deg,#3b82f6,#1d4ed8)!important;color:#fff!important;border-color:#60a5fa!important;box-shadow:0 0 14px rgba(59,130,246,.45)!important}
+html.dark table,html.dark td,html.dark th,html.dark tr{border-color:#1f2d4d!important;color:var(--ink)}
+html.dark th{background:#0c1630!important}
+html.dark .geo,html.dark .hint,html.dark .hok{background:#0c1a36!important;color:#cfe0ff!important;border-color:#1f3a6b!important}
+html.dark b,html.dark h1,html.dark h2,html.dark h3,html.dark .rt{color:#f1f5ff}
+html.dark [style*="background:#fff"]:not(svg),html.dark [style*="background:#f8fafc"],html.dark [style*="background:#f1f5f9"],html.dark [style*="background:#eef2ff"]{background:#0f1a33!important}
+html.dark [style*="color:#000"],html.dark [style*="color:#111"],html.dark [style*="color:#0f172a"],html.dark [style*="color:#1f2937"]{color:#e5edff!important}
+html.dark svg[style*="background:#fff"]{border-radius:8px}
+html.dark #sheet,html.dark .print,html.dark .pbrand{color:#000}
+
+html.dark .htile,html.dark button.nv,html.dark button.g2,html.dark #bClear,html.dark #bDxf,html.dark #bCopy,html.dark #bSave,html.dark #bnav,html.dark #bnav button,html.dark #pwaGo,html.dark a#mdRoof,html.dark a#mdTun{background:#0f1a33!important;background-image:none!important;color:#dbe7ff!important;border-color:#24365e!important}
+html.dark #bnav{border-top:1px solid #1f2d4d!important;box-shadow:0 -6px 24px rgba(2,6,23,.7)!important}
+html.dark #bnav button.on,html.dark #bnav .on,html.dark button.nv.on,html.dark button.g2.on,html.dark a.on#mdRoof{background:linear-gradient(180deg,#2563eb,#1d4ed8)!important;color:#fff!important;box-shadow:0 0 14px rgba(59,130,246,.45)!important}
+html.dark .htile *{color:inherit}
+html.dark img.ph{background:#0f1a33!important}
+
+/* Инфраструктура SPS Group — карта блоков, как на видео (из артефакта Рахима) */
+#ixRoot{--ibg:#070b1c;--ipan:#0e1633;--ipan2:#121d42;--iink:#e8ecff;--imut:#8b96c4;--iline:#22305f;--iord:#8b7bff;--ishop:#2fd4b0;--irep:#ffb347;--iplan:#ff6fae;background:var(--ibg);color:var(--iink);border-radius:14px;padding:14px;font-family:Manrope,system-ui,sans-serif}
+#ixRoot .ixh1{font-size:24px;font-weight:800;margin:0 0 4px;color:#fff}
+#ixRoot .ixsub{color:var(--imut);margin:0 0 12px;font-size:14px}
+#ixRoot .ixstats{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px;margin-bottom:12px}
+#ixRoot .ixst{background:var(--ipan);border:1px solid var(--iline);border-radius:14px;padding:10px 14px}
+#ixRoot .ixst:first-child{background:linear-gradient(120deg,#1b2c7a,#0e1633);border-color:#3550c8}
+#ixRoot .ixst small{color:var(--imut);font-size:12px;display:block}#ixRoot .ixst b{font-size:20px;font-weight:800;color:#fff;white-space:nowrap}
+@media(max-width:600px){#ixRoot .ixstats{grid-template-columns:1fr 1fr}#ixRoot .ixst:first-child{grid-column:1/-1}}
+#ixRoot .ixpills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+#ixRoot .ixpill{font:600 14px Manrope,sans-serif;color:var(--iink);background:var(--ipan);border:1.5px solid var(--iline);border-radius:999px;padding:8px 14px;cursor:pointer;display:flex;align-items:center;gap:8px}
+#ixRoot .ixpill i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+#ixRoot .ixpill[aria-pressed=true]{border-color:var(--c);box-shadow:0 0 14px -2px var(--c);background:var(--ipan2)}
+#ixRoot .ixwrap{overflow-x:auto;border:1px solid var(--iline);border-radius:18px;background:radial-gradient(circle at 40% 30%,#111c46 0,var(--ibg) 70%)}
+#ixRoot .ixboard{position:relative;width:1180px;height:610px}
+#ixRoot .ixboard svg{position:absolute;inset:0;width:100%;height:100%}
+#ixRoot .ixedge{fill:none;stroke-width:2;stroke-dasharray:6 7;opacity:.85;animation:ixfl 1.4s linear infinite;transition:opacity .2s}
+@keyframes ixfl{to{stroke-dashoffset:-26}}
+#ixRoot .ixedge.dim{opacity:.08}
+#ixRoot .ixnode{position:absolute;width:220px;height:74px;border-radius:14px;background:var(--ipan);border:1.5px solid var(--c);box-shadow:0 0 22px -8px var(--c),inset 0 1px 0 rgba(255,255,255,.06);padding:10px 12px 10px 48px;cursor:pointer;color:var(--iink);text-align:left;font:inherit;margin:0;transition:opacity .2s,transform .2s}
+#ixRoot .ixnode:hover{transform:translateY(-2px)}#ixRoot .ixnode.plan{border-style:dashed}
+#ixRoot .ixnode.big{height:110px;background:linear-gradient(140deg,#24206b,#121a44);box-shadow:0 0 40px -6px var(--c)}
+#ixRoot .ixnode .ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;background:var(--c);display:grid;place-items:center;font-weight:800;font-size:13px;color:#0b1030}
+#ixRoot .ixnode b{display:block;font-size:15px;line-height:1.2;color:#fff}#ixRoot .ixnode span{display:block;font-size:12.5px;color:var(--imut);line-height:1.3;margin-top:3px}
+#ixRoot .ixnode .live{color:var(--c);font-weight:700}
+#ixRoot .ixnode.big b{font-size:18px}#ixRoot .ixnode.dim{opacity:.22}#ixRoot .ixnode.sel{outline:2px solid #fff;outline-offset:3px}
+#ixRoot .ixinfo{margin-top:12px;background:var(--ipan);border:1px solid var(--iline);border-left:3px solid var(--c,var(--iord));padding:14px 16px;display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:16px;border-radius:0 12px 12px 0}
+#ixRoot .ixinfo h2{margin:0 0 4px;font-size:20px;color:#fff}#ixRoot .ixinfo .tag{display:inline-block;font-size:13px;color:var(--c);margin-bottom:6px}
+#ixRoot .ixinfo p{margin:0;color:var(--imut)}#ixRoot .ixinfo h3{margin:0 0 6px;font-size:13px;color:#8b96c4!important;font-weight:600}#ixRoot .ixinfo li{color:#e8ecff}
+#ixRoot .ixinfo ul{margin:0;padding:0;list-style:none}#ixRoot .ixinfo li{padding:2px 0}
+@media(max-width:700px){#ixRoot .ixinfo{grid-template-columns:1fr}}
+#ixRoot .ixleg{display:flex;flex-wrap:wrap;gap:16px;margin-top:10px;color:var(--imut);font-size:13px}#ixRoot .ixleg i{display:inline-block;width:26px;border-top:2px dashed var(--iplan);vertical-align:middle;margin-right:6px}
+.ixbtn{display:block;width:100%;margin:-4px 0 10px;padding:10px;border-radius:12px;border:1px solid #3550c8;background:linear-gradient(120deg,#1b2c7a,#0e1633);color:#e8ecff;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 0 18px -6px #6d7cff}
+
+html.dark .modal .box{background:linear-gradient(180deg,#111b33,#0c1428)!important;color:#e5edff!important;border:1px solid #24365e}
+html.dark .modal .box h4,html.dark .modal .box label{color:#dbe7ff!important}
+html.dark .skcalc{background:#0c1a36!important;color:#cfe0ff!important}
+html.dark .dwd button{background:#0d1730!important;color:#dbe7ff!important;border-color:#2a3b63!important}
+html.dark .dwd button.on{background:#2563eb!important;color:#fff!important}
+html.dark #skCancel,html.dark .modal .box button:not(.pri):not(.on):not(.chip){background:#0f1a33;color:#dbe7ff;border-color:#24365e}
+/* редактор детали как в программах профнастила: слева таблица, справа чертёж */
+#mSk.wide #dwBox .dwgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;align-items:start}
+#dwBox .dwright{position:sticky;top:0}
+@media(max-width:760px){#mSk.wide #dwBox .dwgrid{grid-template-columns:1fr}#dwBox .dwright{order:-1;position:static}}
+#dwBox .dwtpl{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;margin:2px 0 8px}
+#dwBox .dwtpl button{flex:0 0 auto;width:92px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:4px;font-size:11px;line-height:1.2;color:var(--ink);cursor:pointer}
+#dwBox .dwtpl button svg{width:100%;height:46px;display:block}
+#dwBox .dwtb{width:100%;border-collapse:collapse;font-size:14px}
+#dwBox .dwtb th{font-size:12px;color:var(--mut);text-align:left;padding:4px;font-weight:600}
+#dwBox .dwtb td{padding:3px 4px;border-top:1px solid var(--line);vertical-align:middle}
+#dwBox .dwtb select{padding:6px;border-radius:8px;font-size:15px;width:100%;min-width:0}#dwBox .dwtb{table-layout:fixed}#dwBox .dwtb th:nth-child(1),#dwBox .dwtb td:nth-child(1){width:28px}#dwBox .dwtb th:nth-child(2),#dwBox .dwtb td:nth-child(2){width:84px}#dwBox .dwtb th:nth-child(4),#dwBox .dwtb td:nth-child(4){width:46px}#dwBox .dwtb input{width:100%!important;box-sizing:border-box}#dwBox,#dwBox .dwgrid>div{min-width:0;max-width:100%}
+#dwBox .dwtb tr.cur td{background:rgba(37,99,235,.10)}
+.dwtag rect{fill:#fff7ed;stroke:#f97316;stroke-width:1.2}
+html.dark .dwtag rect{fill:#1f1530;stroke:#f97316}
+html.dark .dwtag text{fill:#fdba74!important}
+.fmap{position:relative;border-radius:14px;padding:10px;background:radial-gradient(600px 300px at 30% 0%,#14224a,#0a1022);border:1px solid #1f2d4d;box-shadow:0 0 30px rgba(59,130,246,.12);margin-bottom:10px;color:#e5edff;cursor:pointer}
+.fmap .ft{font-weight:800;font-size:15px;color:#f1f5ff}.fmap .fs{font-size:12px;color:#9fb0d0;margin:2px 0 6px}
+.fmap svg{width:100%;height:auto;display:block}.fmV{display:none}@media(max-width:620px){.fmH{display:none}.fmV{display:block}}
+.fmap .fe{stroke-dasharray:6 6;animation:fdash 1.2s linear infinite}
+@keyframes fdash{to{stroke-dashoffset:-24}}
+.thtog{position:fixed;right:10px;bottom:84px;z-index:50;width:42px;height:42px;border-radius:21px;border:1px solid #2a3b63;background:#0f1729;color:#fff;font-size:20px;box-shadow:0 0 16px rgba(59,130,246,.35)}
+html:not(.dark) .thtog{background:#fff;color:#0f172a;border-color:#cbd5e1;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 </style>
 </head>
-<body class="worker">
+<body class="worker"><script>try{if(localStorage.getItem('rz_theme')!='light')document.documentElement.classList.add('dark')}catch(_){document.documentElement.classList.add('dark')}</script><button class="thtog" id="thTog" title="Тема">🌙</button>
 <header>
   <button id="menuBtn" aria-label="Меню">☰</button>
   <button id="usdB" class="usdb" title="Курс доллара">$ —</button>
@@ -720,6 +805,7 @@ header{background:#111827!important;box-shadow:none!important;border-bottom:1px 
   <button class="dl cl-nav" id="crmBtn">📞 Заявки и звонки (CRM)</button>
   <button class="dl" data-dtab="prod">🏭 Цех: этапы заказов</button>
   <button class="dl" id="bdBtn">📋 Доска цеха</button>
+  <button class="dl own-only" id="ixBtn">🛰 Вся инфраструктура</button>
   <button class="dl" data-dtab="dxf">📐 Расчёт по DXF</button>
   <button class="dl" data-dtab="ugol">📐 Угол карниза → DXF</button>
   <button class="dl" data-dtab="lotok">📦 Лоток (3 борта) → DXF</button>
@@ -2067,6 +2153,50 @@ document.addEventListener('click',e=>{const p=e.target.closest('[data-aop]');if(
   const c=e.target.closest('[data-ao]');if(!c)return;const o=saved.find(x=>x.id==c.dataset.ao);if(!o)return;
   if(e.target.closest('[data-aov]')){shvFull(o);return}
   if(e.target.closest('[data-aoo]')){panClose($('aoFull'));const t=document.createElement('div');t.dataset.o=o.id;t.hidden=true;t.innerHTML='<button data-open></button>';$('logList').appendChild(t);t.querySelector('button').click();t.remove()}});
+
+// ===== Вся инфраструктура SPS Group (карта как на видео) =====
+const IX_CAT={ord:{n:'Заказы',c:'var(--iord)'},shop:{n:'Цех',c:'var(--ishop)'},rep:{n:'Отчёты и учёт',c:'var(--irep)'},plan:{n:'В планах',c:'var(--iplan)'}};
+const IX_N=[
+{id:'cl',x:40,y:30,t:'Клиенты и усто',s:'Приходят в магазин',k:'ord',i:'К',d:'Клиенты и мастера (усто) приносят заказы. Усто получают бонус от 1%.'},
+{id:'sel',x:40,y:140,t:'Продавцы',s:'Чертят в AutoCAD',k:'ord',i:'П',d:'Продавцы и Рахим принимают заказ, считают метры и цену, вводят в программу.'},
+{id:'ig',x:40,y:250,t:'Instagram',s:'Реклама, заявки',k:'ord',i:'I',d:'Страница SPS Group: показывает работы и приводит новых клиентов.'},
+{id:'shopweb',x:40,y:360,t:'Интернет-магазин',s:'Сайт как Uzum',k:'plan',plan:1,i:'М',d:'Каталог с ценами, цвет RAL, корзина. Заказ сразу падает в программу и в Telegram.'},
+{id:'tg',x:40,y:470,t:'Telegram-группа',s:'Чертежи DXF на лазер',k:'ord',i:'T',d:'Через неё чертежи уходят на компьютер лазера. Программа может сама делать DXF.'},
+{id:'fb',x:330,y:30,t:'Google Cloud',s:'Firebase, данные и вход',k:'rep',i:'G',d:'Здесь хранятся все данные программы: заказы, склад, сотрудники, табель.'},
+{id:'app',x:330,y:190,t:'Программа заказов SPS',s:'Заказы, клиенты, этапы, CRM, DXF',k:'ord',big:1,i:'S',d:'Центр всей системы. Кровля и тунукабонд в одном заказе, этапы цеха, база клиентов, НДС.'},
+{id:'sk',x:330,y:360,t:'Склад рулонов',s:'Тонны → погонные метры',k:'rep',i:'С',d:'Общий склад для всех: рулоны приходят в тоннах, расход считается в метрах.'},
+{id:'tab',x:330,y:470,t:'Табель и геолокация',s:'Приход, уход, 2-я смена',k:'rep',i:'Т',d:'Каждый отмечается в приложении. Уход с завода в рабочее время пишется в табель.'},
+{id:'las',x:620,y:30,t:'Лазер',s:'Принял / передал',k:'shop',i:'1',st:'l',d:'Лазер 6 м. Режет детали по DXF и отмечает этап в программе.'},
+{id:'cut',x:620,y:140,t:'Резка',s:'Гильотина',k:'shop',i:'2',st:'r',d:'Резка длинных деталей до 4 м на гильотине.'},
+{id:'bend',x:620,y:250,t:'Гибка — пары',s:'Около 6 станков',k:'shop',i:'3',st:'g',d:'Главный процесс. Работают парами, заказ засчитывается обоим в паре.'},
+{id:'otg',x:620,y:360,t:'Отгрузка',s:'Фото перед выдачей',k:'shop',i:'5',st:'7',d:'Последний этап: фото готового заказа сохраняется в заказе, клиент забирает.'},
+{id:'prof',x:620,y:470,t:'Профнастил',s:'Отдельная отметка',k:'shop',i:'4',st:'p',d:'Профнастил производится на месте и отмечается готовым отдельно.'},
+{id:'jar',x:910,y:100,t:'Джарвис',s:'Вечерний отчёт в Telegram',k:'rep',i:'Д',d:'Помощник программы: кто пришёл, на каком этапе заказы, деньги и долги за день.'},
+{id:'dw',x:910,y:230,t:'DWED',s:'Бухгалтерия, учёт',k:'plan',plan:1,i:'D',d:'Заказанная система учёта. Пока строится, связь с программой обсудим после.'},
+{id:'lnk',x:910,y:360,t:'Клиент по ссылке',s:'Статус и долг, QR',k:'plan',plan:1,i:'Q',d:'Клиент видит только свой заказ: этап, дату готовности и долг.'},
+{id:'own',x:910,y:490,t:'Рахим',s:'Владелец, все отчёты',k:'rep',i:'Р',d:'Видит всё: отчёты, НДС, кто сколько сделал, расход склада.'}];
+const IX_E=[['cl','app','ord'],['sel','app','ord'],['ig','app','ord'],['shopweb','app','plan'],['app','tg','ord'],['fb','app','rep'],['app','sk','rep'],['tab','jar','rep'],['tg','las','shop'],['app','las','shop'],['las','cut','shop'],['cut','bend','shop'],['bend','otg','shop'],['app','prof','shop'],['prof','otg','shop'],['app','jar','rep'],['app','dw','plan'],['otg','lnk','plan'],['jar','own','rep'],['sk','tab','rep']];
+let IX_F='all',IX_S='app';
+function infraOpen(){try{prodStart()}catch(_){}
+  const C={l:0,r:0,g:0,p:0,'7':0};try{Object.values(PROD||{}).forEach(p=>{const k=pCol(p);if(k in C)C[k]++})}catch(_){}
+  const work=C.l+C.r+C.g+C.p,t0=new Date();t0.setHours(0,0,0,0);let nToday=0;try{nToday=saved.filter(o=>o.ts>=t0.getTime()).length}catch(_){}
+  const by={};IX_N.forEach(n=>by[n.id]=n);const W=220,H=n=>n.big?110:74;
+  const path=(a,b)=>{const A=by[a],B=by[b];if(Math.abs(A.x-B.x)<5){const x=A.x+W/2,up=B.y<A.y,y1=up?A.y:A.y+H(A),y2=up?B.y+H(B):B.y;return 'M'+x+' '+y1+'L'+x+' '+y2}
+    const r=B.x>A.x,x1=r?A.x+W:A.x,x2=r?B.x:B.x+W,y1=A.y+H(A)/2,y2=B.y+H(B)/2,m=(x2-x1)/2;return 'M'+x1+' '+y1+'C'+(x1+m)+' '+y1+','+(x2-m)+' '+y2+','+x2+' '+y2};
+  const nodes=IX_N.map(n=>'<button class="ixnode'+(n.plan?' plan':'')+(n.big?' big':'')+'" data-ix="'+n.id+'" style="left:'+n.x+'px;top:'+n.y+'px;--c:'+IX_CAT[n.k].c+'"><span class="ic">'+n.i+'</span><b>'+n.t+'</b><span>'+(n.st?'<span class="live" style="display:inline">'+C[n.st]+(n.st=='7'?' готово':' в работе')+'</span> · ':n.id=='app'?'<span class="live" style="display:inline">'+nToday+' сегодня</span> · ':'')+n.s+'</span></button>').join('');
+  const edges=IX_E.map(([a,b,k])=>'<path class="ixedge" data-a="'+a+'" data-b="'+b+'" data-k="'+k+'" d="'+path(a,b)+'" stroke="'+IX_CAT[k].c+'"/>').join('');
+  const pills=[['all','Все','#e8ecff'],...Object.entries(IX_CAT).map(([k,v])=>[k,v.n,v.c])].map(([k,n,c])=>'<button class="ixpill" data-ixf="'+k+'" style="--c:'+c+'" aria-pressed="'+(k==IX_F)+'"><i></i>'+n+'</button>').join('');
+  panOpen('ixFull','🛰 Инфраструктура SPS Group','<div id="ixRoot"><div class="ixh1">Вся инфраструктура SPS Group</div><p class="ixsub">Как заказ идёт от клиента через программу и цех до отчёта владельцу. Нажмите на блок — увидите, что в него приходит и куда уходит. Цифры в цехе — живые.</p>'+
+   '<div class="ixstats"><div class="ixst"><small>Платформа</small><b>Google Cloud · Firebase</b></div><div class="ixst" style="border-left:3px solid var(--irep)"><small>Цехов</small><b>2</b></div><div class="ixst"><small>Заказов сегодня</small><b>'+nToday+'</b></div><div class="ixst" style="border-left:3px solid var(--ishop)"><small>В работе в цехе</small><b>'+work+'</b></div></div>'+
+   '<div class="ixpills">'+pills+'</div><div class="ixwrap"><div class="ixboard"><svg aria-hidden="true">'+edges+'</svg>'+nodes+'</div></div><div class="ixinfo" id="ixInfo"></div>'+
+   '<div class="ixleg"><span><i></i>Пунктирная рамка — в планах или строится</span><span>Бегущие линии — движение данных</span></div></div>');ixApply()}
+function ixApply(){const R=$('ixRoot');if(!R)return;const by={};IX_N.forEach(n=>by[n.id]=n);
+  R.querySelectorAll('.ixnode').forEach(el=>{const n=by[el.dataset.ix];el.classList.toggle('dim',IX_F!='all'&&n.k!=IX_F);el.classList.toggle('sel',n.id==IX_S)});
+  R.querySelectorAll('.ixedge').forEach(p=>{const on=IX_F=='all'||p.dataset.k==IX_F,t=p.dataset.a==IX_S||p.dataset.b==IX_S;p.classList.toggle('dim',!on);p.style.strokeWidth=t?3.5:2});
+  R.querySelectorAll('.ixpill').forEach(p=>p.setAttribute('aria-pressed',p.dataset.ixf==IX_F));
+  const n=by[IX_S],ins=IX_E.filter(e=>e[1]==IX_S).map(e=>by[e[0]].t),outs=IX_E.filter(e=>e[0]==IX_S).map(e=>by[e[1]].t),li=a=>a.length?a.map(x=>'<li>'+esc(x)+'</li>').join(''):'<li style="color:var(--imut)">—</li>';
+  const I=$('ixInfo');I.style.setProperty('--c',IX_CAT[n.k].c);I.innerHTML='<div><span class="tag">'+IX_CAT[n.k].n+(n.plan?' · в планах':'')+'</span><h2>'+esc(n.t)+'</h2><p>'+esc(n.d)+'</p></div><div><h3>Приходит из</h3><ul>'+li(ins)+'</ul></div><div><h3>Уходит в</h3><ul>'+li(outs)+'</ul></div>'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ixgo],#ixBtn');if(b){infraOpen();return}const f=e.target.closest('#ixRoot [data-ixf]');if(f){IX_F=f.dataset.ixf;ixApply();return}const n=e.target.closest('#ixRoot [data-ix]');if(n){IX_S=n.dataset.ix;ixApply()}});
 // ===== Доска цеха (как Trello) =====
 const BD_COL=[['l','🔆 Лазер'],['r','✂️ Резка'],['g','🔧 Гибка'],['p','📏 Профнастил'],['7','✅ Готов'],['8','🚚 Отгружен']];
 function pLast(p){let t=p.ts||0,by='',k='';Object.entries(p.dn||{}).forEach(([kk,d])=>{if(d&&d.ts>t){t=d.ts;by=pWho(d);k=PROD_NM[kk]}});(p.stH||[]).forEach(h=>{if(h.ts>t){t=h.ts;by=whoName(h.by);k=FLOW[h.f]?FLOW[h.f][1]:''}});return {t,by,k}}
@@ -3336,26 +3466,34 @@ function drwPts(segs,box){let x=0,y=0;const P=[[0,0]];// длинные отре
   segs.forEach(sg=>{const D=DIRS[sg.d]||DIRS[0],k=(D[1]&&D[2])?Math.SQRT1_2:1,v0=Math.max(0.3,num(sg.v)||1),v=v0<=12?v0:12+Math.sqrt(v0-12)*2.2;x+=D[1]*k*v;y+=D[2]*k*v;P.push([x,y])});
   const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),w=Math.max(...xs)-Math.min(...xs)||1,h=Math.max(...ys)-Math.min(...ys)||1,[BW,BH,M]=box||[60,40,5];
   const sc=Math.min((BW-2*M)/w,(BH-2*M)/h),ox=(BW-w*sc)/2-Math.min(...xs)*sc,oy=(BH-h*sc)/2-Math.min(...ys)*sc;return P.map(([a,b])=>[Math.round((a*sc+ox)*10)/10,Math.round((b*sc+oy)*10)/10])}
-function drwPreview(){const P=drwPts(DRW.segs,[300,200,26]);let e='<polyline points="'+P.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="#1e1b4b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>';
+function drwPreview(){const P=drwPts(DRW.segs,[300,200,30]);let e='<defs><pattern id="dwgr" width="15" height="15" patternUnits="userSpaceOnUse"><path d="M15 0H0V15" fill="none" stroke="#94a3b8" stroke-opacity=".18" stroke-width=".6"/></pattern></defs><rect width="300" height="200" fill="url(#dwgr)"/><polyline points="'+P.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="#2563eb" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>'+P.slice(1,-1).map(p=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="2.6" fill="#0f172a" stroke="#fff" stroke-width="1"/>').join('');
   e+='<circle cx="'+P[0][0]+'" cy="'+P[0][1]+'" r="5" fill="#16a34a"/>';
   const cx=P.reduce((a,p)=>a+p[0],0)/P.length,cy=P.reduce((a,p)=>a+p[1],0)/P.length,USED=[];
   DRW.segs.forEach((sg,i)=>{const a=P[i],b=P[i+1],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;let nx=-dy/L,ny=dx/L;if(nx*(mx-cx)+ny*(my-cy)<0){nx=-nx;ny=-ny}
-    let best=null;for(const dd of [14,24,34,46])for(const sg2 of [1,-1]){const x=mx+sg2*nx*dd,y=my+sg2*ny*dd;const near=Math.min(99,...USED.map(u=>Math.hypot(u[0]-x,u[1]-y)));const ln=Math.min(...P.slice(0,-1).map((q,j)=>segDist(x,y,q,P[j+1])));const sc=Math.min(near/18,ln/9)-dd*0.01;if(!best||sc>best[2])best=[x,y,sc]}
-    USED.push([best[0],best[1]]);e+='<text x="'+best[0].toFixed(1)+'" y="'+(best[1]+5).toFixed(1)+'" font-size="15" font-weight="800" text-anchor="middle" fill="#b91c1c">'+esc(sg.v||'?')+'</text>'});
+    let best=null,ok=null;for(const dd of [13,18,24,32,42]){for(const sg2 of [1,-1]){const x=mx+sg2*nx*dd,y=my+sg2*ny*dd;const near=Math.min(99,...USED.map(u=>Math.hypot(u[0]-x,u[1]-y)));const ln=Math.min(...P.slice(0,-1).map((q,j)=>segDist(x,y,q,P[j+1])));const out=(x<14||x>286||y<12||y>188);if(!out&&near>=24&&ln>=9){ok=[x,y];break}const sc=Math.min(near/18,ln/9)-dd*0.03-(out?5:0);if(!best||sc>best[2])best=[x,y,sc]}if(ok)break}if(ok)best=ok;
+    USED.push([best[0],best[1]]);const tw=Math.max(18,String(sg.v||'?').length*7.5+8);e+='<g class="dwtag"><rect x="'+(best[0]-tw/2).toFixed(1)+'" y="'+(best[1]-9).toFixed(1)+'" width="'+tw.toFixed(1)+'" height="18" rx="5"/><text x="'+best[0].toFixed(1)+'" y="'+(best[1]+4.5).toFixed(1)+'" font-size="13" font-weight="800" text-anchor="middle" fill="#c2410c">'+esc(sg.v||'?')+'</text></g>'});
   const r=DRW.segs.reduce((a,s)=>a+num(s.v),0),k=r>0?Math.floor(125/r+1e-9):0;
-  return '<svg viewBox="0 0 300 200" style="width:100%;max-width:420px;background:#f8fafc;border:1px solid var(--line);border-radius:12px">'+e+'</svg><div class="skcalc">Развёртка: <b>'+fmt(Math.round(r*10)/10)+' см</b>'+(k?' · из листа 1.25 м: <b>'+k+'</b> полос':'')+'</div>'}
-function drwHtml(){return '<label>Название<input id="dwName" value="'+esc(DRW.name)+'" placeholder="Например: Карниз 10 см"></label>'+
+  return '<svg viewBox="0 0 300 200" style="width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px">'+e+'</svg><div class="skcalc">Развёртка: <b>'+fmt(Math.round(r*10)/10)+' см</b>'+(k?' · из листа 1.25 м: <b>'+k+'</b> полос':'')+'</div>'}
+function drwTplHtml(){const L=allItems().filter(i=>!i.hidden&&PTS[i.icon]&&(DEFSEG[i.icon]||[]).length==PTS[i.icon].length-1&&PTS[i.icon].length>2).slice(0,40);if(!L.length)return '';
+  return '<div style="font-size:12px;font-weight:700;margin-top:6px">⚡ Готовые шаблоны — нажмите, потом поменяйте размеры</div><div class="dwtpl">'+L.map(i=>{const P=PTS[i.icon],xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0||1,h=Math.max(...ys)-y0||1,sc=Math.min(80/w,38/h),ox=(88-w*sc)/2,oy=(46-h*sc)/2;
+    return '<button data-dwtpl="'+esc(i.id)+'" title="'+esc(i.name)+'"><svg viewBox="0 0 88 46"><polyline points="'+P.map(p=>((p[0]-x0)*sc+ox).toFixed(1)+','+((p[1]-y0)*sc+oy).toFixed(1)).join(' ')+'" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linejoin="round"/></svg>'+esc(i.name.length>22?i.name.slice(0,21)+'…':i.name)+'</button>'}).join('')+'</div>'}
+function drwHtml(){const DN=['→ вправо','↘ вниз-вправо','↓ вниз','↙ вниз-влево','← влево','↖ вверх-влево','↑ вверх','↗ вверх-вправо'];
+  return '<div class="dwgrid"><div class="dwleft"><label>Название<input id="dwName" value="'+esc(DRW.name)+'" placeholder="Например: Карниз 10 см"></label>'+
   '<div class="two"><label>Раздел<select id="dwCat">'+CATS.map((c,i)=>c?'<option value="'+i+'"'+(i==DRW.cat?' selected':'')+'>'+esc(c)+'</option>':'').join('')+'</select></label><label>Как считать<select id="dwUnit"><option value="m"'+(DRW.unit=='m'?' selected':'')+'>м × шт</option><option value="pcs"'+(DRW.unit=='pcs'?' selected':'')+'>штук</option></select></label></div>'+
-  '<div id="dwPrev">'+drwPreview()+'</div><div style="font-size:12px;color:var(--mut);margin:4px 0 6px">Зелёная точка — начало. Каждая строка — один отрезок: длина в см и куда он идёт.</div>'+
-  '<div id="dwSegs">'+DRW.segs.map((sg,i)=>'<div class="dws" data-dws="'+i+'"><b>'+(i+1)+'</b><input data-dwv inputmode="decimal" value="'+esc(sg.v)+'" style="width:64px;text-align:center"><span>см</span><div class="dwd">'+DIRS.map((d,j)=>'<button data-dwd="'+j+'" class="'+(sg.d==j?'on':'')+'">'+d[0]+'</button>').join('')+'</div><button class="chip" data-dwx>✕</button></div>').join('')+'</div>'+
-  '<div class="rw2" style="margin-top:6px"><button class="chip on" data-dwadd>+ Отрезок</button></div>'}
+  drwTplHtml()+
+  '<table class="dwtb" id="dwSegs"><tr><th>№</th><th>Длина, см</th><th>Куда идёт</th><th></th></tr>'+DRW.segs.map((sg,i)=>'<tr class="dwr" data-dws="'+i+'"><td><b>'+(i+1)+'</b></td><td><input data-dwv inputmode="decimal" value="'+esc(sg.v)+'" style="width:70px;text-align:center"></td><td><select data-dwsel>'+DIRS.map((d,j)=>'<option value="'+j+'"'+(sg.d==j?' selected':'')+'>'+DN[j]+'</option>').join('')+'</select></td><td><button class="chip" data-dwx>✕</button></td></tr>').join('')+'</table>'+
+  '<div class="rw2" style="margin-top:6px"><button class="chip on" data-dwadd>+ Отрезок</button></div></div>'+
+  '<div class="dwright"><div id="dwPrev">'+drwPreview()+'</div><div style="font-size:12px;color:var(--mut);margin:4px 0 6px">Зелёная точка — начало. Каждая строка таблицы — один отрезок: длина в см и куда он идёт. Чертёж меняется сразу.</div></div></div>'}
 function drwFromBase(it){const P=PTS[it.icon]||[],dv=DEFSEG[it.icon]||[];const segs=[];for(let i=0;i<P.length-1;i++){const dx=Math.sign(P[i+1][0]-P[i][0]),dy=Math.sign(P[i+1][1]-P[i][1]);let d=DIRS.findIndex(D=>D[1]==dx&&D[2]==dy);if(d<0)d=0;segs.push({v:dv.length==P.length-1&&dv[i]?String(dv[i]):'',d})}
   drwOpen({cat:it.cat});DRW.name=it.name;DRW.unit=it.unit||'m';DRW.segs=segs.length?segs:DRW.segs;DRW.from=it.id;$('dwBox').innerHTML=drwHtml();$('skTitle').textContent='✏️ Изменить форму: '+it.name;toast('Впишите размеры и поменяйте форму. Старая деталь уберётся из каталога, новая встанет вместо неё.')}
 function drwOpen(o){DRW=o&&o.pts?{id:o.id,name:o.name,cat:o.cat,unit:o.unit,segs:o.segs.map(x=>({...x}))}:{id:'',name:'',cat:o&&o.cat!=null?o.cat:2,unit:'m',segs:[{v:'10',d:2},{v:'5',d:0}]};
-  skOpen(DRW.id?'✏️ Изменить деталь':'✏️ Нарисовать свою деталь','<div id="dwBox">'+drwHtml()+'</div>',drwSave,'💾 Сохранить в каталог')}
+  skOpen(DRW.id?'✏️ Изменить деталь':'✏️ Нарисовать свою деталь','<div id="dwBox">'+drwHtml()+'</div>',drwSave,'💾 Сохранить в каталог');$('mSk').classList.add('wide')}
 function drwRe(focusI){const b=$('dwBox');if(!b)return;DRW.name=$('dwName').value;DRW.cat=+$('dwCat').value;DRW.unit=$('dwUnit').value;b.innerHTML=drwHtml();if(focusI!=null){const n=b.querySelector('[data-dws="'+focusI+'"] [data-dwv]');if(n){n.focus();n.select()}}}
 document.addEventListener('input',e=>{const t=e.target;if(!t.closest('#dwBox'))return;const r=t.closest('[data-dws]');if(r&&t.hasAttribute('data-dwv')){DRW.segs[+r.dataset.dws].v=t.value.replace(',','.');$('dwPrev').innerHTML=drwPreview()}});
+document.addEventListener('change',e=>{const t=e.target;if(!t.closest('#dwBox')||!t.hasAttribute('data-dwsel'))return;const r=t.closest('[data-dws]');DRW.segs[+r.dataset.dws].d=+t.value;$('dwPrev').innerHTML=drwPreview()});
 document.addEventListener('click',e=>{const t=e.target;if(!t.closest('#dwBox'))return;const r=t.closest('[data-dws]');
+  const tp=t.closest('[data-dwtpl]');if(tp){const it=allItems().find(i=>i.id==tp.dataset.dwtpl);if(it){const P=PTS[it.icon],dv=DEFSEG[it.icon]||[];DRW.segs=[];for(let i=0;i<P.length-1;i++){const dx=Math.sign(P[i+1][0]-P[i][0]),dy=Math.sign(P[i+1][1]-P[i][1]);let d=DIRS.findIndex(D=>D[1]==dx&&D[2]==dy);if(d<0)d=0;DRW.segs.push({v:dv[i]!=null?String(dv[i]):'',d})}
+    if(!$('dwName').value.trim())$('dwName').value=it.name;drwRe();toast('Шаблон: '+it.name+' — поменяйте размеры')}return}
   const d=t.closest('[data-dwd]');if(d&&r){DRW.segs[+r.dataset.dws].d=+d.dataset.dwd;drwRe();return}
   if(t.closest('[data-dwx]')&&r){if(DRW.segs.length>1)DRW.segs.splice(+r.dataset.dws,1);drwRe();return}
   if(t.closest('[data-dwadd]')){const last=DRW.segs[DRW.segs.length-1];DRW.segs.push({v:'',d:last?(last.d+2)%8:0});drwRe(DRW.segs.length-1);return}});
@@ -4993,10 +5131,25 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-newo]')){newOrd
 function meNewRender(){const b=$('meNew');if(b)b.innerHTML=document.body.classList.contains('sales')?newOrdHtml():''}
 setInterval(()=>{if(curTab=='me')meNewRender()},3000);
 
+function flowMapHtml(){const C={l:0,r:0,g:0,p:0,'7':0,'8':0};Object.values(PROD||{}).forEach(p=>{const k=pCol(p);if(k in C)C[k]++});
+  const t0=new Date();t0.setHours(0,0,0,0);const nNew=(typeof saved!='undefined'?saved:[]).filter(o=>o.ts>=t0.getTime()).length;
+  const T={o:['Заказы сегодня',nNew,'#60a5fa'],l:['Лазер',C.l,'#a855f7'],r:['Резка',C.r,'#f59e0b'],p:['Профнастил',C.p,'#0ea5e9'],g:['Гибка',C.g,'#3b82f6'],'7':['Готов',C['7'],'#22c55e'],'8':['Отгружено',C['8'],'#10b981']};
+  const E=[['o','l'],['o','r'],['o','p'],['l','r'],['r','g'],['p','7'],['g','7'],['7','8']];
+  const draw=(XY,bw,bh,vb,vert,fs)=>{const ed=E.map(([a,b])=>{const[ax,ay]=XY[a],[bx,by]=XY[b],c=T[a][2];let d;
+      if(a=='l'&&b=='r'){d=vert?'M'+(ax+bw)+' '+(ay+bh/2)+' L'+bx+' '+(by+bh/2):'M'+(ax+bw/2)+' '+(ay+bh)+' L'+(bx+bw/2)+' '+by}
+      else if(a=='7'&&b=='8'&&vert){d='M'+(ax+bw)+' '+(ay+bh/2)+' L'+bx+' '+(by+bh/2)}
+      else if(vert){const x1=ax+bw/2,y1=ay+bh,x2=bx+bw/2,y2=by;d='M'+x1+' '+y1+' C'+x1+' '+(y1+30)+' '+x2+' '+(y2-30)+' '+x2+' '+y2}
+      else{const x1=ax+bw,y1=ay+bh/2,x2=bx,y2=by+bh/2;d='M'+x1+' '+y1+' C'+(x1+40)+' '+y1+' '+(x2-40)+' '+y2+' '+x2+' '+y2}
+      return '<path d="'+d+'" fill="none" stroke="'+c+'" stroke-opacity=".25" stroke-width="5"/><path class="fe" d="'+d+'" fill="none" stroke="'+c+'" stroke-width="2"/>'}).join('');
+    const nd=Object.keys(XY).map(k=>{const[x,y]=XY[k],[t,v,c]=T[k];return '<g><rect x="'+x+'" y="'+y+'" width="'+bw+'" height="'+bh+'" rx="12" fill="#0f1a35" stroke="'+c+'" stroke-width="'+(v?2:1)+'"'+(v?' filter="url(#fglow)"':'')+'/><circle cx="'+(x+14)+'" cy="'+(y+bh/2)+'" r="'+(fs*.5)+'" fill="'+c+'" fill-opacity="'+(v?1:.35)+'"/><text x="'+(x+26)+'" y="'+(y+bh*.42)+'" fill="#cfe0ff" font-size="'+fs*.8+'" font-family="Arial">'+t+'</text><text x="'+(x+26)+'" y="'+(y+bh*.8)+'" fill="#fff" font-size="'+fs+'" font-weight="700" font-family="Arial">'+v+(k=='o'||k=='7'||k=='8'?'':' в работе')+'</text></g>'}).join('');
+    return '<svg viewBox="'+vb+'"><defs><filter id="fglow" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>'+ed+nd+'</svg>'};
+  const H=draw({o:[20,95],l:[240,20],r:[240,95],p:[240,170],g:[460,95],'7':[680,60],'8':[680,135]},170,52,'0 0 870 240',0,17);
+  const V=draw({o:[115,10],l:[10,105],r:[195,105],p:[10,195],g:[195,195],'7':[10,295],'8':[195,295]},170,62,'0 0 375 370',1,18);
+  return '<div class="fmap" data-gobd><div class="ft">Схема цеха</div><div class="fs">Заказы двигаются по этапам · нажмите, чтобы открыть доску</div><div class="fmH">'+H+'</div><div class="fmV">'+V+'</div></div>'}
 function stageBarHtml(){const C={l:0,r:0,g:0,p:0,'7':0};Object.values(PROD).forEach(p=>{const k=pCol(p);if(k in C)C[k]++});const T=Object.values(C).reduce((a,b)=>a+b,0);
   const D=[['l','Лазер','#a855f7','#7e22ce'],['r','Резка','#f59e0b','#b45309'],['g','Гибка','#3b82f6','#1d4ed8'],['p','Профн.','#0ea5e9','#0369a1'],['7','Готов','#22c55e','#15803d']];
   return '<div class="card" data-gobd style="cursor:pointer"><div style="display:flex;justify-content:space-between"><b>Где сейчас заказы</b><span class="wks">'+T+' в работе ›</span></div><div class="stbar">'+(T?D.filter(d=>C[d[0]]).map(d=>'<div style="flex:'+C[d[0]]+';background:'+d[2]+'"></div>').join(''):'<div style="flex:1;background:#e5e7eb"></div>')+'</div><div class="stleg" style="grid-template-columns:repeat(5,minmax(0,1fr))">'+D.map(d=>'<div><b style="color:'+d[3]+'">'+C[d[0]]+'</b>'+d[1]+'</div>').join('')+'</div></div>'}
-document.addEventListener('click',e=>{if(e.target.closest('[data-gobd]'))boardOpen()});
+document.addEventListener('click',e=>{if(e.target.closest('[data-gobd]'))boardOpen();if(e.target.closest('#thTog')){const d=document.documentElement.classList.toggle('dark');try{localStorage.setItem('rz_theme',d?'dark':'light')}catch(_){}e.target.closest('#thTog').textContent=d?'🌙':'☀️'}});
 function renderHome(){if(!IS_OWNER||!$('homeBody'))return;expStart();tbStartDb();
   const td=today(),d0=new Date(),t0=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()).getTime();
   const ords=saved.filter(o=>o.ts>=t0),rev=ords.reduce((a,o)=>a+(o.total||0),0);
@@ -5014,7 +5167,7 @@ function renderHome(){if(!IS_OWNER||!$('homeBody'))return;expStart();tbStartDb()
   if(M.unk>0.5)al.push(['💲','У части металла нет цены закупки — прибыль неточная','pl']);
   const h=new Date().getHours(),hi=h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер';
   try{prodStart()}catch(_){}
-  $('homeBody').innerHTML=newOrdHtml()+(typeof stageBarHtml=='function'?stageBarHtml():'')+'<div class="hhead"><div><b>'+hi+'!</b><div>'+td+' · '+['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'][d0.getDay()]+'</div></div>'+(USD&&USD.rate?'<div class="hus">$1 = <b>'+money(USD.rate)+'</b>'+(USD.buy?'<div style="font-size:11px;opacity:.85">покупка '+money(USD.buy)+' · продажа '+money(USD.sell)+'</div>':'')+'</div>':'')+'</div>'+
+  $('homeBody').innerHTML=newOrdHtml()+flowMapHtml()+'<button class="ixbtn" data-ixgo>🛰 Вся инфраструктура SPS Group ›</button>'+(typeof stageBarHtml=='function'?stageBarHtml():'')+'<div class="hhead"><div><b>'+hi+'!</b><div>'+td+' · '+['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'][d0.getDay()]+'</div></div>'+(USD&&USD.rate?'<div class="hus">$1 = <b>'+money(USD.rate)+'</b>'+(USD.buy?'<div style="font-size:11px;opacity:.85">покупка '+money(USD.buy)+' · продажа '+money(USD.sell)+'</div>':'')+'</div>':'')+'</div>'+
    (al.length?'<div class="card halert">'+al.map(a=>'<button data-hgo="'+a[2]+'"><span>'+a[0]+'</span><span>'+a[1]+'</span><span>›</span></button>').join('')+'</div>':'<div class="card hok">✅ Всё в порядке — срочных дел нет</div>')+
    '<div class="hsec">Сегодня</div><div class="hgrid">'+
     tile('🧾','Заказов',ords.length,rev?money(rev)+' сум':'','log')+
