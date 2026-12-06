@@ -4997,6 +4997,12 @@ document.addEventListener('click',e=>{if(e.target.closest('#aiFab')){aicOpen();r
   const od=e.target.closest('[data-aicod]');if(od){const m=AIC_H[+od.dataset.aicod];if(m&&m.debts){m.done=true;$('aiChat').classList.remove('show');odAdd(m.debts)}return}
   const rp=e.target.closest('.aic-m.a');if(rp&&!e.target.closest('button')){aicAudio();aicSay(rp.innerText.replace(/^✦ Джарвис\s*/,''));return}
   const o=e.target.closest('[data-aicopen]');if(o){$('aiChat').classList.remove('show');const w=o.dataset.aicopen;({cat:'tCat',ord:'tOrd',cli:'tCli',log:'tLog',sk:'tSk'})[w]?$(({cat:'tCat',ord:'tOrd',cli:'tCli',log:'tLog',sk:'tSk'})[w]).click():tab(w)}});
+// Enter в любом окне = кнопка подтверждения (Сохранить / Записать / Да / Дальше)
+document.addEventListener('keydown',e=>{if(e.key!='Enter'||e.isComposing||e.shiftKey)return;const t=e.target;
+  const open=[...document.querySelectorAll('.modal.show')].filter(m=>m.offsetParent!==null||getComputedStyle(m).display!='none');if(!open.length)return;const m=open[open.length-1];
+  if(t&&t.tagName=='TEXTAREA'&&!e.ctrlKey&&!e.metaKey)return;if(t&&t.tagName=='BUTTON'&&m.contains(t))return;if(t&&t.tagName=='SELECT')return;
+  if(t&&t.closest&&t.closest('#dwBox')&&!e.ctrlKey){const L=[...m.querySelectorAll('#dwBox input:not([type=checkbox])')];const i=L.indexOf(t);if(i>=0){e.preventDefault();(L[i+1]||t).focus();try{(L[i+1]||t).select()}catch(_){}return}}
+  const b=[...m.querySelectorAll('button.pri')].filter(x=>x.offsetParent&&!x.disabled).pop();if(b){e.preventDefault();b.click()}});
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id=='aicQ'&&e.key=='Enter'&&!e.shiftKey){e.preventDefault();aicAudio();aicSend()}});
 document.addEventListener('change',async e=>{if(e.target.id!='aicFile')return;const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;try{AIC_IMG=await shrinkImg(f,1600,0.85);$('aicPrev').innerHTML='<img src="'+AIC_IMG+'"><button data-aicimgx>✕</button>'}catch(_){toast('Не удалось открыть фото')}});
 document.addEventListener('click',e=>{if(e.target.closest('[data-aicimgx]')){AIC_IMG=null;$('aicPrev').innerHTML=''}});
