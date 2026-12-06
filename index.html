@@ -752,7 +752,7 @@ html.dark #skCancel,html.dark .modal .box button:not(.pri):not(.on):not(.chip){b
 /* редактор детали как в программах профнастила: слева таблица, справа чертёж */
 #mSk.wide #dwBox .dwgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;align-items:start}
 #dwBox .dwright{position:sticky;top:0}
-@media(max-width:760px){#mSk.wide #dwBox .dwgrid{grid-template-columns:1fr}#dwBox .dwright{order:-1;position:static}}
+@media(max-width:760px){#mSk.wide #dwBox .dwgrid{grid-template-columns:1fr}#dwBox .dwright{order:-1;position:sticky;top:-14px;z-index:6;background:#fff;margin:0 -14px;padding:6px 14px 4px;width:calc(100% + 28px);max-width:none!important;box-sizing:border-box;box-shadow:0 8px 14px -8px rgba(0,0,0,.35)}html.dark #dwBox .dwright{background:#0f1729}#dwBox .dwright svg{max-height:30vh}#dwBox .dwright>div:last-child{display:none}#dwBox .dwright .skcalc{margin:4px 0 0;padding:5px 9px}}
 #dwBox .dwtpl{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;margin:2px 0 8px}
 #dwBox .dwtpl button{flex:0 0 auto;width:92px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:4px;font-size:11px;line-height:1.2;color:var(--ink);cursor:pointer}
 #dwBox .dwtpl button svg{width:100%;height:46px;display:block}
@@ -764,6 +764,18 @@ html.dark #skCancel,html.dark .modal .box button:not(.pri):not(.on):not(.chip){b
 .dwtag rect{fill:#fff7ed;stroke:#f97316;stroke-width:1.2}
 html.dark .dwtag rect{fill:#1f1530;stroke:#f97316}
 html.dark .dwtag text{fill:#fdba74!important}
+
+html.dark .lrow{background:#0f1a33!important;border-color:#24365e!important;color:#e5edff!important}
+html.dark .lrow .ln,html.dark .lrow .ln *{color:#e5edff!important}
+html.dark .lrow.has{background:#13244a!important;border-color:#3b82f6!important}
+html.dark .lrow .lm{background:#1a1030!important;border-color:#7f1d1d!important}
+html.dark .item.add-own{background:#0d1730!important;color:#93c5fd!important;border-color:#3b82f6!important}
+html.dark .item{color:#e5edff}
+html.dark .item.has,html.dark .item.on{background:#13244a!important}
+html.dark div.bar{background:rgba(7,11,22,.92)!important;border-color:#1f2d4d!important}
+
+html.dark .dkb{background:#0f1a33!important;background-image:none!important;color:#e5edff!important;border-color:#24365e!important}
+html.dark .dkt{color:#e5edff!important;-webkit-text-fill-color:#e5edff!important}
 .fmap{position:relative;border-radius:14px;padding:10px;background:radial-gradient(600px 300px at 30% 0%,#14224a,#0a1022);border:1px solid #1f2d4d;box-shadow:0 0 30px rgba(59,130,246,.12);margin-bottom:10px;color:#e5edff;cursor:pointer}
 .fmap .ft{font-weight:800;font-size:15px;color:#f1f5ff}.fmap .fs{font-size:12px;color:#9fb0d0;margin:2px 0 6px}
 .fmap svg{width:100%;height:auto;display:block}.fmV{display:none}@media(max-width:620px){.fmH{display:none}.fmV{display:block}}
@@ -2154,6 +2166,20 @@ document.addEventListener('click',e=>{const p=e.target.closest('[data-aop]');if(
   if(e.target.closest('[data-aov]')){shvFull(o);return}
   if(e.target.closest('[data-aoo]')){panClose($('aoFull'));const t=document.createElement('div');t.dataset.o=o.id;t.hidden=true;t.innerHTML='<button data-open></button>';$('logList').appendChild(t);t.querySelector('button').click();t.remove()}});
 
+
+// тёмная тема: автоматически исправляет светлые блоки и тёмный текст, которые заданы прямо в разметке
+(function(){const L=c=>{const m=c&&c.match(/[\d.]+/g);return m?[(+m[0]*299+ +m[1]*587+ +m[2]*114)/1000,m[3]===undefined?1:+m[3]]:null};
+  const SKIP='svg,#sheet,canvas,img,video,.leaflet-container,.thtog,.fmap,#ixRoot,.print,iframe';let t=0;
+  function fix(){t=0;const H=document.documentElement;if(!H.classList.contains('dark'))return;
+    document.querySelectorAll('body *').forEach(e=>{if(e.classList.contains('dkb')||!e.offsetWidth||e.closest(SKIP))return;const st=getComputedStyle(e);
+      const bg=L(st.backgroundColor);if(bg&&bg[1]>0.5&&bg[0]>200&&st.backgroundImage=='none'&&e.textContent.trim()&&e.offsetWidth>24){e.classList.add('dkb');return}
+      if(e.classList.contains('dkt'))return;if(![...e.childNodes].some(n=>n.nodeType==3&&n.textContent.trim()))return;
+      const fc=L(st.webkitTextFillColor&&!/0, 0, 0, 0\)/.test(st.webkitTextFillColor)&&st.webkitTextFillColor!='rgb(0, 0, 0)'?st.webkitTextFillColor:st.color);if(!fc||fc[0]>90)return;
+      let el=e,b=null;while(el&&el!=document.body){const s2=getComputedStyle(el),l=L(s2.backgroundColor);if(s2.backgroundImage!='none'){b=-1;break}if(l&&l[1]>0.5){b=l[0];break}el=el.parentElement}
+      if(b==null||(b>=0&&b<90))e.classList.add('dkt')})}
+  window.dkFix=()=>{if(!t)t=setTimeout(fix,250)};
+  window.dkClear=()=>document.querySelectorAll('.dkb,.dkt').forEach(e=>e.classList.remove('dkb','dkt'));
+  new MutationObserver(()=>window.dkFix()).observe(document.documentElement,{childList:true,subtree:true});window.addEventListener('load',()=>window.dkFix())})();
 // ===== Вся инфраструктура SPS Group (карта как на видео) =====
 const IX_CAT={ord:{n:'Заказы',c:'var(--iord)'},shop:{n:'Цех',c:'var(--ishop)'},rep:{n:'Отчёты и учёт',c:'var(--irep)'},plan:{n:'В планах',c:'var(--iplan)'}};
 const IX_N=[
@@ -5149,7 +5175,7 @@ function flowMapHtml(){const C={l:0,r:0,g:0,p:0,'7':0,'8':0};Object.values(PROD|
 function stageBarHtml(){const C={l:0,r:0,g:0,p:0,'7':0};Object.values(PROD).forEach(p=>{const k=pCol(p);if(k in C)C[k]++});const T=Object.values(C).reduce((a,b)=>a+b,0);
   const D=[['l','Лазер','#a855f7','#7e22ce'],['r','Резка','#f59e0b','#b45309'],['g','Гибка','#3b82f6','#1d4ed8'],['p','Профн.','#0ea5e9','#0369a1'],['7','Готов','#22c55e','#15803d']];
   return '<div class="card" data-gobd style="cursor:pointer"><div style="display:flex;justify-content:space-between"><b>Где сейчас заказы</b><span class="wks">'+T+' в работе ›</span></div><div class="stbar">'+(T?D.filter(d=>C[d[0]]).map(d=>'<div style="flex:'+C[d[0]]+';background:'+d[2]+'"></div>').join(''):'<div style="flex:1;background:#e5e7eb"></div>')+'</div><div class="stleg" style="grid-template-columns:repeat(5,minmax(0,1fr))">'+D.map(d=>'<div><b style="color:'+d[3]+'">'+C[d[0]]+'</b>'+d[1]+'</div>').join('')+'</div></div>'}
-document.addEventListener('click',e=>{if(e.target.closest('[data-gobd]'))boardOpen();if(e.target.closest('#thTog')){const d=document.documentElement.classList.toggle('dark');try{localStorage.setItem('rz_theme',d?'dark':'light')}catch(_){}e.target.closest('#thTog').textContent=d?'🌙':'☀️'}});
+document.addEventListener('click',e=>{if(e.target.closest('[data-gobd]'))boardOpen();if(e.target.closest('#thTog')){const d=document.documentElement.classList.toggle('dark');try{localStorage.setItem('rz_theme',d?'dark':'light')}catch(_){}e.target.closest('#thTog').textContent=d?'🌙':'☀️';if(d)dkFix();else dkClear()}});
 function renderHome(){if(!IS_OWNER||!$('homeBody'))return;expStart();tbStartDb();
   const td=today(),d0=new Date(),t0=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()).getTime();
   const ords=saved.filter(o=>o.ts>=t0),rev=ords.reduce((a,o)=>a+(o.total||0),0);
