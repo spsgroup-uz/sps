@@ -785,7 +785,7 @@ html.dark .dkt{color:#e5edff!important;-webkit-text-fill-color:#e5edff!important
 html:not(.dark) .thtog{background:#fff;color:#0f172a;border-color:#cbd5e1;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 </style>
 </head>
-<body class="worker"><script>try{if(localStorage.getItem('rz_theme')!='light')document.documentElement.classList.add('dark')}catch(_){document.documentElement.classList.add('dark')}</script><button class="thtog" id="thTog" title="Тема">🌙</button>
+<body class="worker"><script>try{if(!localStorage.getItem('rz_th2')){localStorage.setItem('rz_th2','1');localStorage.setItem('rz_theme','light')}if(localStorage.getItem('rz_theme')=='dark')document.documentElement.classList.add('dark')}catch(_){}</script><button class="thtog" id="thTog" title="Светлая / тёмная тема">🌙</button>
 <header>
   <button id="menuBtn" aria-label="Меню">☰</button>
   <button id="usdB" class="usdb" title="Курс доллара">$ —</button>
