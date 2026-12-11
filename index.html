@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261211-1730">
+<meta name="sps-ver" content="20261211-1753">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -2561,7 +2561,8 @@ let INBOX={},ROLES={},OWN_ORD=[],STAFF={},STAFF_ORD={},STAFF_MOV={},OWN_MOV=[],A
 function logMsg(t){$('logNote').hidden=!t;$('logNote').textContent=t||''}
 function ordCol(){return IS_OWNER?'orders':'uo/'+UID+'/orders'}
 function movColFor(col){const m=String(col||'').match(/^uo\/([^/]+)\/orders$/);return m?'um/'+m[1]+'/moves':(IS_OWNER?'sk_moves':'um/'+UID+'/moves')}
-function uName(u){if(!u)return 'Руководитель';return ALIAS[u]||PNAMES[u]||'Пользователь …'+String(u).slice(-4)}
+function uName(u){if(!u)return 'Руководитель';const st=STAFF&&STAFF[u]||{},tw=(()=>{try{return TW.list||[]}catch(_){return []}})().find(x=>x.uid==u);return ALIAS[u]||PNAMES[u]||st.name||st.displayName||st.fio||(tw&&tw.name)||'Пользователь …'+String(u).slice(-4)}
+function uKnown(u){return uName(u).indexOf('Пользователь …')!=0}
 function mergeOrders(){if(curTab=='home')setTimeout(renderHome,0);setTimeout(()=>{if(IS_OWNER)kasPub()},0);saved=OWN_ORD.concat(...Object.values(STAFF_ORD)).sort((a,b)=>(b.ts||0)-(a.ts||0));renderLog();renderPayBox();if(curTab=='cl')renderCl();if(curTab=='sk')renderSk();setTimeout(mstSync,0);if(curTab=='tab'&&TB_SEG=='mst')setTimeout(renderMst,0)}
 function mergeMoves(){SK_MOVES=OWN_MOV.concat(...Object.values(STAFF_MOV));if(curTab=='pl')renderPl();if(curTab=='sk')renderSk();renderCliCoils();pubBal()}
 function watchStaff(u){const oc='uo/'+u+'/orders',mc='um/'+u+'/moves';
@@ -2569,7 +2570,7 @@ function watchStaff(u){const oc='uo/'+u+'/orders',mc='um/'+u+'/moves';
   DB.collection(mc).orderBy('ts','desc').limit(1000).onSnapshot(sn=>{STAFF_MOV[u]=sn.docs.map(d=>({...d.data(),id:d.id,_col:mc,_by:u}));mergeMoves()},()=>{});
   DB.collection('um/'+u+'/cash').orderBy('ts','desc').limit(500).onSnapshot(sn=>{CASH_ST[u]=sn.docs.map(d=>({...d.data(),id:d.id,_path:'um/'+u+'/cash/'+d.id,_kas:u}));renderCash()},()=>{});
   DB.collection('um/'+u+'/inbox').orderBy('ts','desc').limit(200).onSnapshot(sn=>{INBOX[u]=sn.docs.map(d=>({...d.data(),id:d.id,_by:u,_path:'um/'+u+'/inbox/'+d.id}));renderInbox()},()=>{});}
-async function resolveNames(){const ids=Object.keys(STAFF);if(!USR||!USR.profiles||!ids.length)return;try{const ps=await USR.profiles(ids);ids.forEach(i=>{PNAMES[i]=(ps&&ps[i]&&ps[i].name)||''});renderUsers();renderLog()}catch(_){}}
+async function resolveNames(){const ids=Object.keys(STAFF);if(!USR||!USR.profiles||!ids.length)return;try{const ps=await USR.profiles(ids);ids.forEach(i=>{PNAMES[i]=(ps&&ps[i]&&ps[i].name)||''});renderUsers();renderLog();try{KAS_PUB='';kasPub()}catch(_){}}catch(_){}}
 // руководитель публикует только остатки (без того, кто сколько взял)
 let PUBC_LAST='';function pubCoils(){if(!IS_OWNER||!DB)return;const L=[];SK_ITEMS.filter(i=>i.kind=='coil').forEach(it=>coilsOf(it.id).forEach(c=>{const at=coilAt(c.id);if(c.left>0.05||at.length)L.push({id:c.id,item:it.id,name:skName(it),col:skColor(it),no:c.no,date:c.date,m:c.m,left:c.left,mp:mptOf(it.t)||0,at})}));
   const j=JSON.stringify(L);if(j==PUBC_LAST)return;PUBC_LAST=j;DB.doc('sk_pub/coils').set({list:L,ts:Date.now()}).catch(()=>{PUBC_LAST=''})}
@@ -2689,7 +2690,7 @@ let KPAY=[],KPAY_ON=false,KIN={m:'cash',d:null,k:'debt',s:''};
 function kpayStart(){if(KPAY_ON||!DB||!UID)return;KPAY_ON=true;const on=sn=>{const M=new Map(KPAY.map(x=>[x.id,x]));sn.docs.forEach(d=>M.set(d.id,{...d.data(),id:d.id}));KPAY=[...M.values()].sort((a,b)=>(b.ts||0)-(a.ts||0));try{renderKas()}catch(_){}try{renderCash()}catch(_){}try{meKpay()}catch(_){}};
   if(IS_OWNER)DB.collection('kpay').orderBy('ts','desc').limit(1500).onSnapshot(on,()=>{});
   else{DB.collection('kpay').where('by','==',UID).limit(500).onSnapshot(on,()=>{});DB.collection('kpay').where('seller','==',UID).limit(500).onSnapshot(on,()=>{})}}
-function sellerName(u){return u?((KAS&&KAS.names&&KAS.names[u])||(typeof uName=='function'?uName(u):'')||'продавец'):'Руководитель'}
+function sellerName(u){return u?((KAS&&KAS.names&&KAS.names[u])||(KAS&&KAS.allNames&&KAS.allNames[u])||(typeof uName=='function'?uName(u):'')||'продавец'):'Руководитель'}
 function kinOpen(kind){const OUT=kind=='out';KIN={m:'cash',d:null,k:OUT?'oth':'debt',s:''};const D=(KAS&&KAS.debt)||[],N=(KAS&&KAS.names)||{};
   const ch=(map,cur,attr)=>Object.entries(map).map(([k,t])=>'<button type="button" class="chip'+(k==cur?' on':'')+'" '+attr+'="'+k+'">'+t+'</button>').join('');
   skOpen(OUT?'➖ Расход из кассы':'➕ Приход в кассу',
@@ -2790,7 +2791,7 @@ function cashDay(d){const ds=dRu(d),t0=new Date(d.getFullYear(),d.getMonth(),d.g
 // руководитель публикует для кассира сводку: кто сколько сдал и кто сколько должен (только пока программа открыта у руководителя)
 function kasPub(){if(!IS_OWNER||!DB)return;if(Date.now()-T0<6000){clearTimeout(window.__kp0);window.__kp0=setTimeout(kasPub,6500-(Date.now()-T0));return}clearTimeout(window.__kp);window.__kp=setTimeout(()=>{const days={};for(let i=0;i<10;i++){const d=new Date();d.setDate(d.getDate()-i);days[dRu(d)]=cashDay(d).filter(r=>r.u).map(r=>({u:r.u,name:uName(r.u),cash:Math.round(r.cash),card:Math.round(r.t.card),bank:Math.round(r.t.bank),given:Math.round(r.given)}))}
   const debt=clBase().filter(x=>x.debt>0).sort((a,b)=>b.debt-a.debt).slice(0,400).map(x=>({n:x.name,p:x.phone||'',d:Math.round(x.debt),days:daysAgo(x.oldDebt),o:x.orders.filter(o=>oDebt(o)>0).length,k:x.k,man:x.man||'',od:Math.round(x.od||0),s:((x.orders.filter(o=>oDebt(o)>0).sort((a,b)=>(b.ts||0)-(a.ts||0))[0]||x.orders[0]||{})._by)||''}));
-  const body={days,debt,names:Object.fromEntries(Object.keys(STAFF).map(u=>[u,uName(u)]))};const j=JSON.stringify(body);if(j==KAS_PUB)return;KAS_PUB=j;DB.doc('sk_pub/kassa').set({...body,ts:Date.now()}).catch(()=>{KAS_PUB=''})},2000)}
+  const body={days,debt,names:(()=>{const all=Object.keys(STAFF),sl=all.filter(u=>hasRole(u,'sales')),named=all.filter(uKnown);const L=(sl.length?sl:named).filter(uKnown);return Object.fromEntries(L.map(u=>[u,uName(u)]))})(),allNames:Object.fromEntries(Object.keys(STAFF).filter(uKnown).map(u=>[u,uName(u)]))};const j=JSON.stringify(body);if(j==KAS_PUB)return;KAS_PUB=j;DB.doc('sk_pub/kassa').set({...body,ts:Date.now()}).catch(()=>{KAS_PUB=''})},2000)}
 function renderCash(){const b=$('cashBox');if(!b||!IS_OWNER)return;cashStart();if(b.contains(document.activeElement)&&document.activeElement.tagName=='INPUT')return;const R=cashDay(CASH_DAY);
   const T=R.reduce((a,r)=>({cash:a.cash+r.cash,card:a.card+r.t.card,bank:a.bank+r.t.bank,given:a.given+r.given}),{cash:0,card:0,bank:0,given:0});
   b.innerHTML='<div class="plh"><b style="font-size:16px">🧾 Сдача выручки</b><span class="rw2" style="gap:4px"><button class="chip" data-cd="-1">‹</button><b>'+dRu(CASH_DAY)+'</b><button class="chip" data-cd="1">›</button></span></div>'+
