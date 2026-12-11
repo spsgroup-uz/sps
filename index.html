@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261211-1653">
+<meta name="sps-ver" content="20261211-1704">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -940,6 +940,9 @@ html:not(.dark) .thtog{background:#fff;color:#0f172a;border-color:#cbd5e1;box-sh
       <label class="mebtn in" style="text-align:center;cursor:pointer">📷 Сфотографировать бирку<input type="file" accept="image/*" id="rcvFile" class="fileHid"></label>
       <div id="rcvForm"></div></div>
     <h3 class="lgh">Отправлено сегодня</h3><div id="rcvList"></div>
+    <div class="card" style="padding:16px;margin-top:12px"><div style="font-weight:800;font-size:18px">🚚 Отправить рулон на филиал</div>
+      <div style="font-size:13px;color:var(--mut);margin:4px 0 8px">Выберите рулон, впишите куда, сфотографируйте машину и рулон.</div>
+      <input id="trQ" placeholder="поиск: цвет, толщина, № рулона" style="width:100%;margin-bottom:6px"><div id="trList"></div></div>
   </section>
   <section id="vHome" hidden><div id="homeBody"></div></section>
   <section id="vPl" hidden><div id="plBody"></div></section>
@@ -2568,7 +2571,9 @@ function watchStaff(u){const oc='uo/'+u+'/orders',mc='um/'+u+'/moves';
   DB.collection('um/'+u+'/inbox').orderBy('ts','desc').limit(200).onSnapshot(sn=>{INBOX[u]=sn.docs.map(d=>({...d.data(),id:d.id,_by:u,_path:'um/'+u+'/inbox/'+d.id}));renderInbox()},()=>{});}
 async function resolveNames(){const ids=Object.keys(STAFF);if(!USR||!USR.profiles||!ids.length)return;try{const ps=await USR.profiles(ids);ids.forEach(i=>{PNAMES[i]=(ps&&ps[i]&&ps[i].name)||''});renderUsers();renderLog()}catch(_){}}
 // руководитель публикует только остатки (без того, кто сколько взял)
-function pubBal(){if(!IS_OWNER||!DB)return;clearTimeout(window.__pb);window.__pb=setTimeout(()=>{if(Date.now()-T0<6000){pubBal();return}
+let PUBC_LAST='';function pubCoils(){if(!IS_OWNER||!DB)return;const L=[];SK_ITEMS.filter(i=>i.kind=='coil').forEach(it=>coilsOf(it.id).forEach(c=>{const at=coilAt(c.id);if(c.left>0.05||at.length)L.push({id:c.id,item:it.id,name:skName(it),col:skColor(it),no:c.no,date:c.date,m:c.m,left:c.left,mp:mptOf(it.t)||0,at})}));
+  const j=JSON.stringify(L);if(j==PUBC_LAST)return;PUBC_LAST=j;DB.doc('sk_pub/coils').set({list:L,ts:Date.now()}).catch(()=>{PUBC_LAST=''})}
+function pubBal(){if(!IS_OWNER||!DB)return;setTimeout(()=>{try{pubCoils()}catch(_){}},2500);clearTimeout(window.__pb);window.__pb=setTimeout(()=>{if(Date.now()-T0<6000){pubBal();return}
   const bal={};SK_ITEMS.forEach(i=>{bal[i.id]=Math.round(SK_MOVES.filter(m=>m.item==i.id).reduce((a,m)=>a+num(m.qty),0)*100)/100});
   const j=JSON.stringify(bal);if(j==PUB_LAST)return;PUB_LAST=j;DB.doc('sk_pub/bal').set({bal,ts:Date.now()}).catch(()=>{PUB_LAST=''})},1500)}
 (async()=>{
@@ -2982,7 +2987,8 @@ document.addEventListener('change',async e=>{const t=e.target.closest('[data-brp
 async function brPhotos(path){try{const d=await DB.doc(path).get();if(!d.exists){toast('Фото не найдены');return}const x=d.data();
   skOpen('📷 Фото: '+esc(x.to||''),[['car','🚛 Машина'],['coil','🧻 Рулон']].map(([k,t])=>x[k]?'<div style="font-weight:700;margin:6px 0 4px">'+t+'</div><img src="'+x[k]+'" style="width:100%;border-radius:10px">':'').join('')+'<div style="font-size:12px;color:var(--mut);margin-top:6px">'+esc(new Date(x.ts).toLocaleString('ru-RU'))+'</div>',()=>$('mSk').classList.remove('show'),'Закрыть')}catch(_){toast('Не удалось открыть фото')}}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-brview]');if(a){e.preventDefault();brPhotos(a.dataset.brview)}});
-async function coilSend(id){BR_PH={};const m=SK_MOVES.find(x=>x.id==id);if(!m)return;const it=SK_ITEMS.find(i=>i.id==m.item)||{},c=coilsOf(it.id).find(x=>x.id==id),mp=mptOf(it.t)||0;if(!c||c.left<=0.05){toast('Рулон уже закончился');return}
+async function coilSend(id){const m=SK_MOVES.find(x=>x.id==id);if(!m)return;const it=SK_ITEMS.find(i=>i.id==m.item)||{},c=coilsOf(it.id).find(x=>x.id==id);if(!c||c.left<=0.05){toast('Рулон уже закончился');return}coilSendX({id,item:it.id,name:skName(it),no:coilNo(m),left:c.left,mp:mptOf(it.t)||0})}
+async function coilSendX(X){BR_PH={};const m={id:X.id},it={id:X.item},c={left:X.left},mp=X.mp||0,coilNo=()=>X.no||'',skName=()=>X.name;
   const B=await brLoad();
   skOpen('🚚 Отправить рулон '+(coilNo(m)?'№ '+esc(coilNo(m)):'')+' на филиал','<div class="skcalc">'+esc(skName(it))+' · на складе осталось <b>'+fmt(c.left)+' м</b>'+(mp?' ≈ '+fmt(Math.round(c.left/mp*1000)/1000)+' т':'')+'</div>'+
     '<label>Куда<input id="fBr" list="brList" value="'+esc(B[0]||'')+'" placeholder="название филиала / цеха"></label><datalist id="brList">'+B.map(b=>'<option value="'+esc(b)+'">').join('')+'</datalist>'+
@@ -2996,6 +3002,7 @@ async function coilSend(id){BR_PH={};const m=SK_MOVES.find(x=>x.id==id);if(!m)re
       try{const pc=movColFor(null).replace(/moves$/,'photos');const pr=await DB.collection(pc).add({car:BR_PH.car,coil:BR_PH.coil,ts:Date.now(),by:UID||'',what:'transfer',coilRef:m.id,to});
         await skAddMove(it.id,-q,'🚚 на филиал: '+to+(w?' · '+w:'')+(nt?' · '+nt:''),{type:'transfer',to,coilRef:m.id,coil:coilNo(m)||'',tons:mp?-Math.round(q/mp*1000)/1000:0,who:w,by:UID||'',photos:pc+'/'+pr.id});BR_PH={};
         if(IS_OWNER&&!B.includes(to)){BRANCHES=[to,...B];try{await DB.doc('sk_cfg/branches').set({list:BRANCHES},{merge:true})}catch(_){}}
+        try{const t=TRC.find(x=>x.id==m.id);if(t){t.left=Math.max(0,Math.round((t.left-q)*100)/100);t.at=(t.at||[]).concat([{to,m:q}])}trList()}catch(_){}
         $('mSk').classList.remove('show');toast('Рулон отправлен: '+to)}catch(_){toast('Не сохранилось')}},'🚚 Отправить')}
 async function coilBack(id){const m=SK_MOVES.find(x=>x.id==id);if(!m)return;const it=SK_ITEMS.find(i=>i.id==m.item)||{},AT=coilAt(id),mp=mptOf(it.t)||0;if(!AT.length)return;
   skOpen('↩ Вернуть рулон '+(coilNo(m)?'№ '+esc(coilNo(m)):'')+' на склад','<label>Откуда<select id="fBkF">'+AT.map(a=>'<option value="'+esc(a.to)+'">'+esc(a.to)+' · '+fmt(a.m)+' м</option>').join('')+'</select></label><label>Сколько метров вернули (остаток рулона)<input id="fBkQ" inputmode="decimal" value="'+AT[0].m+'"></label><div style="font-size:12px;color:var(--mut)">Если на филиале часть израсходовали — впишите, сколько реально вернулось. Остальное считается израсходованным на филиале.</div>',
@@ -5170,7 +5177,11 @@ function tagFields(r,pre){const v=x=>x==null?'':x;return '<div class="two"><labe
   '<div class="two"><label>№ рулона<input id="'+pre+'No" value="'+esc(v(r.coil_no))+'"></label><label>Завод<input id="'+pre+'Sp" value="'+esc(v(r.supplier))+'"></label></div>'}
 function tagRead(root,pre){const g=id=>root.querySelector('#'+pre+id);return {thickness_mm:num(g('T').value)||null,width_m:num(g('W').value)||1.25,col:g('C').value,hap:g('H').checked,weight_t:num(g('Tn').value)||null,length_m:num(g('M').value)||null,coil_no:g('No').value.trim(),supplier:g('Sp').value.trim()}}
 let RCV=[],RCV_ON=false,RCV_IMG='';
-function rcvStart(){if(RCV_ON||!DB||!UID)return;RCV_ON=true;DB.collection('um/'+UID+'/inbox').orderBy('ts','desc').limit(100).onSnapshot(sn=>{RCV=sn.docs.map(d=>({...d.data(),id:d.id}));rcvList()},()=>{})}
+let TRC=[];function trList(){const box=$('trList');if(!box)return;const q=($('trQ')&&$('trQ').value||'').toLowerCase();const L=TRC.filter(c=>c.left>0.05&&(!q||(c.name+' '+c.no).toLowerCase().includes(q)));
+  box.innerHTML=L.map(c=>'<div class="coilr" data-trc="'+c.id+'" style="cursor:pointer;display:flex;gap:8px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px"><i style="width:26px;height:26px;border-radius:6px;background:'+c.col+';border:1px solid rgba(0,0,0,.15);flex:0 0 auto"></i><div style="flex:1"><b>'+esc(c.name)+'</b><div style="font-size:13px;color:var(--mut)">№ '+esc(c.no||'—')+' · пришёл '+esc(c.date||'')+' · на складе <b style="color:#15803d">'+fmt(c.left)+' м</b></div>'+(c.at&&c.at.length?'<div style="font-size:12px;color:#7c3aed;font-weight:700">🚚 часть на филиале: '+esc(c.at.map(a=>a.to+' '+fmt(a.m)+' м').join(', '))+'</div>':'')+'</div><span style="font-weight:800;color:#7c3aed">🚚</span></div>').join('')||'<div class="empty">Рулонов на складе нет'+(q?' по поиску':'')+'</div>'}
+document.addEventListener('input',e=>{if(e.target.id=='trQ')trList()});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-trc]');if(!a)return;const c=TRC.find(x=>x.id==a.dataset.trc);if(c)coilSendX({id:c.id,item:c.item,name:c.name,no:c.no,left:c.left,mp:c.mp})});
+function rcvStart(){if(RCV_ON||!DB||!UID)return;RCV_ON=true;DB.doc('sk_pub/coils').onSnapshot(sn=>{TRC=(sn.exists&&sn.data().list)||[];trList()},()=>{});DB.collection('um/'+UID+'/inbox').orderBy('ts','desc').limit(100).onSnapshot(sn=>{RCV=sn.docs.map(d=>({...d.data(),id:d.id}));rcvList()},()=>{})}
 function rcvList(){const t0=dayStart(today());const L=RCV.filter(x=>x.ts>=t0);$('rcvList').innerHTML=L.map(x=>'<div class="card ibx"><img src="'+x.img+'" alt=""><div><b>'+esc(fmt(num(x.tag.thickness_mm))+' мм · '+(x.tag.col||''))+(x.tag.hap?' · хапёр':'')+'</b><div style="font-size:13px;color:var(--mut)">'+(x.tag.weight_t?fmt(x.tag.weight_t)+' т':'')+(x.tag.length_m?' · '+fmt(x.tag.length_m)+' м':'')+(x.tag.coil_no?' · №'+esc(x.tag.coil_no):'')+'</div><div style="font-weight:800;margin-top:4px;color:'+(x.st=='ok'?'#16a34a':x.st=='no'?'#dc2626':'#b45309')+'">'+(x.st=='ok'?'✓ Принят на склад':x.st=='no'?'✕ Отклонён':'⏳ Ждёт подтверждения')+'</div></div></div>').join('')||'<div class="card empty">Сегодня ещё ничего не отправлено</div>'}
 $('rcvFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;const box=$('rcvForm');
   box.innerHTML='<div class="skcalc">🤖 Читаю бирку… (до минуты)</div>';let img;
