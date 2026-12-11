@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261211-1647">
+<meta name="sps-ver" content="20261211-1653">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -2976,15 +2976,25 @@ function renderPrih(){const box=$('prBody');if(!box||!IS_OWNER)return;const its=
 function coilAt(id){let br={};SK_MOVES.filter(x=>x.coilRef==id).sort((a,b)=>(a.ts||0)-(b.ts||0)).forEach(x=>{const t=x.to||x.from||'';br[t]=(br[t]||0)-num(x.qty)-num(x.used)});const L=Object.entries(br).filter(([k,v])=>k&&v>0.05);return L.map(([k,v])=>({to:k,m:Math.round(v*100)/100}))}
 // 🚚 отправка рулона на другой филиал / цех: рулон уходит со склада, видно куда и когда
 let BRANCHES=null;async function brLoad(){if(BRANCHES)return BRANCHES;try{const d=await DB.doc('sk_cfg/branches').get();BRANCHES=(d.exists&&d.data().list)||[]}catch(_){BRANCHES=[]}if(!BRANCHES.length)BRANCHES=['Цех 2'];return BRANCHES}
-async function coilSend(id){const m=SK_MOVES.find(x=>x.id==id);if(!m)return;const it=SK_ITEMS.find(i=>i.id==m.item)||{},c=coilsOf(it.id).find(x=>x.id==id),mp=mptOf(it.t)||0;if(!c||c.left<=0.05){toast('Рулон уже закончился');return}
+let BR_PH={};
+document.addEventListener('change',async e=>{const t=e.target.closest('[data-brph]');if(!t||!t.files||!t.files[0])return;const k=t.dataset.brph;$('brTx_'+k).textContent='сжимаю…';
+  try{const d=await shrinkImg(t.files[0],1000,0.6);BR_PH[k]=d;const im=$('brImg_'+k);im.src=d;im.style.display='block';$('brTx_'+k).textContent='✓ готово'}catch(_){$('brTx_'+k).textContent='не получилось, ещё раз'}});
+async function brPhotos(path){try{const d=await DB.doc(path).get();if(!d.exists){toast('Фото не найдены');return}const x=d.data();
+  skOpen('📷 Фото: '+esc(x.to||''),[['car','🚛 Машина'],['coil','🧻 Рулон']].map(([k,t])=>x[k]?'<div style="font-weight:700;margin:6px 0 4px">'+t+'</div><img src="'+x[k]+'" style="width:100%;border-radius:10px">':'').join('')+'<div style="font-size:12px;color:var(--mut);margin-top:6px">'+esc(new Date(x.ts).toLocaleString('ru-RU'))+'</div>',()=>$('mSk').classList.remove('show'),'Закрыть')}catch(_){toast('Не удалось открыть фото')}}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-brview]');if(a){e.preventDefault();brPhotos(a.dataset.brview)}});
+async function coilSend(id){BR_PH={};const m=SK_MOVES.find(x=>x.id==id);if(!m)return;const it=SK_ITEMS.find(i=>i.id==m.item)||{},c=coilsOf(it.id).find(x=>x.id==id),mp=mptOf(it.t)||0;if(!c||c.left<=0.05){toast('Рулон уже закончился');return}
   const B=await brLoad();
   skOpen('🚚 Отправить рулон '+(coilNo(m)?'№ '+esc(coilNo(m)):'')+' на филиал','<div class="skcalc">'+esc(skName(it))+' · на складе осталось <b>'+fmt(c.left)+' м</b>'+(mp?' ≈ '+fmt(Math.round(c.left/mp*1000)/1000)+' т':'')+'</div>'+
     '<label>Куда<input id="fBr" list="brList" value="'+esc(B[0]||'')+'" placeholder="название филиала / цеха"></label><datalist id="brList">'+B.map(b=>'<option value="'+esc(b)+'">').join('')+'</datalist>'+
     '<label>Сколько метров<input id="fBrQ" inputmode="decimal" value="'+c.left+'"></label><div style="font-size:12px;color:var(--mut)">По умолчанию — весь остаток рулона</div>'+
-    '<label>Кто везёт / машина<input id="fBrW" placeholder="водитель, номер машины"></label><label>Примечание<input id="fBrN"></label>',
+    '<label>Кто везёт / машина<input id="fBrW" placeholder="водитель, номер машины"></label>'+
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0">'+[['car','🚛 Фото машины'],['coil','🧻 Фото рулона']].map(([k,t])=>'<label style="border:2px dashed #c4b5fd;border-radius:12px;padding:8px;text-align:center;cursor:pointer;font-weight:700;color:#6d28d9;min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px">'+t+'<img id="brImg_'+k+'" style="display:none;max-width:100%;max-height:120px;border-radius:8px"><span id="brTx_'+k+'" style="font-size:12px;font-weight:400;color:var(--mut)">нажмите, чтобы сфотографировать</span><input type="file" accept="image/*" capture="environment" data-brph="'+k+'" hidden></label>').join('')+'</div>'+
+    '<label>Примечание<input id="fBrN"></label>',
     async()=>{const to=skVal('fBr').trim(),q=Math.min(c.left,num(String(skVal('fBrQ')).replace(',','.')));if(!to){toast('Впишите, куда');return}if(!(q>0)){toast('Впишите метры');return}
+      if(!BR_PH.car||!BR_PH.coil){toast('Нужны 2 фото: машина и рулон');return}
       const w=skVal('fBrW').trim(),nt=skVal('fBrN').trim();
-      try{await skAddMove(it.id,-q,'🚚 на филиал: '+to+(w?' · '+w:'')+(nt?' · '+nt:''),{type:'transfer',to,coilRef:m.id,coil:coilNo(m)||'',tons:mp?-Math.round(q/mp*1000)/1000:0,who:w,by:UID||''});
+      try{const pc=movColFor(null).replace(/moves$/,'photos');const pr=await DB.collection(pc).add({car:BR_PH.car,coil:BR_PH.coil,ts:Date.now(),by:UID||'',what:'transfer',coilRef:m.id,to});
+        await skAddMove(it.id,-q,'🚚 на филиал: '+to+(w?' · '+w:'')+(nt?' · '+nt:''),{type:'transfer',to,coilRef:m.id,coil:coilNo(m)||'',tons:mp?-Math.round(q/mp*1000)/1000:0,who:w,by:UID||'',photos:pc+'/'+pr.id});BR_PH={};
         if(IS_OWNER&&!B.includes(to)){BRANCHES=[to,...B];try{await DB.doc('sk_cfg/branches').set({list:BRANCHES},{merge:true})}catch(_){}}
         $('mSk').classList.remove('show');toast('Рулон отправлен: '+to)}catch(_){toast('Не сохранилось')}},'🚚 Отправить')}
 async function coilBack(id){const m=SK_MOVES.find(x=>x.id==id);if(!m)return;const it=SK_ITEMS.find(i=>i.id==m.item)||{},AT=coilAt(id),mp=mptOf(it.t)||0;if(!AT.length)return;
@@ -3011,7 +3021,7 @@ function coilCard(id){const m=SK_MOVES.find(x=>x.id==id);if(!m)return;const it=S
       row('Поставщик',esc(m.supplier||''))+row('Цена',num(m.price)?(m.cur=='usd'?'$ '+fmt(m.price):money(m.price)+' сум')+(coil?' за 1 т':''):'')+row('Сумма',num(m.cost)?money(m.cost)+' сум'+(num(USD&&USD.rate)?' ≈ $ '+money(Math.round(num(m.cost)/num(USD.rate))):''):'')+
       row('Принял',m._by?esc(uName(m._by)):'')+row('Примечание',esc(m.note||''))+'</table>'+
     (coilAt(id).length?'<div style="background:#f5f3ff;border:1px solid #c4b5fd;border-radius:10px;padding:8px;margin:8px 0;font-weight:700;color:#6d28d9">🚚 Рулон открыт на филиале: '+coilAt(id).map(a=>esc(a.to)+' · '+fmt(a.m)+' м').join(', ')+'</div>':'')+
-    (trs.length?'<div style="font-weight:700;margin:10px 0 4px">🚚 Движение рулона</div>'+trs.map(x=>'<div style="font-size:14px;display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0"><span>'+esc(x.date||'')+(num(x.qty)<0?' → <b>'+esc(x.to||'')+'</b>':' ↩ <b>вернули с '+esc(x.from||'')+'</b>')+(x.who?' · '+esc(x.who):'')+'</span><span style="color:'+(num(x.qty)<0?'#dc2626':'#15803d')+'">'+(num(x.qty)>0?'+':'')+fmt(num(x.qty))+' м</span></div>').join(''):'')+
+    (trs.length?'<div style="font-weight:700;margin:10px 0 4px">🚚 Движение рулона</div>'+trs.map(x=>'<div style="font-size:14px;display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0"><span>'+esc(x.date||'')+(num(x.qty)<0?' → <b>'+esc(x.to||'')+'</b>':' ↩ <b>вернули с '+esc(x.from||'')+'</b>')+(x.who?' · '+esc(x.who):'')+(x.photos?' <a href="#" data-brview="'+esc(x.photos)+'">📷 фото</a>':'')+'</span><span style="color:'+(num(x.qty)<0?'#dc2626':'#15803d')+'">'+(num(x.qty)>0?'+':'')+fmt(num(x.qty))+' м</span></div>').join(''):'')+
     (outs.length?'<div style="font-weight:700;margin:10px 0 4px">Последний расход этого цвета</div>'+outs.map(x=>'<div style="font-size:13px;display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:3px 0"><span>'+esc(x.date||'')+(x.note?' · '+esc(x.note):'')+'</span><span style="color:#dc2626">'+fmt(num(x.qty))+' м</span></div>').join(''):'')+
     '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">'+(c&&c.left>0.05?'<button class="chip on" data-csend="'+m.id+'">🚚 Отправить на филиал</button>':'')+(coilAt(id).length?'<button class="chip" data-cback="'+m.id+'">↩ Вернуть на склад</button>':'')+'<button class="chip" data-mved="'+m.id+'">✏️ Изменить / удалить</button>'+(num(m.cost)?'':'<button class="chip" data-cprice="'+m.id+'">💲 Вписать цену</button>')+'</div>',
     ()=>$('mSk').classList.remove('show'),'Закрыть')}
