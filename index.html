@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261211-1917">
+<meta name="sps-ver" content="20261211-1921">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -1376,7 +1376,7 @@ const PHOTO={"mont": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAo
 function svg(k){if(PHOTO[k]) return '<img class="ph" alt="" src="'+PHOTO[k]+'">'; if(TCOL[k]) return tileSvg(k); return '<svg viewBox="0 0 60 40" '+SW+'><path d="'+(PTS[k]?ptsPath(PTS[k],k):(P[k]||P.own))+'"/></svg>'}
 // большой чертёж с размерами на каждом сгибе
 function profSvg(k,seg,print){
-  const p=PTS[k]; let cx=0,cy=0; p.forEach(q=>{cx+=q[0];cy+=q[1]}); cx/=p.length; cy/=p.length;
+  const p=print?PTS[k].map(q=>[Math.round(q[0]*18)/10,Math.round(q[1]*18)/10]):PTS[k]; let cx=0,cy=0; p.forEach(q=>{cx+=q[0];cy+=q[1]}); cx/=p.length; cy/=p.length;
   let t='',used=[];
   for(let i=0;i<p.length-1;i++){
     const [x1,y1]=p[i],[x2,y2]=p[i+1]; const mx=(x1+x2)/2,my=(y1+y2)/2, dx=x2-x1,dy=y2-y1, L=Math.hypot(dx,dy)||1;
