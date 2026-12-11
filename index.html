@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261211-1719">
+<meta name="sps-ver" content="20261211-1730">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -926,7 +926,7 @@ html:not(.dark) .thtog{background:#fff;color:#0f172a;border-color:#cbd5e1;box-sh
   </section>
   <section id="vProd" hidden><h3 class="lgh">🏭 Цех — заказы в работе</h3><div class="rw2" id="prodSt" style="flex-wrap:wrap;gap:6px;margin:4px 0 10px"></div><div id="prodList"></div></section>
   <section id="vMe" hidden>
-    <div class="sl-only" id="meNew"></div>
+    <div class="sl-only" id="meNew"></div><div class="card" id="meKpay" hidden></div>
     <div class="card" style="text-align:center;padding:22px 14px"><div style="font-size:15px;color:var(--mut)" id="meDate"></div><div style="font-size:44px;font-weight:800;margin:6px 0" id="meClock">--:--</div>
       <div id="meState" style="font-size:16px;margin-bottom:14px"></div>
       <button class="mebtn in" id="meIn">✅ Я пришёл</button><button class="mebtn out" id="meOut">🚪 Я ушёл</button>
@@ -2584,7 +2584,7 @@ function pubBal(){if(!IS_OWNER||!DB)return;setTimeout(()=>{try{pubCoils()}catch(
   usdStart();usdShow();
   ownSync();
   prodStart();setTimeout(()=>prodBackfill().catch(()=>{}),9000);
-  DB.doc('sk_cfg/roles').onSnapshot(sn=>{ROLES=sn.exists?(sn.data()||{}):{};if(window.__FB&&UID&&((!IS_OWNER&&ROLES[UID]=='buh')||(window.__BUH&&ROLES[UID]!='buh'))){location.reload();return}if(!IS_OWNER){const tsx=hasRole(UID,/^tsex/);document.body.classList.toggle('tsex',tsx);if(tsx)renderProd();const sk=hasRole(UID,'sklad'),sl=hasRole(UID,'sales'),ks=hasRole(UID,'cash')||ROLES[UID]=='buh';document.body.classList.toggle('kassa',ks);if(ks)kasStart();document.body.classList.toggle('sklad',sk);document.body.classList.toggle('sales',sl);if(sk)rcvStart();if(!sl&&curTab!='me')tab('me')}renderUsers()},()=>{});
+  DB.doc('sk_cfg/roles').onSnapshot(sn=>{ROLES=sn.exists?(sn.data()||{}):{};if(window.__FB&&UID&&((!IS_OWNER&&ROLES[UID]=='buh')||(window.__BUH&&ROLES[UID]!='buh'))){location.reload();return}if(!IS_OWNER){const tsx=hasRole(UID,/^tsex/);document.body.classList.toggle('tsex',tsx);if(tsx)renderProd();const sk=hasRole(UID,'sklad'),sl=hasRole(UID,'sales'),ks=hasRole(UID,'cash')||ROLES[UID]=='buh';document.body.classList.toggle('kassa',ks);if(ks)kasStart();document.body.classList.toggle('sklad',sk);document.body.classList.toggle('sales',sl);if(sk)rcvStart();if(sl||ks)kpayStart();if(!sl&&curTab!='me')tab('me')}renderUsers()},()=>{});
   if(!IS_OWNER||location.hash=='#me'){tab('me');autoMark()}
   else if(store.get('rz_after','')){const a=store.get('rz_after','');store.set('rz_after','');tab(a)}
   else if(!location.hash||location.hash=='#home'){tab('home');setTimeout(()=>{if(curTab=='home')renderHome()},2500)}
@@ -2683,32 +2683,79 @@ pmRender();
 function PM_I(m){return PM[m]?PM[m][0]:'❔'}
 let PAY_PER='m0';
 function renderPayBox(){const b=$('payBox');if(b&&IS_OWNER)b.innerHTML=payBoxHtml(PAY_PER);renderCash()}
-// ---------- кассир: приход денег от клиента (оплата долга или другой приход) ----------
-let KIN={m:'cash'};
-function kinOpen(){KIN={m:'cash',d:null};const D=(KAS&&KAS.debt)||[];
-  skOpen('➕ Приход денег','<label>От кого (должник)<input id="fKinQ" placeholder="имя или телефон — начните писать" autocomplete="off"></label><div id="fKinL" style="max-height:200px;overflow:auto"></div>'+
-    '<div id="fKinSel" class="skcalc" style="display:none"></div>'+
+// ---------- КАССА: приход и расход у кассира. Запись видят: кассир, продавец клиента, руководитель ----------
+const KIN_KIND={debt:'💰 Оплата долга',pre:'🧾 Предоплата',zalog:'🔒 Залог',oth:'➕ Прочий приход'},KOUT_KIND={sal:'👷 Зарплата / аванс',tr:'🚚 Транспорт',mat:'🧱 Материал',hoz:'🧹 Хозрасходы',zret:'🔓 Возврат залога',oth:'➖ Прочее'};
+let KPAY=[],KPAY_ON=false,KIN={m:'cash',d:null,k:'debt',s:''};
+function kpayStart(){if(KPAY_ON||!DB||!UID)return;KPAY_ON=true;const on=sn=>{const M=new Map(KPAY.map(x=>[x.id,x]));sn.docs.forEach(d=>M.set(d.id,{...d.data(),id:d.id}));KPAY=[...M.values()].sort((a,b)=>(b.ts||0)-(a.ts||0));try{renderKas()}catch(_){}try{renderCash()}catch(_){}try{meKpay()}catch(_){}};
+  if(IS_OWNER)DB.collection('kpay').orderBy('ts','desc').limit(1500).onSnapshot(on,()=>{});
+  else{DB.collection('kpay').where('by','==',UID).limit(500).onSnapshot(on,()=>{});DB.collection('kpay').where('seller','==',UID).limit(500).onSnapshot(on,()=>{})}}
+function sellerName(u){return u?((KAS&&KAS.names&&KAS.names[u])||(typeof uName=='function'?uName(u):'')||'продавец'):'Руководитель'}
+function kinOpen(kind){const OUT=kind=='out';KIN={m:'cash',d:null,k:OUT?'oth':'debt',s:''};const D=(KAS&&KAS.debt)||[],N=(KAS&&KAS.names)||{};
+  const ch=(map,cur,attr)=>Object.entries(map).map(([k,t])=>'<button type="button" class="chip'+(k==cur?' on':'')+'" '+attr+'="'+k+'">'+t+'</button>').join('');
+  skOpen(OUT?'➖ Расход из кассы':'➕ Приход в кассу',
+    (OUT?'<div class="rw2" style="gap:6px;flex-wrap:wrap;margin-bottom:6px">'+ch(KOUT_KIND,'oth','data-kink')+'</div>':
+     '<div class="rw2" style="gap:6px;flex-wrap:wrap;margin-bottom:6px">'+ch(KIN_KIND,'debt','data-kink')+'</div>'+
+     '<label>Клиент<input id="fKinQ" placeholder="имя или телефон — начните писать" autocomplete="off"></label><div id="fKinL" style="max-height:200px;overflow:auto"></div><div id="fKinSel" class="skcalc" style="display:none"></div>'+
+     '<label>Продавец (чей клиент)<select id="fKinSl"><option value="">Руководитель</option>'+Object.entries(N).map(([u,n])=>'<option value="'+esc(u)+'">'+esc(n)+'</option>').join('')+'</select></label>')+
     '<label>Сумма, сум<input id="fKinS" inputmode="numeric"></label>'+
-    '<div class="rw2" style="gap:6px;margin:6px 0" id="fKinM">'+[['cash','💵 Наличные'],['card','💳 Карта'],['bank','🏦 Перечисление']].map(([k,t])=>'<button type="button" class="chip'+(k=='cash'?' on':'')+'" data-kinm="'+k+'">'+t+'</button>').join('')+'</div>'+
-    '<label>За что / примечание<input id="fKinN" placeholder="оплата долга, предоплата, прочее"></label>',kinSave,'💾 Записать приход');
-  const draw=()=>{const q=($('fKinQ').value||'').trim().toLowerCase();const L=q?D.filter(x=>x.n.toLowerCase().includes(q)||String(x.p).replace(/\D/g,'').includes(q.replace(/\D/g,'')||'#')).slice(0,15):[];
-    $('fKinL').innerHTML=L.map((x,i)=>'<div class="pml" data-kinp="'+D.indexOf(x)+'" style="cursor:pointer"><span><b>'+esc(x.n)+'</b> <span style="color:var(--mut)">'+esc(x.p||'')+'</span></span><b style="color:#dc2626">'+money(x.d)+'</b></div>').join('')+(q&&!L.length?'<div style="font-size:13px;color:var(--mut);padding:4px">Не найден в должниках — приход запишется на это имя</div>':'')};
+    '<div class="rw2" style="gap:6px;margin:6px 0">'+[['cash','💵 Наличные'],['card','💳 Карта'],['bank','🏦 Перечисление']].map(([k,t])=>'<button type="button" class="chip'+(k=='cash'?' on':'')+'" data-kinm="'+k+'">'+t+'</button>').join('')+'</div>'+
+    '<label>'+(OUT?'На что / кому':'Примечание')+'<input id="fKinN" placeholder="'+(OUT?'кому выдали, за что':'за какой заказ, условия залога')+'"></label>',()=>kinSave(OUT),OUT?'💾 Записать расход':'💾 Записать приход');
+  if(OUT)return;const draw=()=>{const q=($('fKinQ').value||'').trim().toLowerCase();const L=q?D.filter(x=>x.n.toLowerCase().includes(q)||String(x.p).replace(/\D/g,'').includes(q.replace(/\D/g,'')||'#')).slice(0,15):[];
+    $('fKinL').innerHTML=L.map(x=>'<div class="pml" data-kinp="'+D.indexOf(x)+'" style="cursor:pointer"><span><b>'+esc(x.n)+'</b> <span style="color:var(--mut)">'+esc(x.p||'')+'</span><br><span style="font-size:12px;color:var(--mut)">продавец: '+esc(sellerName(x.s))+'</span></span><b style="color:#dc2626">'+money(x.d)+'</b></div>').join('')+(q&&!L.length?'<div style="font-size:13px;color:var(--mut);padding:4px">Нет среди должников — приход запишется на это имя</div>':'')};
   setTimeout(()=>{$('fKinQ').oninput=()=>{KIN.d=null;$('fKinSel').style.display='none';draw()}},50)}
-document.addEventListener('click',e=>{if(e.target.closest('#kinBtn')){kinOpen();return}
-  const p=e.target.closest('[data-kinp]');if(p){const x=((KAS&&KAS.debt)||[])[+p.dataset.kinp];if(!x)return;KIN.d=x;$('fKinQ').value=x.n;$('fKinL').innerHTML='';const s=$('fKinSel');s.style.display='block';s.innerHTML='👤 <b>'+esc(x.n)+'</b> · долг <b style="color:#dc2626">'+money(x.d)+'</b>'+(x.od?' (из них старый '+money(x.od)+')':'');$('fKinS').value=x.d;return}
+document.addEventListener('click',e=>{if(e.target.closest('#kinBtn')){kinOpen('in');return}if(e.target.closest('#koutBtn')){kinOpen('out');return}
+  const p=e.target.closest('[data-kinp]');if(p){const x=((KAS&&KAS.debt)||[])[+p.dataset.kinp];if(!x)return;KIN.d=x;$('fKinQ').value=x.n;$('fKinL').innerHTML='';const s=$('fKinSel');s.style.display='block';s.innerHTML='👤 <b>'+esc(x.n)+'</b> · долг <b style="color:#dc2626">'+money(x.d)+'</b>'+(x.od?' (из них старый '+money(x.od)+')':'')+' · продавец <b>'+esc(sellerName(x.s))+'</b>';if($('fKinSl'))$('fKinSl').value=x.s||'';if(KIN.k=='debt')$('fKinS').value=x.d;return}
+  const k=e.target.closest('[data-kink]');if(k){KIN.k=k.dataset.kink;document.querySelectorAll('[data-kink]').forEach(b=>b.classList.toggle('on',b==k));return}
   const m=e.target.closest('[data-kinm]');if(m){KIN.m=m.dataset.kinm;document.querySelectorAll('[data-kinm]').forEach(b=>b.classList.toggle('on',b==m))}});
-async function kinSave(){const sum=Math.round(num(String(skVal('fKinS')).replace(/\s/g,'')));if(!(sum>0)){toast('Впишите сумму');return}const nm=(skVal('fKinQ')||'').trim(),x=KIN.d;if(!nm&&!x){toast('Впишите, от кого');return}
-  const now=new Date(),rec={type:'in',sum,m:KIN.m,date:today(),ts:Date.now(),time:now.toTimeString().slice(0,5),by:UID||'',client:x?x.n:nm,phone:x?x.p:'',ck:x?x.k:'',note:skVal('fKinN').trim(),forWhat:skVal('fKinN').trim()||(x?'оплата долга':'приход')};
-  let rest=sum;try{if(x&&x.man&&x.od>0){const part=Math.min(sum,x.od);const d=await DB.doc('clients/'+x.man).get();const c=d.exists?d.data():null;if(c){await DB.doc('clients/'+x.man).update({odPay:(c.odPay||[]).concat([{sum:part,ts:Date.now(),d:today(),by:UID||'',via:'kassa'}]),upd:Date.now()});rec.odPart=part;rest-=part}}}catch(_){}
-  rec.rest=x&&x.k?Math.min(rest,Math.max(0,x.d-(rec.odPart||0))):0;rec.applied=!rec.rest;
-  try{await DB.collection(IS_OWNER?'own/cash/list':'um/'+UID+'/cash').add(rec);$('mSk').classList.remove('show');toast('Приход записан: '+money(sum))}catch(_){toast('Не сохранилось')}}
-// руководитель: остаток прихода от кассира сам зачитывается в долги заказов этого клиента (сначала самые старые)
+async function kinSave(OUT){const sum=Math.round(num(String(skVal('fKinS')).replace(/\s/g,'')));if(!(sum>0)){toast('Впишите сумму');return}
+  const now=new Date(),rec={type:OUT?'out':'in',kind:KIN.k,sum,m:KIN.m,date:today(),ts:Date.now(),time:now.toTimeString().slice(0,5),by:UID||'',byName:(USR&&(USR.displayName||USR.email))||'',note:skVal('fKinN').trim()};
+  if(!OUT){const nm=(skVal('fKinQ')||'').trim(),x=KIN.d;if(!nm&&!x){toast('Впишите клиента');return}Object.assign(rec,{client:x?x.n:nm,phone:x?x.p:'',ck:x?x.k:'',seller:$('fKinSl')?$('fKinSl').value:'',sellerName:sellerName($('fKinSl')?$('fKinSl').value:'')});
+    let rest=sum;if(KIN.k=='debt'&&x){try{if(x.man&&x.od>0){const part=Math.min(sum,x.od);const d=await DB.doc('clients/'+x.man).get();const c=d.exists?d.data():null;if(c){await DB.doc('clients/'+x.man).update({odPay:(c.odPay||[]).concat([{sum:part,ts:Date.now(),d:today(),by:UID||'',via:'kassa'}]),upd:Date.now()});rec.odPart=part;rest-=part}}}catch(_){}
+      rec.rest=Math.min(rest,Math.max(0,x.d-(rec.odPart||0)))}else rec.rest=0;rec.applied=!rec.rest}
+  else if(!rec.note){toast('Впишите, на что');return}
+  try{await DB.collection('kpay').add(rec);$('mSk').classList.remove('show');toast((OUT?'Расход':'Приход')+' записан: '+money(sum))}catch(_){toast('Не сохранилось — нужны новые правила Firebase')}}
+// руководитель: остаток оплаты долга сам зачитывается в заказы клиента (сначала самые старые)
 const KIN_DONE=new Set();
-async function kinApply(){if(!IS_OWNER||!DB)return;const L=cashAll().filter(c=>c.type=='in'&&!c.applied&&num(c.rest)>0&&c.ck&&!KIN_DONE.has(c.id));for(const r of L){KIN_DONE.add(r.id);const x=clBase().find(z=>z.k==r.ck);if(!x)continue;
+async function kinApply(){if(!IS_OWNER||!DB)return;const L=KPAY.filter(c=>c.type=='in'&&!c.applied&&num(c.rest)>0&&c.ck&&!KIN_DONE.has(c.id));for(const r of L){KIN_DONE.add(r.id);const x=clBase().find(z=>z.k==r.ck);if(!x)continue;
   let left=num(r.rest);const os=x.orders.filter(o=>oDebt(o)>0).sort((a,b)=>(a.ts||0)-(b.ts||0));
-  try{await DB.doc(r._path||('own/cash/list/'+r.id)).update({applied:true,appliedTs:Date.now()});
-    for(const o of os){if(left<=0)break;const part=Math.min(left,oDebt(o));await DB.doc(o._col+'/'+o.id).update({pays:(o.pays||[]).concat([{sum:part,m:r.m||'cash',date:r.date||today(),ts:r.ts||Date.now(),note:'через кассира'+(r.note?' · '+r.note:''),by:r.by||''}])});left-=part}
-    if(left>0.5)await DB.doc(r._path||('own/cash/list/'+r.id)).update({unapplied:Math.round(left)})}catch(_){KIN_DONE.delete(r.id)}}}
+  try{await DB.doc('kpay/'+r.id).update({applied:true,appliedTs:Date.now()});
+    for(const o of os){if(left<=0)break;const part=Math.min(left,oDebt(o));await DB.doc(o._col+'/'+o.id).update({pays:(o.pays||[]).concat([{sum:part,m:r.m||'cash',date:r.date||today(),ts:r.ts||Date.now(),note:'через кассу'+(r.note?' · '+r.note:''),by:r.by||''}])});left-=part}
+    if(left>0.5)await DB.doc('kpay/'+r.id).update({unapplied:Math.round(left)})}catch(_){KIN_DONE.delete(r.id)}}}
+// отчёт кассы за день: приход по видам, расход по видам, остаток; по каждому кассиру
+function kpayDay(ds,L){L=(L||KPAY).filter(c=>c.date==ds);const I=L.filter(c=>c.type=='in'),O=L.filter(c=>c.type=='out'),sm=a=>a.reduce((x,c)=>x+num(c.sum),0);
+  const by={};L.forEach(c=>{const k=c.by||'';(by[k]=by[k]||{n:c.byName||sellerName(c.by),i:0,o:0,cash:0});if(c.type=='in'){by[k].i+=num(c.sum);if(c.m=='cash')by[k].cash+=num(c.sum)}else{by[k].o+=num(c.sum);if(c.m=='cash')by[k].cash-=num(c.sum)}});
+  const grp=(A,K)=>Object.entries(K).map(([k,t])=>{const s=sm(A.filter(c=>c.kind==k));return s?t+': <b>'+money(s)+'</b>':''}).filter(Boolean).join(' · ');
+  return '<div class="cashr" style="background:#f8fafc"><div class="h"><b>📊 Касса за '+esc(ds)+'</b><b>остаток '+money(sm(I)-sm(O))+'</b></div>'+
+    '<div class="m" style="color:#15803d">Приход: <b>'+money(sm(I))+'</b>'+(I.length?' — '+grp(I,KIN_KIND):'')+'</div><div class="m" style="color:#dc2626">Расход: <b>'+money(sm(O))+'</b>'+(O.length?' — '+grp(O,KOUT_KIND):'')+'</div>'+
+    (Object.keys(by).length>1||IS_OWNER?Object.values(by).map(b=>'<div class="m">👤 '+esc(b.n)+': приход '+money(b.i)+' · расход '+money(b.o)+' · <b>наличных в кассе '+money(b.cash)+'</b></div>').join(''):'')+
+    L.map(c=>'<div class="m" style="border-top:1px dashed var(--line);padding-top:3px">'+esc(c.time||'')+' '+(c.type=='in'?'<span style="color:#15803d">+':'<span style="color:#dc2626">−')+money(c.sum)+'</span> '+PM_I(c.m)+' '+((c.type=='in'?KIN_KIND:KOUT_KIND)[c.kind]||'')+(c.client?' · 👤 <b>'+esc(c.client)+'</b>':'')+(c.type=='in'?' · продавец '+esc(c.sellerName||sellerName(c.seller)):'')+(IS_OWNER&&c.byName?' · касса: '+esc(c.byName):'')+(c.odPart?' · старый долг −'+money(c.odPart):'')+(c.rest?(c.applied?' · ✓ в заказы':' · ⏳ зачёт в заказы'):'')+(c.note?' · '+esc(c.note):'')+'</div>').join('')+'</div>'}
+// ---------- 🖨 Дневной отчёт: продажи, приход, расход ----------
+function printHtml(title,body){const html='<!doctype html><html><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>body{font:12px Arial,sans-serif;margin:12mm}h2{margin:0 0 2px}h3{margin:14px 0 4px;font-size:14px}table{border-collapse:collapse;width:100%;margin-bottom:4px}td,th{border:1px solid #999;padding:3px 5px;vertical-align:top}th{background:#eee;text-align:left}.r{text-align:right;white-space:nowrap}.t td{font-weight:bold;background:#f4f4f4}.big{font-size:15px;font-weight:bold}@page{size:A4;margin:10mm}</style></head><body>'+body+'</body></html>';
+  const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);const d=f.contentWindow.document;d.open();d.write(html);d.close();
+  setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(_){const w=window.open('','_blank');if(w){w.document.write(html);w.document.close();w.print()}}setTimeout(()=>f.remove(),60000)},300)}
+function dayRepHtml(dt){const ds=dRu(dt),t0=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()).getTime(),t1=t0+864e5,inD=ts=>ts>=t0&&ts<t1,sm=a=>a.reduce((x,c)=>x+num(c.sum!=null?c.sum:c),0),PMN={cash:'наличные',card:'карта',bank:'перечисление','':'не указано'};
+  const tbl=(h,rows,foot)=>'<table><tr>'+h.map(x=>'<th'+(x[1]?' class=r':'')+'>'+x[0]+'</th>').join('')+'</tr>'+rows.join('')+(foot||'')+'</table>';let H='<h2>SPS Group — дневной отчёт</h2><div>'+esc(ds)+' · напечатано '+esc(new Date().toLocaleString('ru-RU'))+'</div>';
+  let inT=0,outT=0;
+  if(IS_OWNER){const O=saved.filter(o=>inD(o.ts||0)),tot=sm(O.map(o=>o.total||0));
+    H+='<h3>1. Продано за день: '+O.length+' заказов на '+money(tot)+' сум</h3>'+(O.length?tbl([['Клиент'],['Продавец'],['Сумма',1],['Оплачено',1],['Долг',1]],O.map(o=>'<tr><td>'+esc(o.client||'без имени')+'</td><td>'+esc(whoName(o._by))+'</td><td class=r>'+money(o.total||0)+'</td><td class=r>'+money(oPaid(o))+'</td><td class=r>'+money(oDebt(o))+'</td></tr>'),'<tr class=t><td colspan=2>Итого</td><td class=r>'+money(tot)+'</td><td class=r>'+money(sm(O.map(oPaid)))+'</td><td class=r>'+money(sm(O.map(oDebt)))+'</td></tr>'):'<div>Продаж нет</div>');
+    const S={};O.forEach(o=>(o.lines||[]).forEach(l=>{try{const n=l.name||l.n||'';if(!n)return;const [q,u]=qBase(l);if(!q)return;const k=n+'|'+u;S[k]=(S[k]||0)+q}catch(_){}}));const SK=Object.keys(S).sort();
+    if(SK.length)H+='<h3>Что продали (по деталям)</h3>'+tbl([['Деталь'],['Количество',1]],SK.map(k=>'<tr><td>'+esc(k.split('|')[0])+'</td><td class=r>'+fmt(Math.round(S[k]*100)/100)+' '+esc(k.split('|')[1])+'</td></tr>'));
+    const bySel={};O.forEach(o=>{const k=whoName(o._by);(bySel[k]=bySel[k]||[0,0]);bySel[k][0]++;bySel[k][1]+=num(o.total)});if(Object.keys(bySel).length)H+='<h3>По продавцам</h3>'+tbl([['Продавец'],['Заказов',1],['Сумма',1]],Object.entries(bySel).map(([k,v])=>'<tr><td>'+esc(k)+'</td><td class=r>'+v[0]+'</td><td class=r>'+money(v[1])+'</td></tr>'));
+    const P=allPays().filter(p=>inD(p.ts)&&!/^через кассу/.test(p.note||'')),pm={};P.forEach(p=>{pm[p.m||'']=(pm[p.m||'']||0)+p.sum});const pT=sm(P);inT+=pT;
+    H+='<h3>2. Приход денег</h3><div>Оплаты по заказам (продавцы): <b>'+money(pT)+'</b>'+(pT?' — '+Object.entries(pm).map(([k,v])=>PMN[k]+' '+money(v)).join(', '):'')+'</div>';
+    if(P.length)H+=tbl([['Клиент'],['Вид'],['Способ'],['Принял'],['Сумма',1]],P.map(p=>'<tr><td>'+esc(p.o.client||'')+'</td><td>'+esc(p.kind)+'</td><td>'+PMN[p.m||'']+'</td><td>'+esc(whoName(p.by))+'</td><td class=r>'+money(p.sum)+'</td></tr>'))}
+  else H+='<h3>Приход денег</h3>';
+  const K=KPAY.filter(c=>c.date==ds&&(IS_OWNER||c.by==UID)),KI=K.filter(c=>c.type=='in'),KO=K.filter(c=>c.type=='out');inT+=sm(KI);
+  if(KI.length)H+='<div style="margin-top:6px">Касса (кассир): <b>'+money(sm(KI))+'</b></div>'+tbl([['Время'],['Вид'],['Клиент'],['Продавец'],['Способ'],['Касса'],['Сумма',1]],KI.map(c=>'<tr><td>'+esc(c.time||'')+'</td><td>'+esc((KIN_KIND[c.kind]||'').replace(/^\S+ /,''))+'</td><td>'+esc(c.client||'')+(c.note?' · '+esc(c.note):'')+'</td><td>'+esc(c.sellerName||'')+'</td><td>'+PMN[c.m||'']+'</td><td>'+esc(c.byName||'')+'</td><td class=r>'+money(c.sum)+'</td></tr>'));
+  const E=IS_OWNER?EXP.filter(e=>inD(e.ts||0)):[];outT=sm(KO)+sm(E);
+  H+='<h3>3. Расход: '+money(outT)+' сум</h3>'+(KO.length||E.length?tbl([['Время'],['На что'],['Кто'],['Сумма',1]],KO.map(c=>'<tr><td>'+esc(c.time||'')+'</td><td>'+esc((KOUT_KIND[c.kind]||'').replace(/^\S+ /,''))+(c.note?' · '+esc(c.note):'')+'</td><td>'+esc(c.byName||'')+'</td><td class=r>'+money(c.sum)+'</td></tr>').concat(E.map(e=>'<tr><td></td><td>'+esc(e.cat||'')+(e.note?' · '+esc(e.note):'')+'</td><td>руководитель</td><td class=r>'+money(e.sum)+'</td></tr>'))):'<div>Расходов нет</div>');
+  H+='<h3>Итог дня</h3><table><tr><td>Приход</td><td class=r>'+money(inT)+'</td></tr><tr><td>Расход</td><td class=r>'+money(outT)+'</td></tr><tr class=t><td class=big>Остаток</td><td class="r big">'+money(inT-outT)+'</td></tr></table>'+
+    '<div style="margin-top:26px;display:flex;gap:60px"><div>Кассир: ____________________</div><div>Руководитель: ____________________</div></div>';return H}
+function dayRepPrint(dt){kpayStart();setTimeout(()=>printHtml('Отчёт '+dRu(dt),dayRepHtml(dt)),KPAY_ON?50:1500)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-dayrep]');if(!b)return;e.preventDefault();const v=b.dataset.dayrep;dayRepPrint(v=='kas'?KAS_DAY:v=='cash'?CASH_DAY:new Date())});
+// продавец видит деньги своих клиентов, принятые в кассе
+function meKpay(){const b=$('meKpay');if(!b||IS_OWNER)return;const L=KPAY.filter(c=>c.seller==UID&&c.type=='in').slice(0,40);b.hidden=!L.length;if(!L.length)return;
+  b.innerHTML='<b style="font-size:16px">💵 Оплаты ваших клиентов в кассе</b>'+L.map(c=>'<div class="pml"><span><b>'+esc(c.client||'')+'</b> · '+((KIN_KIND)[c.kind]||'')+'<br><span style="font-size:12px;color:var(--mut)">'+esc(c.date||'')+' '+esc(c.time||'')+' · '+PM_I(c.m)+(c.byName?' · касса: '+esc(c.byName):'')+(c.note?' · '+esc(c.note):'')+'</span></span><b style="color:#15803d">+'+money(c.sum)+'</b></div>').join('')}
 // ---------- кассир ----------
 let KAS=null,KAS_MY=[],KAS_ON=false,KAS_DAY=new Date();
 function kasStart(){if(KAS_ON||!DB||!UID)return;KAS_ON=true;
@@ -2716,11 +2763,11 @@ function kasStart(){if(KAS_ON||!DB||!UID)return;KAS_ON=true;
   DB.collection('um/'+UID+'/cash').orderBy('ts','desc').limit(300).onSnapshot(sn=>{KAS_MY=sn.docs.map(d=>({...d.data(),id:d.id}));renderKas()},()=>{})}
 function renderKas(){const b=$('kasBox');if(!b)return;const ds=dRu(KAS_DAY);const rows=(KAS&&KAS.days&&KAS.days[ds])||[];const pts=(KAS&&KAS.ts)||0;
   if(!(b.contains(document.activeElement)&&document.activeElement.tagName=='INPUT')){
-  const extra=u=>KAS_MY.filter(c=>c.type!='in'&&c.date==ds&&c.by==u&&c.ts>pts).reduce((a,c)=>a+num(c.sum),0);
-  const myIn=KAS_MY.filter(c=>c.type=='in'&&c.date==ds);
-  b.innerHTML='<button class="pri" id="kinBtn" style="width:100%;margin-bottom:10px;background:#16a34a">➕ Приход денег от клиента</button>'+(myIn.length?'<div class="cashr" style="background:#f0fdf4"><div class="h"><b>💵 Приходы от клиентов</b><b>'+money(myIn.reduce((a,c)=>a+num(c.sum),0))+'</b></div>'+myIn.map(c=>'<div class="m">'+esc(c.time||'')+' · <b>'+esc(c.client||c.forWhat||'')+'</b> · '+money(c.sum)+' '+(PM_I?PM_I(c.m):'')+(c.odPart?' · старый долг −'+money(c.odPart):'')+(c.rest?(c.applied?' · ✓ зачтено в заказы':' · ⏳ ждёт зачёта в заказы'):'')+'</div>').join('')+'</div>':'')+'<div class="plh"><b style="font-size:16px">🧾 Приём выручки</b><span class="rw2" style="gap:4px"><button class="chip" data-kd="-1">‹</button><b>'+ds+'</b><button class="chip" data-kd="1">›</button></span></div>'+
+  const extra=u=>KAS_MY.filter(c=>c.date==ds&&c.by==u&&c.ts>pts).reduce((a,c)=>a+num(c.sum),0);
+  kpayStart();
+  b.innerHTML='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px"><button class="pri" id="kinBtn" style="background:#16a34a!important;color:#fff;padding:14px;font-size:17px;font-weight:800;border-radius:12px;border:0">➕ Приход</button><button class="pri" id="koutBtn" style="background:#dc2626!important;color:#fff;padding:14px;font-size:17px;font-weight:800;border-radius:12px;border:0">➖ Расход</button></div><button class="chip" data-dayrep="kas" style="margin-bottom:8px">🖨 Отчёт кассы за день</button>'+kpayDay(ds)+'<div class="plh"><b style="font-size:16px">🧾 Приём выручки</b><span class="rw2" style="gap:4px"><button class="chip" data-kd="-1">‹</button><b>'+ds+'</b><button class="chip" data-kd="1">›</button></span></div>'+
    (KAS?'<div style="font-size:12px;color:var(--mut);margin-bottom:6px">Данные обновлены '+new Date(pts).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'. Они обновляются, когда у руководителя открыта программа.</div>':'<div class="plw">Данных пока нет — руководитель должен хотя бы раз открыть программу.</div>')+
-   (rows.length?rows.map(r=>{const given=r.given+extra(r.u),diff=given-r.cash;const mine=KAS_MY.filter(c=>c.type!='in'&&c.date==ds&&c.by==r.u);
+   (rows.length?rows.map(r=>{const given=r.given+extra(r.u),diff=given-r.cash;const mine=KAS_MY.filter(c=>c.date==ds&&c.by==r.u);
     return '<div class="cashr"><div class="h"><b>👤 '+esc(r.name)+'</b><span>'+(r.cash||given?(Math.abs(diff)<1?'<span class="ok">✓ сдано полностью</span>':diff<0?'<span class="bad">должен сдать: '+money(-diff)+'</span>':'<span class="ok">излишек: '+money(diff)+'</span>'):'<span style="color:var(--mut)">нет наличных</span>')+'</span></div>'+
     '<div class="m">💵 получил наличными: <b>'+money(r.cash)+'</b>'+(r.card?' · 💳 '+money(r.card):'')+(r.bank?' · 🏦 '+money(r.bank):'')+' · сдано: <b>'+money(given)+'</b></div>'+
     (mine.length?'<div class="m">Вы приняли: '+mine.map(c=>esc(c.time||'')+' — <b>'+money(c.sum)+'</b>').join('; ')+'</div>':'')+
@@ -2739,15 +2786,15 @@ function cashAll(){return CASH.concat(...Object.values(CASH_ST))}
 function cashStart(){if(CASH_ON||!DB||!IS_OWNER)return;CASH_ON=true;DB.collection('own/cash/list').orderBy('ts','desc').limit(1000).onSnapshot(sn=>{CASH=sn.docs.map(d=>({...d.data(),id:d.id}));renderCash()},()=>{})}
 function cashDay(d){const ds=dRu(d),t0=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(),t1=t0+864e5;
   const P=allPays().filter(p=>p.ts>=t0&&p.ts<t1),CA=cashAll();const ppl=[...new Set(['',...P.map(p=>p.by||''),...CA.filter(c=>c.date==ds).map(c=>c.by||'')])];
-  return ppl.map(u=>{const my=P.filter(p=>(p.by||'')==u),t=pmTot(my),got=CA.filter(c=>c.date==ds&&(c.by||'')==u&&c.type!='in');const given=got.reduce((a,c)=>a+num(c.sum),0);return {u,t,cash:t.cash+t[''],given,got,n:my.length}}).filter(r=>r.n||r.given||r.u=='')}
+  return ppl.map(u=>{const my=P.filter(p=>(p.by||'')==u),t=pmTot(my),got=CA.filter(c=>c.date==ds&&(c.by||'')==u);const given=got.reduce((a,c)=>a+num(c.sum),0);return {u,t,cash:t.cash+t[''],given,got,n:my.length}}).filter(r=>r.n||r.given||r.u=='')}
 // руководитель публикует для кассира сводку: кто сколько сдал и кто сколько должен (только пока программа открыта у руководителя)
 function kasPub(){if(!IS_OWNER||!DB)return;if(Date.now()-T0<6000){clearTimeout(window.__kp0);window.__kp0=setTimeout(kasPub,6500-(Date.now()-T0));return}clearTimeout(window.__kp);window.__kp=setTimeout(()=>{const days={};for(let i=0;i<10;i++){const d=new Date();d.setDate(d.getDate()-i);days[dRu(d)]=cashDay(d).filter(r=>r.u).map(r=>({u:r.u,name:uName(r.u),cash:Math.round(r.cash),card:Math.round(r.t.card),bank:Math.round(r.t.bank),given:Math.round(r.given)}))}
-  const debt=clBase().filter(x=>x.debt>0).sort((a,b)=>b.debt-a.debt).slice(0,400).map(x=>({n:x.name,p:x.phone||'',d:Math.round(x.debt),days:daysAgo(x.oldDebt),o:x.orders.filter(o=>oDebt(o)>0).length,k:x.k,man:x.man||'',od:Math.round(x.od||0)}));
+  const debt=clBase().filter(x=>x.debt>0).sort((a,b)=>b.debt-a.debt).slice(0,400).map(x=>({n:x.name,p:x.phone||'',d:Math.round(x.debt),days:daysAgo(x.oldDebt),o:x.orders.filter(o=>oDebt(o)>0).length,k:x.k,man:x.man||'',od:Math.round(x.od||0),s:((x.orders.filter(o=>oDebt(o)>0).sort((a,b)=>(b.ts||0)-(a.ts||0))[0]||x.orders[0]||{})._by)||''}));
   const body={days,debt,names:Object.fromEntries(Object.keys(STAFF).map(u=>[u,uName(u)]))};const j=JSON.stringify(body);if(j==KAS_PUB)return;KAS_PUB=j;DB.doc('sk_pub/kassa').set({...body,ts:Date.now()}).catch(()=>{KAS_PUB=''})},2000)}
 function renderCash(){const b=$('cashBox');if(!b||!IS_OWNER)return;cashStart();if(b.contains(document.activeElement)&&document.activeElement.tagName=='INPUT')return;const R=cashDay(CASH_DAY);
   const T=R.reduce((a,r)=>({cash:a.cash+r.cash,card:a.card+r.t.card,bank:a.bank+r.t.bank,given:a.given+r.given}),{cash:0,card:0,bank:0,given:0});
   b.innerHTML='<div class="plh"><b style="font-size:16px">🧾 Сдача выручки</b><span class="rw2" style="gap:4px"><button class="chip" data-cd="-1">‹</button><b>'+dRu(CASH_DAY)+'</b><button class="chip" data-cd="1">›</button></span></div>'+
-   (()=>{const I=cashAll().filter(c=>c.type=='in'&&c.date==dRu(CASH_DAY));setTimeout(kinApply,500);return I.length?'<div class="cashr" style="background:#f0fdf4"><div class="h"><b>💵 Приходы от клиентов через кассира</b><b>'+money(I.reduce((a,c)=>a+num(c.sum),0))+'</b></div>'+I.map(c=>'<div class="m">'+esc(c.time||'')+' · 👤 '+esc(c.client||'')+' · <b>'+money(c.sum)+'</b> '+PM_I(c.m)+' · принял '+esc(c.by?uName(c.by):'вы')+(c.odPart?' · старый долг −'+money(c.odPart):'')+(c.rest?(c.applied?' · ✓ в заказы'+(c.unapplied?' (не хватило долгов: '+money(c.unapplied)+')':''):' · ⏳ зачитывается'):'')+(c.note?' · '+esc(c.note):'')+'</div>').join('')+'</div>':''})()+
+   '<button class="chip on" data-dayrep="cash" style="margin-bottom:8px">🖨 Дневной отчёт: продажи, приход, расход</button>'+(()=>{kpayStart();setTimeout(kinApply,500);return KPAY.some(c=>c.date==dRu(CASH_DAY))?kpayDay(dRu(CASH_DAY)):''})()+
    '<div style="font-size:12px;color:var(--mut);margin-bottom:6px">Наличные каждый сотрудник сдаёт вам в конце дня. Карта и перечисление приходят на счёт — их сдавать не нужно.</div>'+
    R.map(r=>{const diff=r.given-r.cash;return '<div class="cashr"><div class="h"><b>👤 '+esc(r.u?uName(r.u):'Вы (руководитель)')+'</b><span>'+(!r.u?(r.cash?'<span style="font-size:13px;font-weight:700">у вас на руках</span>':''):r.cash||r.given?(Math.abs(diff)<1?'<span class="ok">✓ сдано полностью</span>':diff<0?'<span class="bad">не сдано: '+money(-diff)+'</span>':'<span class="ok">излишек: '+money(diff)+'</span>'):'<span style="color:var(--mut)">нет наличных</span>')+'</span></div>'+
     '<div class="m">💵 получил наличными: <b>'+money(r.cash)+'</b>'+(r.t.card?' · 💳 '+money(r.t.card):'')+(r.t.bank?' · 🏦 '+money(r.t.bank):'')+'</div>'+
@@ -5451,7 +5498,7 @@ function renderHome(){if(!IS_OWNER||!$('homeBody'))return;expStart();tbStartDb()
   if(M.unk>0.5)al.push(['💲','У части металла нет цены закупки — прибыль неточная','pl']);
   const h=new Date().getHours(),hi=h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер';
   try{prodStart()}catch(_){}
-  $('homeBody').innerHTML=newOrdHtml()+flowMapHtml()+'<button class="ixbtn" data-ixgo>🛰 Вся инфраструктура SPS Group ›</button>'+(typeof stageBarHtml=='function'?stageBarHtml():'')+'<div class="hhead"><div><b>'+hi+'!</b><div>'+td+' · '+['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'][d0.getDay()]+'</div></div>'+(USD&&USD.rate?'<div class="hus">$1 = <b>'+money(USD.rate)+'</b>'+(USD.buy?'<div style="font-size:11px;opacity:.85">покупка '+money(USD.buy)+' · продажа '+money(USD.sell)+'</div>':'')+'</div>':'')+'</div>'+
+  $('homeBody').innerHTML=newOrdHtml()+flowMapHtml()+'<button class="ixbtn" data-ixgo>🛰 Вся инфраструктура SPS Group ›</button>'+'<button class="chip on" data-dayrep="today" style="width:100%;margin:0 0 10px;padding:10px;font-size:15px">🖨 Дневной отчёт за сегодня: продажи · приход · расход</button>'+(typeof stageBarHtml=='function'?stageBarHtml():'')+'<div class="hhead"><div><b>'+hi+'!</b><div>'+td+' · '+['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'][d0.getDay()]+'</div></div>'+(USD&&USD.rate?'<div class="hus">$1 = <b>'+money(USD.rate)+'</b>'+(USD.buy?'<div style="font-size:11px;opacity:.85">покупка '+money(USD.buy)+' · продажа '+money(USD.sell)+'</div>':'')+'</div>':'')+'</div>'+
    (al.length?'<div class="card halert">'+al.map(a=>'<button data-hgo="'+a[2]+'"><span>'+a[0]+'</span><span>'+a[1]+'</span><span>›</span></button>').join('')+'</div>':'<div class="card hok">✅ Всё в порядке — срочных дел нет</div>')+
    '<div class="hsec">Сегодня</div><div class="hgrid">'+
     tile('🧾','Заказов',ords.length,rev?money(rev)+' сум':'','log')+
