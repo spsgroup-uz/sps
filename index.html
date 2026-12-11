@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261211-1753">
+<meta name="sps-ver" content="20261211-1803">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -845,6 +845,7 @@ html:not(.dark) .thtog{background:#fff;color:#0f172a;border-color:#cbd5e1;box-sh
   <button class="dl own-only" id="audBtn">📜 Журнал изменений</button>
   <button class="dl own-only" id="bkBtn">💾 Резервная копия базы</button>
   <button class="dl own-only" id="errBtn">🐞 Журнал ошибок</button>
+  <button class="dl own-only" id="uniBtn">🗄 Единая база</button>
   <button class="dl" data-dtab="me">📍 Я пришёл / ушёл</button>
   <div class="dsec own-only">Сервис</div>
   <button class="dl own-only" data-dtab="bak">💾 Копия / перенос данных</button>
@@ -2557,17 +2558,24 @@ function buildCliSheet(){
 
 // ---------- журнал: сохранение заказов ----------
 let DB=null, USR=null, UID=null, IS_OWNER=false, saved=[], curId=store.get('rz_cur',null), ordCur=store.get('rz_curcol',null), logLoaded=false;
+let UNI=!!store.get('rz_uni',0),UNI_TS=+store.get('rz_units',0)||0,PEOPLE={};
 let INBOX={},ROLES={},OWN_ORD=[],STAFF={},STAFF_ORD={},STAFF_MOV={},OWN_MOV=[],ALIAS={},PNAMES={},PUB=null,PUB_LAST='',T0=Date.now();
 function logMsg(t){$('logNote').hidden=!t;$('logNote').textContent=t||''}
-function ordCol(){return IS_OWNER?'orders':'uo/'+UID+'/orders'}
-function movColFor(col){const m=String(col||'').match(/^uo\/([^/]+)\/orders$/);return m?'um/'+m[1]+'/moves':(IS_OWNER?'sk_moves':'um/'+UID+'/moves')}
+function ordCol(){return UNI||IS_OWNER?'orders':'uo/'+UID+'/orders'}
+function myRoleAny(re){try{return hasRole(UID,re)}catch(_){return false}}
+function uniSeeAll(){return IS_OWNER||ROLES[UID]=='buh'||myRoleAny('cash')}
+function movColFor(col){if(UNI)return 'sk_moves';const m=String(col||'').match(/^uo\/([^/]+)\/orders$/);return m?'um/'+m[1]+'/moves':(IS_OWNER?'sk_moves':'um/'+UID+'/moves')}
 function uName(u){if(!u)return 'Руководитель';const st=STAFF&&STAFF[u]||{},tw=(()=>{try{return TW.list||[]}catch(_){return []}})().find(x=>x.uid==u);return ALIAS[u]||PNAMES[u]||st.name||st.displayName||st.fio||(tw&&tw.name)||'Пользователь …'+String(u).slice(-4)}
 function uKnown(u){return uName(u).indexOf('Пользователь …')!=0}
-function mergeOrders(){if(curTab=='home')setTimeout(renderHome,0);setTimeout(()=>{if(IS_OWNER)kasPub()},0);saved=OWN_ORD.concat(...Object.values(STAFF_ORD)).sort((a,b)=>(b.ts||0)-(a.ts||0));renderLog();renderPayBox();if(curTab=='cl')renderCl();if(curTab=='sk')renderSk();setTimeout(mstSync,0);if(curTab=='tab'&&TB_SEG=='mst')setTimeout(renderMst,0)}
-function mergeMoves(){SK_MOVES=OWN_MOV.concat(...Object.values(STAFF_MOV));if(curTab=='pl')renderPl();if(curTab=='sk')renderSk();renderCliCoils();pubBal()}
+function mergeOrders(){if(UNI&&!IS_OWNER)setTimeout(uniLocal,0);if(curTab=='home')setTimeout(renderHome,0);setTimeout(()=>{if(IS_OWNER)kasPub()},0);saved=OWN_ORD.concat(...Object.values(STAFF_ORD)).sort((a,b)=>(b.ts||0)-(a.ts||0));renderLog();renderPayBox();if(curTab=='cl')renderCl();if(curTab=='sk')renderSk();setTimeout(mstSync,0);if(curTab=='tab'&&TB_SEG=='mst')setTimeout(renderMst,0)}
+function mergeMoves(){if(UNI&&!IS_OWNER)setTimeout(uniLocal,0);SK_MOVES=OWN_MOV.concat(...Object.values(STAFF_MOV));if(curTab=='pl')renderPl();if(curTab=='sk')renderSk();renderCliCoils();pubBal()}
 function watchStaff(u){const oc='uo/'+u+'/orders',mc='um/'+u+'/moves';
+  if(UNI){// мост: если у сотрудника старая версия программы и он записал в свою папку — копируем в единую базу
+    const br=(src,dst)=>DB.collection(src).where('ts','>',UNI_TS||0).onSnapshot(sn=>{sn.docChanges().forEach(ch=>{if(ch.type=='removed')return;const d=ch.doc;DB.doc(dst+'/'+d.id).set({...d.data(),by:u,_from:src},{merge:true}).catch(()=>{})})},()=>{});
+    br(oc,'orders');br(mc,'sk_moves')}
+  else{
   DB.collection(oc).orderBy('ts','desc').limit(1000).onSnapshot(sn=>{STAFF_ORD[u]=sn.docs.map(d=>({...d.data(),id:d.id,_col:oc,_by:u}));mergeOrders()},()=>{});
-  DB.collection(mc).orderBy('ts','desc').limit(1000).onSnapshot(sn=>{STAFF_MOV[u]=sn.docs.map(d=>({...d.data(),id:d.id,_col:mc,_by:u}));mergeMoves()},()=>{});
+  DB.collection(mc).orderBy('ts','desc').limit(1000).onSnapshot(sn=>{STAFF_MOV[u]=sn.docs.map(d=>({...d.data(),id:d.id,_col:mc,_by:u}));mergeMoves()},()=>{});}
   DB.collection('um/'+u+'/cash').orderBy('ts','desc').limit(500).onSnapshot(sn=>{CASH_ST[u]=sn.docs.map(d=>({...d.data(),id:d.id,_path:'um/'+u+'/cash/'+d.id,_kas:u}));renderCash()},()=>{});
   DB.collection('um/'+u+'/inbox').orderBy('ts','desc').limit(200).onSnapshot(sn=>{INBOX[u]=sn.docs.map(d=>({...d.data(),id:d.id,_by:u,_path:'um/'+u+'/inbox/'+d.id}));renderInbox()},()=>{});}
 async function resolveNames(){const ids=Object.keys(STAFF);if(!USR||!USR.profiles||!ids.length)return;try{const ps=await USR.profiles(ids);ids.forEach(i=>{PNAMES[i]=(ps&&ps[i]&&ps[i].name)||''});renderUsers();renderLog();try{KAS_PUB='';kasPub()}catch(_){}}catch(_){}}
@@ -2585,7 +2593,7 @@ function pubBal(){if(!IS_OWNER||!DB)return;setTimeout(()=>{try{pubCoils()}catch(
   usdStart();usdShow();
   ownSync();
   prodStart();setTimeout(()=>prodBackfill().catch(()=>{}),9000);
-  DB.doc('sk_cfg/roles').onSnapshot(sn=>{ROLES=sn.exists?(sn.data()||{}):{};if(window.__FB&&UID&&((!IS_OWNER&&ROLES[UID]=='buh')||(window.__BUH&&ROLES[UID]!='buh'))){location.reload();return}if(!IS_OWNER){const tsx=hasRole(UID,/^tsex/);document.body.classList.toggle('tsex',tsx);if(tsx)renderProd();const sk=hasRole(UID,'sklad'),sl=hasRole(UID,'sales'),ks=hasRole(UID,'cash')||ROLES[UID]=='buh';document.body.classList.toggle('kassa',ks);if(ks)kasStart();document.body.classList.toggle('sklad',sk);document.body.classList.toggle('sales',sl);if(sk)rcvStart();if(sl||ks)kpayStart();if(!sl&&curTab!='me')tab('me')}renderUsers()},()=>{});
+  DB.doc('sk_cfg/roles').onSnapshot(sn=>{ROLES=sn.exists?(sn.data()||{}):{};window.__rolesLoaded=1;['__startOrd','__startMov'].forEach(k=>{if(window[k]){const f=window[k];window[k]=null;setTimeout(f,0)}});if(window.__FB&&UID&&((!IS_OWNER&&ROLES[UID]=='buh')||(window.__BUH&&ROLES[UID]!='buh'))){location.reload();return}if(!IS_OWNER){const tsx=hasRole(UID,/^tsex/);document.body.classList.toggle('tsex',tsx);if(tsx)renderProd();const sk=hasRole(UID,'sklad'),sl=hasRole(UID,'sales'),ks=hasRole(UID,'cash')||ROLES[UID]=='buh';document.body.classList.toggle('kassa',ks);if(ks)kasStart();document.body.classList.toggle('sklad',sk);document.body.classList.toggle('sales',sl);if(sk)rcvStart();if(sl||ks)kpayStart();if(!sl&&curTab!='me')tab('me')}renderUsers()},()=>{});
   if(!IS_OWNER||location.hash=='#me'){tab('me');autoMark()}
   else if(store.get('rz_after','')){const a=store.get('rz_after','');store.set('rz_after','');tab(a)}
   else if(!location.hash||location.hash=='#home'){tab('home');setTimeout(()=>{if(curTab=='home')renderHome()},2500)}
@@ -2595,11 +2603,13 @@ function pubBal(){if(!IS_OWNER||!DB)return;setTimeout(()=>{try{pubCoils()}catch(
     $('skNote').hidden=false;$('skNote').textContent='Здесь видно, что есть на складе. Приход, отчёты и расход по людям видит только руководитель.'}
   const t=setTimeout(()=>{if(!logLoaded)logMsg('Журнал пока не загрузился, проверьте интернет…')},10000);
   const oc=ordCol();
-  DB.collection(oc).orderBy('ts','desc').limit(1000).onSnapshot(snap=>{
-    OWN_ORD=snap.docs.map(d=>({...d.data(),id:d.id,_col:oc,_by:IS_OWNER?'':UID}));
+  const oq=UNI&&!IS_OWNER?(uniSeeAll()?DB.collection(oc).limit(3000):DB.collection(oc).where('by','==',UID).limit(1000)):DB.collection(oc).orderBy('ts','desc').limit(UNI?3000:1000);
+  const startOrd=()=>{const oq2=UNI&&!IS_OWNER?(uniSeeAll()?DB.collection(oc).limit(3000):DB.collection(oc).where('by','==',UID).limit(1000)):oq;oq2.onSnapshot(snap=>{
+    OWN_ORD=snap.docs.map(d=>({...d.data(),id:d.id,_col:oc,_by:UNI?(d.data().by||''):(IS_OWNER?'':UID)})).sort((a,b)=>(b.ts||0)-(a.ts||0));
     if(!snap.metadata.fromCache){logLoaded=true;clearTimeout(t);logMsg('')}
     mergeOrders();
-  },e=>{clearTimeout(t);logMsg('Журнал недоступен: '+(e&&e.message||e))});
+  },e=>{clearTimeout(t);logMsg('Журнал недоступен: '+(e&&e.message||e))})};
+  if(UNI&&!IS_OWNER){if(window.__rolesLoaded)startOrd();else window.__startOrd=startOrd}else startOrd();
   if(IS_OWNER){
     DB.collection('staff').onSnapshot(sn=>{sn.docs.forEach(d=>{const n=!STAFF[d.id];STAFF[d.id]=d.data();if(n)watchStaff(d.id)});resolveNames();renderUsers();autoLink()},()=>{});
     setTimeout(tbStartDb,0);
@@ -2624,7 +2634,7 @@ async function saveOrder(quiet){
     const data=snapshotOrder();
     const old=curId?saved.find(o=>o.id==curId):null;
     if(old)audit('edit','Заказ изменён: '+(data.client||'без имени'),(num(old.total)!=num(data.total)?'сумма '+money(num(old.total))+' → '+money(num(data.total)):'сумма '+money(num(data.total)))+' · строк '+(data.lines||[]).length);else audit('new','Новый заказ: '+(data.client||'без имени'),'сумма '+money(num(data.total))+' · строк '+(data.lines||[]).length);
-    data.inLine=old?old.inLine!==false:false;
+    data.inLine=old?old.inLine!==false:false;data.by=old?(old.by!=null?old.by:(old._by||'')):((IS_OWNER&&!window.__BUH)?'':(UID||''));
     if(old){const col=old._col||ordCol(); if(old.ts) data.ts=old.ts; if(old.pays) data.pays=old.pays; if(old.sf!=null) data.sf=old.sf; if(old.stH) data.stH=old.stH; if(old.paper){data.paper=true;data.photo=old.photo||''} data.updated=Date.now(); await DB.collection(col).doc(curId).set(data); ordCur=col}
     else{const ref=DB.collection(ordCol()).doc(); await ref.set(data); curId=ref.id; ordCur=ordCol(); store.set('rz_cur',curId)}
     store.set('rz_curcol',ordCur);
@@ -2690,6 +2700,9 @@ let KPAY=[],KPAY_ON=false,KIN={m:'cash',d:null,k:'debt',s:''};
 function kpayStart(){if(KPAY_ON||!DB||!UID)return;KPAY_ON=true;const on=sn=>{const M=new Map(KPAY.map(x=>[x.id,x]));sn.docs.forEach(d=>M.set(d.id,{...d.data(),id:d.id}));KPAY=[...M.values()].sort((a,b)=>(b.ts||0)-(a.ts||0));try{renderKas()}catch(_){}try{renderCash()}catch(_){}try{meKpay()}catch(_){}};
   if(IS_OWNER)DB.collection('kpay').orderBy('ts','desc').limit(1500).onSnapshot(on,()=>{});
   else{DB.collection('kpay').where('by','==',UID).limit(500).onSnapshot(on,()=>{});DB.collection('kpay').where('seller','==',UID).limit(500).onSnapshot(on,()=>{})}}
+function uniLocal(){if(!UNI||IS_OWNER)return;try{if(PEOPLE)Object.entries(PEOPLE).forEach(([u,p])=>{if(p&&p.name&&!PNAMES[u])PNAMES[u]=p.name})}catch(_){}
+  if(document.body.classList.contains('kassa')){try{const body=kasBody();KAS={...body,ts:Date.now(),local:1};renderKas()}catch(_){}}
+  if(document.body.classList.contains('sklad')){try{const L=[];SK_ITEMS.filter(i=>i.kind=='coil').forEach(it=>coilsOf(it.id).forEach(c=>{const at=coilAt(c.id);if(c.left>0.05||at.length)L.push({id:c.id,item:it.id,name:skName(it),col:skColor(it),no:c.no,date:c.date,m:c.m,left:c.left,mp:mptOf(it.t)||0,at})}));TRC=L;trList()}catch(_){}}}
 function sellerName(u){return u?((KAS&&KAS.names&&KAS.names[u])||(KAS&&KAS.allNames&&KAS.allNames[u])||(typeof uName=='function'?uName(u):'')||'продавец'):'Руководитель'}
 function kinOpen(kind){const OUT=kind=='out';KIN={m:'cash',d:null,k:OUT?'oth':'debt',s:''};const D=(KAS&&KAS.debt)||[],N=(KAS&&KAS.names)||{};
   const ch=(map,cur,attr)=>Object.entries(map).map(([k,t])=>'<button type="button" class="chip'+(k==cur?' on':'')+'" '+attr+'="'+k+'">'+t+'</button>').join('');
@@ -2760,7 +2773,7 @@ function meKpay(){const b=$('meKpay');if(!b||IS_OWNER)return;const L=KPAY.filter
 // ---------- кассир ----------
 let KAS=null,KAS_MY=[],KAS_ON=false,KAS_DAY=new Date();
 function kasStart(){if(KAS_ON||!DB||!UID)return;KAS_ON=true;
-  DB.doc('sk_pub/kassa').onSnapshot(sn=>{KAS=sn.exists?sn.data():null;renderKas()},()=>{});
+  if(!UNI)DB.doc('sk_pub/kassa').onSnapshot(sn=>{KAS=sn.exists?sn.data():null;renderKas()},()=>{});else{setTimeout(uniLocal,500);try{clStart()}catch(_){}}
   DB.collection('um/'+UID+'/cash').orderBy('ts','desc').limit(300).onSnapshot(sn=>{KAS_MY=sn.docs.map(d=>({...d.data(),id:d.id}));renderKas()},()=>{})}
 function renderKas(){const b=$('kasBox');if(!b)return;const ds=dRu(KAS_DAY);const rows=(KAS&&KAS.days&&KAS.days[ds])||[];const pts=(KAS&&KAS.ts)||0;
   if(!(b.contains(document.activeElement)&&document.activeElement.tagName=='INPUT')){
@@ -2789,6 +2802,10 @@ function cashDay(d){const ds=dRu(d),t0=new Date(d.getFullYear(),d.getMonth(),d.g
   const P=allPays().filter(p=>p.ts>=t0&&p.ts<t1),CA=cashAll();const ppl=[...new Set(['',...P.map(p=>p.by||''),...CA.filter(c=>c.date==ds).map(c=>c.by||'')])];
   return ppl.map(u=>{const my=P.filter(p=>(p.by||'')==u),t=pmTot(my),got=CA.filter(c=>c.date==ds&&(c.by||'')==u);const given=got.reduce((a,c)=>a+num(c.sum),0);return {u,t,cash:t.cash+t[''],given,got,n:my.length}}).filter(r=>r.n||r.given||r.u=='')}
 // руководитель публикует для кассира сводку: кто сколько сдал и кто сколько должен (только пока программа открыта у руководителя)
+function kasBody(){const days={};for(let i=0;i<10;i++){const d=new Date();d.setDate(d.getDate()-i);days[dRu(d)]=cashDay(d).filter(r=>r.u).map(r=>({u:r.u,name:uName(r.u),cash:Math.round(r.cash),card:Math.round(r.t.card),bank:Math.round(r.t.bank),given:Math.round(r.given)}))}
+  const debt=clBase().filter(x=>x.debt>0).sort((a,b)=>b.debt-a.debt).slice(0,400).map(x=>({n:x.name,p:x.phone||'',d:Math.round(x.debt),days:daysAgo(x.oldDebt),o:x.orders.filter(o=>oDebt(o)>0).length,k:x.k,man:x.man||'',od:Math.round(x.od||0),s:((x.orders.filter(o=>oDebt(o)>0).sort((a,b)=>(b.ts||0)-(a.ts||0))[0]||x.orders[0]||{})._by)||''}));
+  const ids=UNI&&!IS_OWNER?Object.keys(PEOPLE):Object.keys(STAFF),sl=ids.filter(u=>hasRole(u,'sales')),L=(sl.length?sl:ids).filter(uKnown);
+  return {days,debt,names:Object.fromEntries(L.map(u=>[u,uName(u)])),allNames:Object.fromEntries(ids.filter(uKnown).map(u=>[u,uName(u)]))}}
 function kasPub(){if(!IS_OWNER||!DB)return;if(Date.now()-T0<6000){clearTimeout(window.__kp0);window.__kp0=setTimeout(kasPub,6500-(Date.now()-T0));return}clearTimeout(window.__kp);window.__kp=setTimeout(()=>{const days={};for(let i=0;i<10;i++){const d=new Date();d.setDate(d.getDate()-i);days[dRu(d)]=cashDay(d).filter(r=>r.u).map(r=>({u:r.u,name:uName(r.u),cash:Math.round(r.cash),card:Math.round(r.t.card),bank:Math.round(r.t.bank),given:Math.round(r.given)}))}
   const debt=clBase().filter(x=>x.debt>0).sort((a,b)=>b.debt-a.debt).slice(0,400).map(x=>({n:x.name,p:x.phone||'',d:Math.round(x.debt),days:daysAgo(x.oldDebt),o:x.orders.filter(o=>oDebt(o)>0).length,k:x.k,man:x.man||'',od:Math.round(x.od||0),s:((x.orders.filter(o=>oDebt(o)>0).sort((a,b)=>(b.ts||0)-(a.ts||0))[0]||x.orders[0]||{})._by)||''}));
   const body={days,debt,names:(()=>{const all=Object.keys(STAFF),sl=all.filter(u=>hasRole(u,'sales')),named=all.filter(uKnown);const L=(sl.length?sl:named).filter(uKnown);return Object.fromEntries(L.map(u=>[u,uName(u)]))})(),allNames:Object.fromEntries(Object.keys(STAFF).filter(uKnown).map(u=>[u,uName(u)]))};const j=JSON.stringify(body);if(j==KAS_PUB)return;KAS_PUB=j;DB.doc('sk_pub/kassa').set({...body,ts:Date.now()}).catch(()=>{KAS_PUB=''})},2000)}
@@ -3140,7 +3157,7 @@ function renderSk(){try{renderPrih()}catch(_){}
 function skOpen(title,html,ok,btn){$('mSk').classList.remove('wide');$('skOk').textContent=btn||'Сохранить';$('skTitle').textContent=title;$('skForm').innerHTML='<div class="skf">'+html+'</div>';$('mSk').classList.add('show');$('skOk').onclick=ok}
 function skVal(id){const e=$('skForm').querySelector('#'+id);return e?e.value:''}
 function colorOpts(sel){return RAL.map(r=>{const v=r[0]=='ZN'?'Оцинковка':'RAL '+r[0]+' '+r[1];return '<option'+(v==sel?' selected':'')+'>'+esc(v)+'</option>'}).join('')}
-async function skAddMove(item,qty,note,extra,col){await DB.collection(col||movColFor(null)).add({item,qty,note:note||'',date:today(),ts:Date.now(),...(extra||{})});if(!(extra&&extra.type=='order'))audit('sk',(qty>0?'Склад приход: ':'Склад расход: ')+((()=>{const it=(SK_ITEMS||[]).find(i=>i.id==item);return it?skName(it):item})()),fmt(qty)+(note?' · '+note:''))}
+async function skAddMove(item,qty,note,extra,col){await DB.collection(col||movColFor(null)).add({item,qty,note:note||'',date:today(),ts:Date.now(),by:(IS_OWNER&&!window.__BUH)?'':(UID||''),...(extra||{})});if(!(extra&&extra.type=='order'))audit('sk',(qty>0?'Склад приход: ':'Склад расход: ')+((()=>{const it=(SK_ITEMS||[]).find(i=>i.id==item);return it?skName(it):item})()),fmt(qty)+(note?' · '+note:''))}
 function skInForm(pre){window.__tagImg='';
   const it=pre?SK_ITEMS.find(i=>i.id==pre):null;
   skOpen(it&&it.kind!='coil'?'Приход: '+skName(it):'Приход рулона',
@@ -3207,8 +3224,12 @@ $('skMpt').addEventListener('input',e=>{const t=e.target.dataset.mpt;if(!t)retur
 (async()=>{let d=null;for(let i=0;i<40&&!DB;i++){await new Promise(r=>setTimeout(r,250))}d=DB;if(!d)return;
   d.collection('sk_items').onSnapshot(sn=>{SK_ITEMS=sn.docs.map(x=>({id:x.id,...x.data()}));if(curTab=='sk')renderSk();renderCliCoils();pubBal()},()=>{});
   for(let i=0;i<40&&!(IS_OWNER||UID);i++){await new Promise(r=>setTimeout(r,250))}
-  const mc=IS_OWNER?'sk_moves':'um/'+UID+'/moves';
-  d.collection(mc).orderBy('ts','desc').limit(1000).onSnapshot(sn=>{OWN_MOV=sn.docs.map(x=>({...x.data(),id:x.id,_col:mc,_by:IS_OWNER?'':UID}));mergeMoves()},()=>{});
+  const mc=UNI||IS_OWNER?'sk_moves':'um/'+UID+'/moves';
+  const mq=UNI&&!IS_OWNER?(hasRole(UID,'sklad')||ROLES[UID]=='buh'?d.collection(mc).limit(5000):d.collection(mc).where('by','==',UID).limit(1000)):d.collection(mc).orderBy('ts','desc').limit(UNI?5000:1000);
+  const startMov=()=>{const mq2=UNI&&!IS_OWNER?(hasRole(UID,'sklad')||ROLES[UID]=='buh'?d.collection(mc).limit(5000):d.collection(mc).where('by','==',UID).limit(1000)):mq;mq2.onSnapshot(sn=>{OWN_MOV=sn.docs.map(x=>({...x.data(),id:x.id,_col:mc,_by:UNI?(x.data().by||''):(IS_OWNER?'':UID)})).sort((a,b)=>(b.ts||0)-(a.ts||0));mergeMoves()},()=>{})};
+  if(UNI&&!IS_OWNER){if(window.__rolesLoaded)startMov();else window.__startMov=startMov}else startMov();
+  d.doc('sk_cfg/uni').onSnapshot(sn=>{const on=!!(sn.exists&&sn.data().on),ts=(sn.exists&&sn.data().ts)||0;if(on!=UNI){store.set('rz_uni',on?1:0);store.set('rz_units',ts);location.reload()}},()=>{});
+  if(UNI&&!IS_OWNER)d.collection('people').onSnapshot(sn=>{sn.docs.forEach(x=>{PEOPLE[x.id]=x.data()});try{uniLocal()}catch(_){}},()=>{});
   if(!IS_OWNER) d.doc('sk_pub/bal').onSnapshot(sn=>{PUB=sn.exists?sn.data():null;if(curTab=='sk')renderSk();renderCliCoils()},()=>{});
   d.doc('sk_cfg/mpt').onSnapshot(sn=>{if(sn.exists){MPT={...sn.data()};if(curTab=='sk'&&!$('skMpt').contains(document.activeElement))renderSk()}},()=>{});
 })();
@@ -4915,6 +4936,19 @@ async function bkOpen(){let i=null;try{const d=await DB.doc('sk_cfg/bk').get();i
   setTimeout(()=>{const b=$('bkRe');if(b)b.onclick=()=>bkRestore();const t=$('bkTgB');if(t)t.onclick=()=>geoTgForm()},50)}
 document.addEventListener('click',e=>{if(e.target.closest('#bkBtn')){drawer(false);bkOpen()}});
 setTimeout(()=>{if(IS_OWNER)bkAuto()},25000);setInterval(()=>{if(IS_OWNER)bkAuto()},1800e3);
+// ===================== ЕДИНАЯ БАЗА: перенос старых папок сотрудников в общие заказы и склад =====================
+async function uniMigrate(){if(!IS_OWNER||!DB)return;const U=Object.keys(STAFF);if(!confirm('Перенести заказы и склад всех сотрудников ('+U.length+') в единую базу?\n\nСтарые данные останутся как резервная копия, ничего не удаляется.'))return;
+  const box=document.createElement('div');box.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center';box.innerHTML='<div style="background:#fff;border-radius:16px;padding:20px;max-width:340px;font-size:16px;text-align:center"><b>🔄 Переношу в единую базу…</b><div id="uniPr" style="margin-top:10px;color:#475569">начинаю</div></div>';document.body.appendChild(box);
+  const pr=t=>{const e=document.getElementById('uniPr');if(e)e.textContent=t};let nO=0,nM=0,err=0;
+  try{// свои заказы и склад руководителя: проставить by=''
+    for(const [col,fld] of [['orders','o'],['sk_moves','m']]){const sn=await DB.collection(col).get();for(const d of sn.docs){if(d.data().by==null){try{await DB.doc(col+'/'+d.id).update({by:''})}catch(_){err++}}}}
+    for(let i=0;i<U.length;i++){const u=U[i];pr('Сотрудник '+(i+1)+' из '+U.length+': '+uName(u));
+      for(const [src,dst] of [['uo/'+u+'/orders','orders'],['um/'+u+'/moves','sk_moves']]){let sn;try{sn=await DB.collection(src).get()}catch(_){err++;continue}
+        for(const d of sn.docs){try{await DB.doc(dst+'/'+d.id).set({...d.data(),by:u,_from:src},{merge:true});dst=='orders'?nO++:nM++}catch(_){err++}}}}
+    pr('Включаю единую базу…');await DB.doc('sk_cfg/uni').set({on:true,ts:Date.now(),by:UID,orders:nO,moves:nM});
+    box.remove();alert('✅ Готово!\nЗаказов перенесено: '+nO+'\nДвижений склада: '+nM+(err?'\nОшибок: '+err+' (пришлите скрин Claude)':'')+'\n\nПрограмма перезагрузится.')}catch(e){box.remove();alert('Не получилось: '+(e&&e.message||e)+'\nПроверьте, что новые правила Firebase опубликованы.')}}
+async function uniOff(){if(!IS_OWNER||!confirm('Выключить единую базу и вернуться к старой схеме?'))return;await DB.doc('sk_cfg/uni').set({on:false,ts:Date.now()},{merge:true})}
+document.addEventListener('click',e=>{if(e.target.closest('#uniBtn')){try{drawer(false)}catch(_){}UNI?uniOff():uniMigrate()}});
 // ===================== журнал ошибок: ошибки у сотрудников видит владелец =====================
 const ERRQ=[];let ERRN=0;const ERRSEEN=new Set();
 function errPush(msg,src){msg=String(msg||'').slice(0,300);if(!msg||/ResizeObserver|Script error\.?$|extension:/i.test(msg))return;const k=msg+'|'+(src||'');if(ERRSEEN.has(k)||ERRN>=8)return;ERRSEEN.add(k);ERRN++;
@@ -4929,6 +4963,7 @@ async function errOpen(){let L=[];try{const sn=await DB.collection('errlog').ord
     G.map(([m,a])=>'<div style="border-bottom:1px solid var(--line);padding:7px 0"><div style="font-weight:700;color:#b91c1c;word-break:break-word">'+esc(m)+'</div><div style="font-size:12px;color:var(--mut)">'+a.length+' раз · последний '+esc(new Date(a[0].ts).toLocaleString('ru-RU'))+' · '+esc([...new Set(a.map(x=>x.name||'?'))].join(', '))+'</div><div style="font-size:11px;color:var(--mut);word-break:break-all">'+esc(a[0].src||'')+' · '+esc(a[0].ver||'')+'</div></div>').join(''),
     async()=>{if(!L.length){$('mSk').classList.remove('show');return}if(!confirm('Очистить журнал ошибок?'))return;for(const x of L){try{await DB.doc('errlog/'+x.id).delete()}catch(_){}}$('mSk').classList.remove('show');toast('Журнал очищен')},L.length?'🧹 Очистить журнал':'Закрыть')}
 document.addEventListener('click',e=>{if(e.target.closest('#errBtn')){drawer(false);errOpen()}});
+setTimeout(()=>{const b=document.getElementById('uniBtn');if(b)b.textContent=UNI?'🗄 Единая база: включена ✓':'🗄 Перенести в единую базу'},1500);
 // ===================== обновления: сотрудники сами получают новую версию =====================
 (function(){const cur=()=>(document.querySelector('meta[name=sps-ver]')||{}).content||'';let shown=false;
   async function chk(){if(shown||!cur()||location.protocol=='file:')return;try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/<meta name="sps-ver" content="([^"]+)"/);
@@ -5257,7 +5292,7 @@ let TRC=[];function trList(){const box=$('trList');if(!box)return;const q=($('tr
   box.innerHTML=L.map(c=>'<div class="coilr" data-trc="'+c.id+'" style="cursor:pointer;display:flex;gap:8px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px"><i style="width:26px;height:26px;border-radius:6px;background:'+c.col+';border:1px solid rgba(0,0,0,.15);flex:0 0 auto"></i><div style="flex:1"><b>'+esc(c.name)+'</b><div style="font-size:13px;color:var(--mut)">№ '+esc(c.no||'—')+' · пришёл '+esc(c.date||'')+' · на складе <b style="color:#15803d">'+fmt(c.left)+' м</b></div>'+(c.at&&c.at.length?'<div style="font-size:12px;color:#7c3aed;font-weight:700">🚚 часть на филиале: '+esc(c.at.map(a=>a.to+' '+fmt(a.m)+' м').join(', '))+'</div>':'')+'</div><span style="font-weight:800;color:#7c3aed">🚚</span></div>').join('')||'<div class="empty">Рулонов на складе нет'+(q?' по поиску':'')+'</div>'}
 document.addEventListener('input',e=>{if(e.target.id=='trQ')trList()});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-trc]');if(!a)return;const c=TRC.find(x=>x.id==a.dataset.trc);if(c)coilSendX({id:c.id,item:c.item,name:c.name,no:c.no,left:c.left,mp:c.mp})});
-function rcvStart(){if(RCV_ON||!DB||!UID)return;RCV_ON=true;DB.doc('sk_pub/coils').onSnapshot(sn=>{TRC=(sn.exists&&sn.data().list)||[];trList()},()=>{});DB.collection('um/'+UID+'/inbox').orderBy('ts','desc').limit(100).onSnapshot(sn=>{RCV=sn.docs.map(d=>({...d.data(),id:d.id}));rcvList()},()=>{})}
+function rcvStart(){if(RCV_ON||!DB||!UID)return;RCV_ON=true;if(!UNI)DB.doc('sk_pub/coils').onSnapshot(sn=>{TRC=(sn.exists&&sn.data().list)||[];trList()},()=>{});else setTimeout(uniLocal,500);DB.collection('um/'+UID+'/inbox').orderBy('ts','desc').limit(100).onSnapshot(sn=>{RCV=sn.docs.map(d=>({...d.data(),id:d.id}));rcvList()},()=>{})}
 function rcvList(){const t0=dayStart(today());const L=RCV.filter(x=>x.ts>=t0);$('rcvList').innerHTML=L.map(x=>'<div class="card ibx"><img src="'+x.img+'" alt=""><div><b>'+esc(fmt(num(x.tag.thickness_mm))+' мм · '+(x.tag.col||''))+(x.tag.hap?' · хапёр':'')+'</b><div style="font-size:13px;color:var(--mut)">'+(x.tag.weight_t?fmt(x.tag.weight_t)+' т':'')+(x.tag.length_m?' · '+fmt(x.tag.length_m)+' м':'')+(x.tag.coil_no?' · №'+esc(x.tag.coil_no):'')+'</div><div style="font-weight:800;margin-top:4px;color:'+(x.st=='ok'?'#16a34a':x.st=='no'?'#dc2626':'#b45309')+'">'+(x.st=='ok'?'✓ Принят на склад':x.st=='no'?'✕ Отклонён':'⏳ Ждёт подтверждения')+'</div></div></div>').join('')||'<div class="card empty">Сегодня ещё ничего не отправлено</div>'}
 $('rcvFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;const box=$('rcvForm');
   box.innerHTML='<div class="skcalc">🤖 Читаю бирку… (до минуты)</div>';let img;
@@ -5295,7 +5330,7 @@ $('inboxBan').onclick=()=>tab('sk');
 // ---------- база клиентов и должники ----------
 let CL_F='all',CL_OPEN='',CL_MAN=[],CL_ON=false;
 function clKey(name,phone){const d=String(phone||'').replace(/\D/g,'');return d.length>=7?'p'+d.slice(-9):'n'+String(name||'').trim().toLowerCase().replace(/\s+/g,' ')}
-function clCan(){return typeof IS_OWNER!='undefined'&&(IS_OWNER||document.body.classList.contains('sales'))}
+function clCan(){return typeof IS_OWNER!='undefined'&&(IS_OWNER||document.body.classList.contains('sales')||(UNI&&document.body.classList.contains('kassa')))}
 // общая база клиентов (видят руководитель и продавцы); старые записи руководителя переносятся один раз
 function clStart(){if(CL_ON||!DB||!clCan())return;CL_ON=true;DB.collection('clients').onSnapshot(sn=>{CL_MAN=sn.docs.map(d=>({...d.data(),id:d.id}));if(IS_OWNER)CL_MAN.filter(c=>OD_JUNK.test(c.name||'')&&!c.phone&&/старый долг/.test(c.note||'')).forEach(c=>{DB.doc('clients/'+c.id).delete().catch(()=>{})});CL_MAN=CL_MAN.filter(c=>!(OD_JUNK.test(c.name||'')&&!c.phone));clDL();if(curTab=='cl')renderCl()},()=>{});
   if(IS_OWNER&&!localStorage.getItem('sps_clmig')){DB.collection('own/clients/list').get().then(async sn=>{for(const d of sn.docs){try{await DB.doc('clients/'+d.id).set(d.data(),{merge:true})}catch(_){}}try{localStorage.setItem('sps_clmig','1')}catch(_){}}).catch(()=>{})}}
