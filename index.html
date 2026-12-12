@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261212-1133">
+<meta name="sps-ver" content="20261212-1137">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -4076,7 +4076,7 @@ function kpHtml(){const g=kpCalc(),fl=(k,t,ph)=>'<label>'+t+'<input data-kp="'+k
  if(!g)return h+'<div class="empty">Впишите размеры (ромбов по кругу от 6)</div>';
  const half=num(KP.H)>=num(KP.D)/2-1?'полусфера':'сегмент шара';
  h+='<div class="wks" style="margin-top:8px">Форма: <b>'+half+'</b>, радиус шара '+fmt(Math.round(g.R))+' мм · ромбов по кругу <b>'+g.zones.join(' → ')+'</b> · рядов <b>'+g.rows.length+'</b> · ромбов <b>'+g.pcs+' шт</b> · металл ≈ <b>'+fmt(Math.round(g.m2*10)/10)+' м²</b> (с загибами)'+(g.gores?'<br>Верх: <b>'+g.gores.n+' лепестков</b>: прямые линии от Ø '+fmt(num(KP.tz))+' до отверстия, длина '+fmt(Math.round(g.gores.len))+' мм, снизу лепесток заходит на ромбы на '+fmt(Math.round(g.gores.dep))+' мм':'')+(g.band?'<br>Внизу пояс под концы ромбов: длина <b>'+fmt(Math.round(g.band.L))+' мм</b>, высота не меньше <b>'+fmt(Math.round(g.band.h+20))+' мм</b>':'')+'</div>';
- h+='<button type="button" class="chip" data-kp3d style="margin-top:8px">🧊 Скачать 3D проект (DXF)</button><div style="margin:8px 0">'+kpSvg(g)+'<div style="text-align:center;font-size:12px;color:var(--mut)">Вид сверху</div>'+kpPlan(g)+'</div>';
+ h+='<button type="button" class="chip" data-kp3d style="margin-top:8px">🧊 Скачать 3D проект (DXF)</button> <button type="button" class="chip" data-kppr style="margin-top:8px">🖨 Печать на лист</button><div style="margin:8px 0">'+kpSvg(g)+'<div style="text-align:center;font-size:12px;color:var(--mut)">Вид сверху</div>'+kpPlan(g)+'</div>';
  const big=g.rows.filter(r=>r.W>1250||r.Hh>1250).length;if(big)h+='<div class="wks" style="color:#b91c1c;font-weight:700">⚠ '+big+' ряд(ов) шире 1250 мм — увеличьте «Ромбов по кругу»</div>';
  h+='<div style="overflow-x:auto"><table class="kpt" style="width:100%;border-collapse:collapse;font-size:13px"><tr style="text-align:left;color:var(--mut)"><th>Ряд</th><th>Вид</th><th>Ширина</th><th>Высота</th><th>Шт</th><th>Кольцо Ø</th></tr>'+
   g.rows.map(r=>(r.trs?'<tr><td colspan="6" style="padding:6px 0;font-weight:700;color:#b45309">Переход: дальше ромбов по кругу в 2 раза меньше</td></tr>':'')+'<tr style="border-top:1px solid var(--line)"><td>'+r.k+(r.gore?' верх, лепесток':r.half?' низ':r.trs?' переход, мелкие':r.trb?' переход, крупные':r.cut?' верх':'')+'</td><td>'+kpTile(r)+'</td><td>'+fmt(Math.round(r.W))+'</td><td>'+fmt(Math.round(r.Hh))+'</td><td>'+r.n+'</td><td>'+fmt(Math.round(r.ring*2))+'</td></tr>').join('')+'</table></div>'+
@@ -4106,6 +4106,19 @@ function kp3dText(){const g=kpCalc();if(!g)return '';const v0=()=>(num(KP.v)||1)
 function kp3d(){const t=kp3dText();if(!t){toast('Впишите размеры');return}const h0=readHead(),name=lat((KP.name||'Kupol')+'_3D_D'+KP.D+'_H'+KP.H+'_'+(h0.hClient||'')).replace(/[\\/:*?"<>|\s]+/g,'_');
  (async()=>{try{if(!dl){try{dl=await window.claude.use('downloads')}catch(_){}}if(!dl){toast('Скачивание недоступно');return}await dl.save({filename:name+'.dxf',data:new Blob([t],{type:'application/dxf'})});toast('3D проект купола готов')}catch(e){if(!(e&&e.code=='declined'))toast('Ошибка: '+(e&&e.message||e))}})()}
 document.addEventListener('click',e=>{if(e.target.closest('[data-kp3d]'))kp3d()});
+function kpPrint(){const g=kpCalc();if(!g){toast('Впишите размеры');return}const h0=readHead();
+ const sv=x=>x.replace(/var\(--card\)/g,'#fff').replace(/var\(--ink\)/g,'#111').replace(/max-width:360px/,'max-width:85mm');
+ let b='<h2>Купол из ромбов'+(h0.hClient?' — '+esc(h0.hClient):'')+'</h2><div>'+today()+' · SPS Group</div>'+
+ '<table style="margin-top:6px"><tr><td>Диаметр низа</td><td><b>'+fmt(num(KP.D))+' мм</b></td><td>Высота</td><td><b>'+fmt(num(KP.H))+' мм</b></td><td>Отверстие</td><td><b>'+fmt(num(KP.d))+' мм</b></td></tr>'+
+ '<tr><td>Ромбов по кругу</td><td><b>'+g.N+'</b></td><td>Загиб верх/низ</td><td><b>'+fmt(num(KP.fu))+' / '+fmt(num(KP.fl))+' мм</b></td><td>Верх</td><td><b>'+(g.gores?'лепестки от Ø '+fmt(num(KP.tz)):'ромбы до верха')+'</b></td></tr>'+
+ '<tr><td>Рядов</td><td><b>'+g.rows.filter(r=>!r.gore).length+'</b></td><td>Ромбов всего</td><td><b>'+g.pcs+' шт</b></td><td>Металл</td><td><b>'+fmt(Math.round(g.m2*10)/10)+' м²</b></td></tr></table>'+
+ (g.band?'<div>Пояс внизу: длина <b>'+fmt(Math.round(g.band.L))+' мм</b>, высота не меньше <b>'+fmt(Math.round(g.band.h+20))+' мм</b></div>':'')+
+ '<div style="display:flex;gap:6mm;align-items:center;margin:6px 0">'+sv(kpSvg(g))+sv(kpPlan(g))+'</div>'+
+ '<h3>Заготовки по рядам</h3><table><tr><th>Ряд</th><th>Вид</th><th>Ширина, мм</th><th>Высота, мм</th><th>Кол-во, шт</th><th>Кольцо Ø, мм</th><th>Готово</th></tr>'+
+ g.rows.map(r=>'<tr><td>'+r.k+(r.gore?' лепесток':r.half?' низ':r.cut?' верх':'')+'</td><td>'+kpTile(r)+'</td><td>'+fmt(Math.round(r.W))+'</td><td>'+fmt(Math.round(r.Hh))+'</td><td><b>'+r.n+'</b></td><td>'+fmt(Math.round(r.ring*2))+'</td><td></td></tr>').join('')+'</table>'+
+ '<div style="font-size:11px;color:#555">Пунктир — линии гиба. Размеры заготовок с загибами. DXF для лазера — в программе, «Купол из ромбов».</div>';
+ printHtml('Купол '+(h0.hClient||''),b)}
+document.addEventListener('click',e=>{if(e.target.closest('[data-kppr]'))kpPrint()});
 function kpDxf(){const t=kpDxfText();if(!t){toast('Впишите размеры');return}const g=kpCalc(),h0=readHead();
  const name=lat((KP.name||'Kupol')+'_D'+KP.D+'_H'+KP.H+'_'+KP.N+'x'+g.rows.length+'_'+(h0.hClient||'')).replace(/[\\/:*?"<>|\s]+/g,'_');
  (async()=>{try{if(!dl){try{dl=await window.claude.use('downloads')}catch(_){}}if(!dl){toast('Скачивание недоступно');return}await dl.save({filename:name+'.dxf',data:new Blob([t],{type:'application/dxf'})});toast('DXF купола готов')}catch(e){if(!(e&&e.code=='declined'))toast('Ошибка: '+(e&&e.message||e))}})()}
