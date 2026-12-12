@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261212-1146">
+<meta name="sps-ver" content="20261212-1205">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -3986,7 +3986,7 @@ function rgHtml(){const fl=(k,t)=>'<label>'+t+'<input data-rg="'+k+'" inputmode=
   return '<div class="wks">Клиент даёт три размера: лоб, площадка, второй лоб (как П). Программа сама делает развёртку и DXF.</div><div class="skf" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">'+fl('a','Лоб 1, мм')+fl('p','Площадка, мм')+fl('b','Лоб 2, мм')+fl('z1','Загиб у лба 1')+fl('z2','Загиб у лба 2')+fl('len','Длина балки, м')+fl('n','Кол-во, шт')+'<label style="grid-column:span 2">Название<input data-rg="name" value="'+esc(RG.name||'')+'" placeholder="Ригель"></label></div>'+
    (g?'<div style="margin-top:8px">'+rgSvg(g)+'</div><div class="wks" style="margin-top:6px">Заготовка <b>'+fmt(g.W)+' × '+fmt(g.pl)+' мм</b>'+(g.k>1?' — балка длиннее 4 м, режем на <b>'+g.k+' части</b> по '+fmt(g.pl)+' мм':'')+' · всего '+(g.k*g.n)+' шт · металл '+fmt(Math.round(g.m2*100)/100)+' м²</div>'+(g.W>1250?'<div class="wks" style="color:#b91c1c;font-weight:700">⚠ Ширина заготовки '+fmt(g.W)+' мм больше рулона 1250 — нужен шов</div>':''):'<div class="empty">Впишите размеры</div>')}
 // ===== Купол из ромбов (чешуя по спиралям) → DXF =====
-let KP=Object.assign({D:'10490',H:'5245',d:'1200',N:'48',v:'1',fu:'20',fl:'20',zr:'60',bot:'full',tz:'2500',top:'r',name:'Купол'},store.get('rz_kp',{}));
+let KP=Object.assign({D:'10490',H:'5245',d:'1200',N:'48',v:'1',fu:'20',fl:'20',ov:'20',zr:'60',bot:'full',tz:'2500',top:'r',name:'Купол'},store.get('rz_kp',{}));
 // форма заготовки как в чертеже Рахима (111.dxf): ромб = линии гиба; сверху загиб fu, снизу загиб fl + «хвост» с замком
 function kpShape(kind,x,y,BT,q){const k=Math.min(1,x/203.63),kf=Math.max(k,0.5),fu=(num(KP.fu)||0)*kf,fl=(num(KP.fl)||0)*kf,dt=4.43*k;
  const L=[-x,y],T=[0,BT],Rr=[x,y],B=[0,0];
@@ -4026,11 +4026,17 @@ function kpCalc(){const a=num(KP.D)/2,H=num(KP.H),hr=num(KP.d)/2,N0=Math.round(n
  let N=N0,sc=sB,kk=0,w0=0,off=0;
  const mk=(scc,dtt,stt,kind,n,offc,extra)=>{const sTop=scc-stt,sBot=scc+stt,half=kind=='half';let cut=false;
   const b=P(half?scc:sBot,0),l=P(scc,-dtt),t=P(sTop,0),g=fl(b,l,t);let sh;
+  // нахлёст ромба (11.dxf): нижние края ромба выходят на ov мм за ячейку; соседи встречаются на красной линии (STYK)
+  let gx=g.x,gy=g.y,gB=g.BT,styk=null;const ov=half?0:(num(KP.ov)||0)*Math.min(1,g.x/203.63>0.5?1:Math.max(0.5,g.x/203.63));
+  if(ov>0){const s0=Math.hypot(g.x,g.y),by=-ov*s0/g.x,nx=-g.y/s0,ny=-g.x/s0,ux=g.x,uy=g.BT-g.y;// L' = пересечение сдвинутой нижней линии и линии L→T
+   const px=ov*nx,py=ov*ny,dx=-g.x,dy=g.y,den=dx*uy-dy*ux,t2=((-g.x-px)*uy-(g.y-py)*ux)/den,Lx=px+dx*t2,Ly=py+dy*t2;
+   gx=-Lx;gy=Ly-by;gB=g.BT-by;styk=[[[0,-by],[-g.x,g.y-by]],[[0,-by],[g.x,g.y-by]]]}
   if(half)sh=kpShape('half',g.x,g.y,g.BT);
-  else if(sTop<sT){cut=true;const f=(scc-sT)/(scc-sTop),L=[-g.x,g.y],T=[0,g.BT],q=[L[0]+f*(T[0]-L[0]),L[1]+f*(T[1]-L[1])];sh=kpShape(f<0.03?'down':'cut',g.x,g.y,g.BT,q)}
-  else sh=kpShape('full',g.x,g.y,g.BT);
+  else if(sTop<sT){cut=true;const f=(scc-sT)/(scc-sTop),L=[-gx,gy],T=[0,gB],q=[L[0]+f*(T[0]-L[0]),L[1]+f*(T[1]-L[1])];sh=kpShape(f<0.03?'down':'cut',gx,gy,gB,q)}
+  else sh=kpShape('full',gx,gy,gB);
+  if(styk)sh.styk=styk;
   const cutP=sh.out,xs=cutP.map(p=>p[0]),ys=cutP.map(p=>p[1]);
-  rows.push(Object.assign({slit:sh.slit,k:rows.length+1,half,cut,ring:R*Math.sin(phi(scc)),poly:cutP,cutP,bend:sh.bend,W:Math.max(...xs)-Math.min(...xs),Hh:Math.max(...ys)-Math.min(...ys),side:Math.hypot(g.x,g.y),A:kpArea(cutP),n,sc:scc,st:stt,dt:dtt,off:offc,step:2*dtt,zi:zones.length-1},extra||{}));return cut};
+  rows.push(Object.assign({slit:sh.slit,styk:sh.styk||null,k:rows.length+1,half,cut,ring:R*Math.sin(phi(scc)),poly:cutP,cutP,bend:sh.bend,W:Math.max(...xs)-Math.min(...xs),Hh:Math.max(...ys)-Math.min(...ys),side:Math.hypot(g.x,g.y),A:kpArea(cutP),n,sc:scc,st:stt,dt:dtt,off:offc,step:2*dtt,zi:zones.length-1},extra||{}));return cut};
  for(let guard=0;guard<600;guard++){const st=v*Math.PI/N,dt=Math.PI/N;if(sc<=sT+1e-9)break;
   if(kk==0){zones.push(N);if(KP.bot!='tri'){sc=sB-st;kk=1;off+=dt;continue}if(mk(sc,dt,st,'half',N,off))break;kk++;sc-=st;off+=dt;continue}
   const ring=R*Math.sin(phi(sc)),wc=2*ring*Math.sin(dt);if(kk==1)w0=wc;
@@ -4070,9 +4076,9 @@ function kpPlan(g){const W=300,sc=W/(2*g.a*1.04),c=W/2,o=[],X=p=>(c+p[0]*sc).toF
    const b1=g.P(g.sT,cc+dw),b2=g.P(g.sH,cc+dw);o.push('<path d="'+d+'" fill="#fde68a" fill-opacity=".6" stroke="#a16207" stroke-width=".7"/><line x1="'+X(b1)+'" y1="'+Y(b1)+'" x2="'+X(b2)+'" y2="'+Y(b2)+'" stroke="#a16207" stroke-width=".8"/>')}}
  const hr=g.hr*sc;return '<svg viewBox="0 0 '+W+' '+W+'" style="width:100%;max-width:360px;display:block;margin:6px auto;background:var(--card)"><circle cx="'+c+'" cy="'+c+'" r="'+(g.a*sc).toFixed(1)+'" fill="none" stroke="var(--ink)" stroke-width="1.2"/>'+o.join('')+(hr>1?'<circle cx="'+c+'" cy="'+c+'" r="'+hr.toFixed(1)+'" fill="var(--card)" stroke="var(--ink)"/>':'')+'</svg>'}
 function kpTile(r){const xs=r.cutP.map(p=>p[0]),ys=r.cutP.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0,h=Math.max(...ys)-y0,s=56/Math.max(w,h);const pt=p=>((p[0]-x0)*s+2).toFixed(1)+','+((h-(p[1]-y0))*s+2).toFixed(1);
- return '<svg viewBox="0 0 '+(w*s+4).toFixed(0)+' '+(h*s+4).toFixed(0)+'" style="width:'+(w*s+4).toFixed(0)+'px;height:'+(h*s+4).toFixed(0)+'px"><polygon points="'+r.cutP.map(pt).join(' ')+'" fill="#d1fae5" stroke="#065f46" stroke-width="1"/>'+r.bend.map(b=>'<line x1="'+pt(b[0]).split(',')[0]+'" y1="'+pt(b[0]).split(',')[1]+'" x2="'+pt(b[1]).split(',')[0]+'" y2="'+pt(b[1]).split(',')[1]+'" stroke="#b91c1c" stroke-width=".7" stroke-dasharray="3 2"/>').join('')+'</svg>'}
+ return '<svg viewBox="0 0 '+(w*s+4).toFixed(0)+' '+(h*s+4).toFixed(0)+'" style="width:'+(w*s+4).toFixed(0)+'px;height:'+(h*s+4).toFixed(0)+'px"><polygon points="'+r.cutP.map(pt).join(' ')+'" fill="#d1fae5" stroke="#065f46" stroke-width="1"/>'+(r.styk||[]).map(b=>'<line x1="'+pt(b[0]).split(',')[0]+'" y1="'+pt(b[0]).split(',')[1]+'" x2="'+pt(b[1]).split(',')[0]+'" y2="'+pt(b[1]).split(',')[1]+'" stroke="#dc2626" stroke-width=".9"/>').join('')+r.bend.map(b=>'<line x1="'+pt(b[0]).split(',')[0]+'" y1="'+pt(b[0]).split(',')[1]+'" x2="'+pt(b[1]).split(',')[0]+'" y2="'+pt(b[1]).split(',')[1]+'" stroke="#b91c1c" stroke-width=".7" stroke-dasharray="3 2"/>').join('')+'</svg>'}
 function kpHtml(){const g=kpCalc(),fl=(k,t,ph)=>'<label>'+t+'<input data-kp="'+k+'" inputmode="decimal" value="'+esc(KP[k]||'')+'"'+(ph?' placeholder="'+ph+'"':'')+'></label>';
- let h='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">'+fl('D','Диаметр низа, мм')+fl('H','Высота купола, мм')+fl('d','Отверстие сверху, мм')+fl('N','Ромбов по кругу')+fl('v','Вытянутость','1 = квадрат')+fl('fu','Загиб сверху, мм')+fl('fl','Загиб снизу, мм')+'<label>Верх купола<select data-kp="top"><option value="r"'+(KP.top!='g'?' selected':'')+'>Ромбы до самого верха</option><option value="g"'+(KP.top=='g'?' selected':'')+'>Прямые линии + лепестки</option></select></label>'+(KP.top=='g'?fl('tz','Лепестки от Ø, мм'):'')+'<label>Низ купола<select data-kp="bot"><option value="full"'+(KP.bot!='tri'?' selected':'')+'>Целые ромбы + пояс</option><option value="tri"'+(KP.bot=='tri'?' selected':'')+'>Треугольники</option></select></label>'+'</div>';
+ let h='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">'+fl('D','Диаметр низа, мм')+fl('H','Высота купола, мм')+fl('d','Отверстие сверху, мм')+fl('N','Ромбов по кругу')+fl('v','Вытянутость','1 = квадрат')+fl('fu','Загиб сверху, мм')+fl('fl','Загиб снизу, мм')+fl('ov','Нахлёст ромба снизу, мм')+'<label>Верх купола<select data-kp="top"><option value="r"'+(KP.top!='g'?' selected':'')+'>Ромбы до самого верха</option><option value="g"'+(KP.top=='g'?' selected':'')+'>Прямые линии + лепестки</option></select></label>'+(KP.top=='g'?fl('tz','Лепестки от Ø, мм'):'')+'<label>Низ купола<select data-kp="bot"><option value="full"'+(KP.bot!='tri'?' selected':'')+'>Целые ромбы + пояс</option><option value="tri"'+(KP.bot=='tri'?' selected':'')+'>Треугольники</option></select></label>'+'</div>';
  if(!g)return h+'<div class="empty">Впишите размеры (ромбов по кругу от 6)</div>';
  const half=num(KP.H)>=num(KP.D)/2-1?'полусфера':'сегмент шара';
  h+='<div class="wks" style="margin-top:8px">Форма: <b>'+half+'</b>, радиус шара '+fmt(Math.round(g.R))+' мм · ромбов по кругу <b>'+g.zones.join(' → ')+'</b> · рядов <b>'+g.rows.length+'</b> · ромбов <b>'+g.pcs+' шт</b> · металл ≈ <b>'+fmt(Math.round(g.m2*10)/10)+' м²</b> (с загибами)'+(g.gores?'<br>Верх: <b>'+g.gores.n+' лепестков</b>: прямые линии от Ø '+fmt(num(KP.tz))+' до отверстия, длина '+fmt(Math.round(g.gores.len))+' мм, снизу лепесток заходит на ромбы на '+fmt(Math.round(g.gores.dep))+' мм':'')+(g.band?'<br>Внизу пояс под концы ромбов: длина <b>'+fmt(Math.round(g.band.L))+' мм</b>, высота не меньше <b>'+fmt(Math.round(g.band.h+20))+' мм</b>':'')+'</div>';
@@ -4080,16 +4086,16 @@ function kpHtml(){const g=kpCalc(),fl=(k,t,ph)=>'<label>'+t+'<input data-kp="'+k
  const big=g.rows.filter(r=>r.W>1250||r.Hh>1250).length;if(big)h+='<div class="wks" style="color:#b91c1c;font-weight:700">⚠ '+big+' ряд(ов) шире 1250 мм — увеличьте «Ромбов по кругу»</div>';
  h+='<div style="overflow-x:auto"><table class="kpt" style="width:100%;border-collapse:collapse;font-size:13px"><tr style="text-align:left;color:var(--mut)"><th>Ряд</th><th>Вид</th><th>Ширина</th><th>Высота</th><th>Шт</th><th>Кольцо Ø</th></tr>'+
   g.rows.map(r=>(r.trs?'<tr><td colspan="6" style="padding:6px 0;font-weight:700;color:#b45309">Переход: дальше ромбов по кругу в 2 раза меньше</td></tr>':'')+'<tr style="border-top:1px solid var(--line)"><td>'+r.k+(r.gore?' верх, лепесток':r.half?' низ':r.trs?' переход, мелкие':r.trb?' переход, крупные':r.cut?' верх':'')+'</td><td>'+kpTile(r)+'</td><td>'+fmt(Math.round(r.W))+'</td><td>'+fmt(Math.round(r.Hh))+'</td><td>'+r.n+'</td><td>'+fmt(Math.round(r.ring*2))+'</td></tr>').join('')+'</table></div>'+
-  '<div style="font-size:12px;color:var(--mut);margin-top:6px">Размеры заготовки с загибами, мм. Красный пунктир — линии гиба: края ромба и середина. Сверху и снизу загибы, внизу хвост с замком — как в вашем чертеже. Нижний ряд — треугольники по краю, верхний — обрезан по отверстию. Количество ромбов в каждом ряду одинаковое, к верху они плавно уменьшаются.</div>';
+  '<div style="font-size:12px;color:var(--mut);margin-top:6px">Размеры заготовки с загибами, мм. Красный пунктир — линии гиба: края ромба и середина. Сплошная красная — линия стыка: здесь встречается соседний ромб (в DXF слой STYK). Сверху и снизу загибы, внизу хвост с замком — как в вашем чертеже. Нижний ряд — треугольники по краю, верхний — обрезан по отверстию. Количество ромбов в каждом ряду одинаковое, к верху они плавно уменьшаются.</div>';
  return h}
 function kpOpen(){skOpen('🕌 Купол из ромбов → DXF','<div id="kpBox">'+kpHtml()+'</div>',kpDxf,'⬇️ Скачать DXF');$('mSk').classList.add('wide')}
 document.addEventListener('input',e=>{const f=e.target.closest&&e.target.closest('[data-kp]');if(!f)return;KP[f.dataset.kp]=f.value.replace(',','.');store.set('rz_kp',KP);clearTimeout(window.__kpT);window.__kpT=setTimeout(()=>{const b=$('kpBox');if(!b)return;const a=document.activeElement,k=a&&a.dataset&&a.dataset.kp,pos=a&&a.selectionStart;b.innerHTML=kpHtml();if(k){const n=b.querySelector('[data-kp="'+k+'"]');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}}},600)});
 function kpDxfText(){const g=kpCalc();if(!g)return '';const o=['0','SECTION','2','HEADER','9','$INSUNITS','70','4','0','ENDSEC','0','SECTION','2','ENTITIES'];
- const ln=(a,b,ly)=>o.push('0','LINE','8',ly,'10',a[0].toFixed(3),'20',a[1].toFixed(3),'30','0','11',b[0].toFixed(3),'21',b[1].toFixed(3),'31','0');
+ const ln=(a,b,ly)=>o.push('0','LINE','8',ly,...(ly=='STYK'?['62','1']:[]),'10',a[0].toFixed(3),'20',a[1].toFixed(3),'30','0','11',b[0].toFixed(3),'21',b[1].toFixed(3),'31','0');
  const tx=(p,h,t)=>o.push('0','TEXT','8','TEXT','10',p[0].toFixed(1),'20',p[1].toFixed(1),'30','0','40',String(h),'1',t);
  let x=0,y=0,rowH=0;const MAXW=6000;
  g.rows.forEach(r=>{const xs=r.cutP.map(p=>p[0]),ys=r.cutP.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0,h=Math.max(...ys)-y0;if(x>0&&x+w>MAXW){x=0;y+=rowH+120;rowH=0}
-  const m=p=>[p[0]-x0+x,p[1]-y0+y];r.cutP.forEach((p,j)=>ln(m(p),m(r.cutP[(j+1)%r.cutP.length]),'CUT'));if(r.slit)ln(m(r.slit[0]),m(r.slit[1]),'CUT');r.bend.forEach(b=>ln(m(b[0]),m(b[1]),'GIB'));
+  const m=p=>[p[0]-x0+x,p[1]-y0+y];r.cutP.forEach((p,j)=>ln(m(p),m(r.cutP[(j+1)%r.cutP.length]),'CUT'));if(r.slit)ln(m(r.slit[0]),m(r.slit[1]),'CUT');if(r.styk)r.styk.forEach(b=>ln(m(b[0]),m(b[1]),'STYK'));r.bend.forEach(b=>ln(m(b[0]),m(b[1]),'GIB'));
   tx([x,y-40],Math.max(12,Math.min(30,w/12)),'R'+r.k+(r.gore?' verh lepestok':r.half?' niz':r.trs?' perehod melk':r.trb?' perehod krup':r.cut?' verh':'')+' - '+r.n+' sht');x+=w+80;rowH=Math.max(rowH,h+60)});
  o.push('0','ENDSEC','0','EOF');return o.join('\n')}
 function kp3dText(){const g=kpCalc();if(!g)return '';const v0=()=>(num(KP.v)||1)*Math.PI/g.N;const o=['0','SECTION','2','HEADER','9','$INSUNITS','70','4','0','ENDSEC','0','SECTION','2','ENTITIES'];
