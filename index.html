@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261212-1025">
+<meta name="sps-ver" content="20261212-1104">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -3986,12 +3986,33 @@ function rgHtml(){const fl=(k,t)=>'<label>'+t+'<input data-rg="'+k+'" inputmode=
   return '<div class="wks">Клиент даёт три размера: лоб, площадка, второй лоб (как П). Программа сама делает развёртку и DXF.</div><div class="skf" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">'+fl('a','Лоб 1, мм')+fl('p','Площадка, мм')+fl('b','Лоб 2, мм')+fl('z1','Загиб у лба 1')+fl('z2','Загиб у лба 2')+fl('len','Длина балки, м')+fl('n','Кол-во, шт')+'<label style="grid-column:span 2">Название<input data-rg="name" value="'+esc(RG.name||'')+'" placeholder="Ригель"></label></div>'+
    (g?'<div style="margin-top:8px">'+rgSvg(g)+'</div><div class="wks" style="margin-top:6px">Заготовка <b>'+fmt(g.W)+' × '+fmt(g.pl)+' мм</b>'+(g.k>1?' — балка длиннее 4 м, режем на <b>'+g.k+' части</b> по '+fmt(g.pl)+' мм':'')+' · всего '+(g.k*g.n)+' шт · металл '+fmt(Math.round(g.m2*100)/100)+' м²</div>'+(g.W>1250?'<div class="wks" style="color:#b91c1c;font-weight:700">⚠ Ширина заготовки '+fmt(g.W)+' мм больше рулона 1250 — нужен шов</div>':''):'<div class="empty">Впишите размеры</div>')}
 // ===== Купол из ромбов (чешуя по спиралям) → DXF =====
-let KP=Object.assign({D:'10490',H:'5245',d:'1200',N:'48',v:'1',lap:'20',name:'Купол'},store.get('rz_kp',{}));
+let KP=Object.assign({D:'10490',H:'5245',d:'1200',N:'48',v:'1',fu:'20',fl:'20',name:'Купол'},store.get('rz_kp',{}));
+// форма заготовки как в чертеже Рахима (111.dxf): ромб = линии гиба; сверху загиб fu, снизу загиб fl + «хвост» с замком
+function kpShape(kind,x,y,BT,q){const fu=num(KP.fu)||0,fl=num(KP.fl)||0,dt=4.43;
+ const L=[-x,y],T=[0,BT],Rr=[x,y],B=[0,0];
+ const nrm=(a,b,side)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return side>0?[-dy/l,dx/l]:[dy/l,-dx/l]};
+ const add=(p,n,k)=>[p[0]+n[0]*k,p[1]+n[1]*k];
+ const atY=(p,v,yy)=>{const t=(yy-p[1])/(v[1]||1e-9);return [p[0]+v[0]*t,yy]};
+ const out=[],bend=[];
+ const topPart=(Lp,Tp,Rp)=>{// верхние загибы от L до R через верх
+   const nL=nrm(Lp,Tp,1),nR=nrm(Tp,Rp,1),Lu=add(Lp,nL,fu),Ru=add(Rp,nR,fu),yy=Tp[1]-dt;
+   const vL=[Tp[0]-Lp[0],Tp[1]-Lp[1]],vR=[Rp[0]-Tp[0],Rp[1]-Tp[1]];
+   const A1l=atY(Lu,vL,yy),A2l=atY(Lp,vL,yy),A1r=atY(Ru,vR,yy),A2r=atY(Tp,vR,yy);
+   return [Lp,Lu,A1l,A2l,Tp,A2r,A1r,Ru,Rp]};
+ const tail=()=>{const Pr=[39,-30.84],Pl=[-39,-30.84];return {r:[Pr,B],l:[B,[0,-14.28],[-15.8,-26.77],[-21.51,-20.91],[-23.65,-18.7],Pl]}};
+ if(kind=='half'){const yb=y;const L2=[-x,yb],R2=[x,yb];const tp=topPart(L2,T,R2);
+   out.push(...tp,[x,yb-fl],[-x,yb-fl]);bend.push([L2,T],[T,R2],[L2,R2],[[0,yb+28],[0,BT-28]]);return {out,bend}}
+ const nLl=nrm(L,B,-1),nRl=nrm(B,Rr,-1),Ld=add(L,nLl,fl),Rd=add(Rr,nRl,fl),tl=tail();
+ if(kind=='cut'){const ql=q,qr=[-q[0],q[1]];const nl=nrm(L,ql,1),nr=nrm(qr,Rr,1);
+   out.push(L,add(L,nl,fu),add(ql,nl,fu),[ql[0],ql[1]+fu],[qr[0],qr[1]+fu],add(qr,nr,fu),add(Rr,nr,fu),Rr,Rd,...tl.r,...tl.l.slice(1),Ld);
+   bend.push([L,ql],[ql,qr],[qr,Rr],[Rr,B],[B,L],[[0,28],[0,Math.max(29,ql[1]-10)]]);return {out,bend}}
+ const tp=topPart(L,T,Rr);out.push(...tp,Rd,...tl.r,...tl.l.slice(1),Ld);
+ bend.push([L,T],[T,Rr],[Rr,B],[B,L],[[0,28],[0,BT-28]]);return {out,bend}}
 function kpOff(poly,o){if(!o)return poly.map(p=>p.slice());const n=poly.length;let A=0;for(let i=0;i<n;i++){const a=poly[i],b=poly[(i+1)%n];A+=a[0]*b[1]-b[0]*a[1]}const sg=A>0?1:-1;
  const L=poly.map((a,i)=>{const b=poly[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,nx=sg*dy/l*o,ny=-sg*dx/l*o;return [[a[0]+nx,a[1]+ny],[b[0]+nx,b[1]+ny]]});
  return L.map((e,i)=>{const f=L[(i-1+n)%n],x1=f[0][0],y1=f[0][1],x2=f[1][0],y2=f[1][1],x3=e[0][0],y3=e[0][1],x4=e[1][0],y4=e[1][1],den=(x1-x2)*(y3-y4)-(y1-y2)*(x3-x4);if(Math.abs(den)<1e-9)return e[0];const t=((x1-x3)*(y3-y4)-(y1-y3)*(x3-x4))/den;return [x1+t*(x2-x1),y1+t*(y2-y1)]})}
 function kpArea(p){let A=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];A+=a[0]*b[1]-b[0]*a[1]}return Math.abs(A)/2}
-function kpCalc(){const a=num(KP.D)/2,H=num(KP.H),hr=num(KP.d)/2,N=Math.round(num(KP.N)),v=num(KP.v)||1,lap=num(KP.lap)||0;
+function kpCalc(){const a=num(KP.D)/2,H=num(KP.H),hr=num(KP.d)/2,N=Math.round(num(KP.N)),v=num(KP.v)||1;
  if(!(a>0&&H>0&&N>=6&&N<=400&&hr>=0&&hr<a*0.95))return null;
  const R=(a*a+H*H)/(2*H),z0=H-R,phB=Math.acos(Math.max(-1,Math.min(1,-z0/R))),phT=hr>0?Math.asin(Math.min(1,hr/R)):0.02;
  const psi=p=>Math.log(Math.tan(p/2)),phi=s=>2*Math.atan(Math.exp(s)),P=(s,t)=>{const f=phi(s),r=R*Math.sin(f);return [r*Math.cos(t),r*Math.sin(t),z0+R*Math.cos(f)]},d3=(u,w)=>Math.hypot(u[0]-w[0],u[1]-w[1],u[2]-w[2]);
@@ -3999,11 +4020,11 @@ function kpCalc(){const a=num(KP.D)/2,H=num(KP.H),hr=num(KP.d)/2,N=Math.round(nu
  const fl=(b,l,t)=>{const BT=d3(b,t),BL=d3(b,l),LT=d3(l,t),y=(BL*BL-LT*LT+BT*BT)/(2*BT);return {BT,x:Math.sqrt(Math.max(0,BL*BL-y*y)),y}};
  for(let k=0;k<400;k++){const sc=sB-k*st,sTop=sc-st,sBot=sc+st;if(sc<=sT+1e-9)break;const half=k==0,cut=sTop<sT;
   const b=P(half?sc:sBot,0),l=P(sc,-dt),t=P(sTop,0),g=fl(b,l,t);let poly,cr;
-  if(half){poly=[[-g.x,g.y],[g.x,g.y],[0,g.BT]];cr=[[0,g.y],[0,g.BT]]}
-  else if(cut){const f=(sc-sT)/(sc-sTop),L=[-g.x,g.y],T=[0,g.BT],q=[L[0]+f*(T[0]-L[0]),L[1]+f*(T[1]-L[1])];poly=[[0,0],[g.x,g.y],[-q[0],q[1]],q,[-g.x,g.y]];cr=[[0,0],[0,q[1]]]}
-  else{poly=[[0,0],[g.x,g.y],[0,g.BT],[-g.x,g.y]];cr=[[0,0],[0,g.BT]]}
-  const cutP=kpOff(poly,lap),xs=cutP.map(p=>p[0]),ys=cutP.map(p=>p[1]);
-  rows.push({k:k+1,half,cut,ring:R*Math.sin(phi(sc)),poly,cutP,cr,W:Math.max(...xs)-Math.min(...xs),Hh:Math.max(...ys)-Math.min(...ys),side:Math.hypot(g.x,g.y),A:kpArea(cutP),n:N});if(cut)break}
+  let sh;if(half)sh=kpShape('half',g.x,g.y,g.BT);
+  else if(cut){const f=(sc-sT)/(sc-sTop),L=[-g.x,g.y],T=[0,g.BT],q=[L[0]+f*(T[0]-L[0]),L[1]+f*(T[1]-L[1])];sh=kpShape('cut',g.x,g.y,g.BT,q)}
+  else sh=kpShape('full',g.x,g.y,g.BT);
+  poly=sh.out;cr=null;const cutP=sh.out,xs=cutP.map(p=>p[0]),ys=cutP.map(p=>p[1]);
+  rows.push({k:k+1,half,cut,ring:R*Math.sin(phi(sc)),poly,cutP,cr,bend:sh.bend,W:Math.max(...xs)-Math.min(...xs),Hh:Math.max(...ys)-Math.min(...ys),side:Math.hypot(g.x,g.y),A:kpArea(cutP),n:N});if(cut)break}
  const pcs=rows.length*N,m2=rows.reduce((s,r)=>s+r.A*N,0)/1e6;
  return {R,z0,a,H,hr,N,rows,pcs,m2,sB,sT,st,dt,psi,phi,P}}
 function kpSvg(g){const W=300,sc=W/(2*g.a*1.05),Hh=(g.H+g.a*0.05)*sc,cx=W/2,by=Hh,o=[];const X=(p)=>(cx+p[1]*sc).toFixed(1),Y=(p)=>(by-p[2]*sc).toFixed(1);
@@ -4013,17 +4034,17 @@ function kpSvg(g){const W=300,sc=W/(2*g.a*1.05),Hh=(g.H+g.a*0.05)*sc,cx=W/2,by=H
  let pr2='';for(let i=0;i<=60;i++){const s=g.sB+(g.sT-g.sB)*i/60,q=g.P(s,-Math.PI/2);pr2+=(i?'L':'M')+X(q)+' '+Y(q)}
  return '<svg viewBox="0 0 '+W+' '+(Hh+6).toFixed(0)+'" style="width:100%;max-width:360px;display:block;margin:0 auto;background:var(--card)">'+o.join('')+'<path d="'+prof+'" fill="none" stroke="var(--ink)" stroke-width="1.2"/><path d="'+pr2+'" fill="none" stroke="var(--ink)" stroke-width="1.2"/><line x1="'+(cx-g.a*sc)+'" y1="'+by+'" x2="'+(cx+g.a*sc)+'" y2="'+by+'" stroke="var(--ink)"/></svg>'}
 function kpTile(r){const xs=r.cutP.map(p=>p[0]),ys=r.cutP.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0,h=Math.max(...ys)-y0,s=56/Math.max(w,h);const pt=p=>((p[0]-x0)*s+2).toFixed(1)+','+((h-(p[1]-y0))*s+2).toFixed(1);
- return '<svg viewBox="0 0 '+(w*s+4).toFixed(0)+' '+(h*s+4).toFixed(0)+'" style="width:'+(w*s+4).toFixed(0)+'px;height:'+(h*s+4).toFixed(0)+'px"><polygon points="'+r.cutP.map(pt).join(' ')+'" fill="#d1fae5" stroke="#065f46" stroke-width="1"/><polygon points="'+r.poly.map(pt).join(' ')+'" fill="none" stroke="#065f46" stroke-width=".5" stroke-dasharray="2 2"/><line x1="'+pt(r.cr[0]).split(',')[0]+'" y1="'+pt(r.cr[0]).split(',')[1]+'" x2="'+pt(r.cr[1]).split(',')[0]+'" y2="'+pt(r.cr[1]).split(',')[1]+'" stroke="#b91c1c" stroke-width=".8" stroke-dasharray="3 2"/></svg>'}
+ return '<svg viewBox="0 0 '+(w*s+4).toFixed(0)+' '+(h*s+4).toFixed(0)+'" style="width:'+(w*s+4).toFixed(0)+'px;height:'+(h*s+4).toFixed(0)+'px"><polygon points="'+r.cutP.map(pt).join(' ')+'" fill="#d1fae5" stroke="#065f46" stroke-width="1"/>'+r.bend.map(b=>'<line x1="'+pt(b[0]).split(',')[0]+'" y1="'+pt(b[0]).split(',')[1]+'" x2="'+pt(b[1]).split(',')[0]+'" y2="'+pt(b[1]).split(',')[1]+'" stroke="#b91c1c" stroke-width=".7" stroke-dasharray="3 2"/>').join('')+'</svg>'}
 function kpHtml(){const g=kpCalc(),fl=(k,t,ph)=>'<label>'+t+'<input data-kp="'+k+'" inputmode="decimal" value="'+esc(KP[k]||'')+'"'+(ph?' placeholder="'+ph+'"':'')+'></label>';
- let h='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">'+fl('D','Диаметр низа, мм')+fl('H','Высота купола, мм')+fl('d','Отверстие сверху, мм')+fl('N','Ромбов по кругу')+fl('v','Вытянутость','1 = квадрат')+fl('lap','Нахлёст, мм')+'</div>';
+ let h='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">'+fl('D','Диаметр низа, мм')+fl('H','Высота купола, мм')+fl('d','Отверстие сверху, мм')+fl('N','Ромбов по кругу')+fl('v','Вытянутость','1 = квадрат')+fl('fu','Загиб сверху, мм')+fl('fl','Загиб снизу, мм')+'</div>';
  if(!g)return h+'<div class="empty">Впишите размеры (ромбов по кругу от 6)</div>';
  const half=num(KP.H)>=num(KP.D)/2-1?'полусфера':'сегмент шара';
- h+='<div class="wks" style="margin-top:8px">Форма: <b>'+half+'</b>, радиус шара '+fmt(Math.round(g.R))+' мм · рядов <b>'+g.rows.length+'</b> · ромбов <b>'+g.pcs+' шт</b> · металл ≈ <b>'+fmt(Math.round(g.m2*10)/10)+' м²</b> (с нахлёстом)</div>';
+ h+='<div class="wks" style="margin-top:8px">Форма: <b>'+half+'</b>, радиус шара '+fmt(Math.round(g.R))+' мм · рядов <b>'+g.rows.length+'</b> · ромбов <b>'+g.pcs+' шт</b> · металл ≈ <b>'+fmt(Math.round(g.m2*10)/10)+' м²</b> (с загибами)</div>';
  h+='<div style="margin:8px 0">'+kpSvg(g)+'</div>';
  const big=g.rows.filter(r=>r.W>1250||r.Hh>1250).length;if(big)h+='<div class="wks" style="color:#b91c1c;font-weight:700">⚠ '+big+' ряд(ов) шире 1250 мм — увеличьте «Ромбов по кругу»</div>';
  h+='<div style="overflow-x:auto"><table class="kpt" style="width:100%;border-collapse:collapse;font-size:13px"><tr style="text-align:left;color:var(--mut)"><th>Ряд</th><th>Вид</th><th>Ширина</th><th>Высота</th><th>Шт</th><th>Кольцо Ø</th></tr>'+
   g.rows.map(r=>'<tr style="border-top:1px solid var(--line)"><td>'+r.k+(r.half?' низ':r.cut?' верх':'')+'</td><td>'+kpTile(r)+'</td><td>'+fmt(Math.round(r.W))+'</td><td>'+fmt(Math.round(r.Hh))+'</td><td>'+r.n+'</td><td>'+fmt(Math.round(r.ring*2))+'</td></tr>').join('')+'</table></div>'+
-  '<div style="font-size:12px;color:var(--mut);margin-top:6px">Размеры заготовки с нахлёстом, мм. Красный пунктир — линия сгиба (ребро ромба). Нижний ряд — треугольники по краю, верхний — обрезан по отверстию.</div>';
+  '<div style="font-size:12px;color:var(--mut);margin-top:6px">Размеры заготовки с загибами, мм. Красный пунктир — линии гиба: края ромба и середина. Сверху и снизу загибы, внизу хвост с замком — как в вашем чертеже. Нижний ряд — треугольники по краю, верхний — обрезан по отверстию.</div>';
  return h}
 function kpOpen(){skOpen('🕌 Купол из ромбов → DXF','<div id="kpBox">'+kpHtml()+'</div>',kpDxf,'⬇️ Скачать DXF');$('mSk').classList.add('wide')}
 document.addEventListener('input',e=>{const f=e.target.closest&&e.target.closest('[data-kp]');if(!f)return;KP[f.dataset.kp]=f.value.replace(',','.');store.set('rz_kp',KP);clearTimeout(window.__kpT);window.__kpT=setTimeout(()=>{const b=$('kpBox');if(!b)return;const a=document.activeElement,k=a&&a.dataset&&a.dataset.kp,pos=a&&a.selectionStart;b.innerHTML=kpHtml();if(k){const n=b.querySelector('[data-kp="'+k+'"]');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}}},600)});
@@ -4032,7 +4053,7 @@ function kpDxfText(){const g=kpCalc();if(!g)return '';const o=['0','SECTION','2'
  const tx=(p,h,t)=>o.push('0','TEXT','8','TEXT','10',p[0].toFixed(1),'20',p[1].toFixed(1),'30','0','40',String(h),'1',t);
  let x=0,y=0,rowH=0;const MAXW=6000;
  g.rows.forEach(r=>{const xs=r.cutP.map(p=>p[0]),ys=r.cutP.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0,h=Math.max(...ys)-y0;if(x>0&&x+w>MAXW){x=0;y+=rowH+120;rowH=0}
-  const m=p=>[p[0]-x0+x,p[1]-y0+y];r.cutP.forEach((p,j)=>ln(m(p),m(r.cutP[(j+1)%r.cutP.length]),'CUT'));ln(m(r.cr[0]),m(r.cr[1]),'GIB');
+  const m=p=>[p[0]-x0+x,p[1]-y0+y];r.cutP.forEach((p,j)=>ln(m(p),m(r.cutP[(j+1)%r.cutP.length]),'CUT'));r.bend.forEach(b=>ln(m(b[0]),m(b[1]),'GIB'));
   tx([x,y-40],Math.max(12,Math.min(30,w/12)),'R'+r.k+(r.half?' niz':r.cut?' verh':'')+' - '+r.n+' sht');x+=w+80;rowH=Math.max(rowH,h+60)});
  o.push('0','ENDSEC','0','EOF');return o.join('\n')}
 function kpDxf(){const t=kpDxfText();if(!t){toast('Впишите размеры');return}const g=kpCalc(),h0=readHead();
