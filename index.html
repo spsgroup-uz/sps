@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261212-1110">
+<meta name="sps-ver" content="20261212-1133">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -3986,9 +3986,9 @@ function rgHtml(){const fl=(k,t)=>'<label>'+t+'<input data-rg="'+k+'" inputmode=
   return '<div class="wks">Клиент даёт три размера: лоб, площадка, второй лоб (как П). Программа сама делает развёртку и DXF.</div><div class="skf" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">'+fl('a','Лоб 1, мм')+fl('p','Площадка, мм')+fl('b','Лоб 2, мм')+fl('z1','Загиб у лба 1')+fl('z2','Загиб у лба 2')+fl('len','Длина балки, м')+fl('n','Кол-во, шт')+'<label style="grid-column:span 2">Название<input data-rg="name" value="'+esc(RG.name||'')+'" placeholder="Ригель"></label></div>'+
    (g?'<div style="margin-top:8px">'+rgSvg(g)+'</div><div class="wks" style="margin-top:6px">Заготовка <b>'+fmt(g.W)+' × '+fmt(g.pl)+' мм</b>'+(g.k>1?' — балка длиннее 4 м, режем на <b>'+g.k+' части</b> по '+fmt(g.pl)+' мм':'')+' · всего '+(g.k*g.n)+' шт · металл '+fmt(Math.round(g.m2*100)/100)+' м²</div>'+(g.W>1250?'<div class="wks" style="color:#b91c1c;font-weight:700">⚠ Ширина заготовки '+fmt(g.W)+' мм больше рулона 1250 — нужен шов</div>':''):'<div class="empty">Впишите размеры</div>')}
 // ===== Купол из ромбов (чешуя по спиралям) → DXF =====
-let KP=Object.assign({D:'10490',H:'5245',d:'1200',N:'48',v:'1',fu:'20',fl:'20',name:'Купол'},store.get('rz_kp',{}));
+let KP=Object.assign({D:'10490',H:'5245',d:'1200',N:'48',v:'1',fu:'20',fl:'20',zr:'60',bot:'full',tz:'2500',top:'r',name:'Купол'},store.get('rz_kp',{}));
 // форма заготовки как в чертеже Рахима (111.dxf): ромб = линии гиба; сверху загиб fu, снизу загиб fl + «хвост» с замком
-function kpShape(kind,x,y,BT,q){const fu=num(KP.fu)||0,fl=num(KP.fl)||0,dt=4.43;
+function kpShape(kind,x,y,BT,q){const k=Math.min(1,x/203.63),kf=Math.max(k,0.5),fu=(num(KP.fu)||0)*kf,fl=(num(KP.fl)||0)*kf,dt=4.43*k;
  const L=[-x,y],T=[0,BT],Rr=[x,y],B=[0,0];
  const nrm=(a,b,side)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return side>0?[-dy/l,dx/l]:[dy/l,-dx/l]};
  const add=(p,n,k)=>[p[0]+n[0]*k,p[1]+n[1]*k];
@@ -3999,55 +3999,88 @@ function kpShape(kind,x,y,BT,q){const fu=num(KP.fu)||0,fl=num(KP.fl)||0,dt=4.43;
    const vL=[Tp[0]-Lp[0],Tp[1]-Lp[1]],vR=[Rp[0]-Tp[0],Rp[1]-Tp[1]];
    const A1l=atY(Lu,vL,yy),A2l=atY(Lp,vL,yy),A1r=atY(Ru,vR,yy),A2r=atY(Tp,vR,yy);
    return [Lp,Lu,A1l,A2l,Tp,A2r,A1r,Ru,Rp]};
- const tail=()=>{const Pr=[39,-30.84],Pl=[-39,-30.84];return {r:[Pr,B],l:[B,[0,-14.28],[-15.8,-26.77],[-21.51,-20.91],[-23.65,-18.7],Pl]}};
+ const S=p=>[p[0]*k,p[1]*k];const tail=()=>{const Pr=S([39,-30.84]),Pl=S([-39,-30.84]);return {r:[Pr,B],l:[B,S([0,-14.28]),S([-15.8,-26.77]),S([-21.51,-20.91]),S([-23.65,-18.7]),Pl]}};
  if(kind=='half'){const yb=y;const L2=[-x,yb],R2=[x,yb];const tp=topPart(L2,T,R2);
    out.push(...tp,[x,yb-fl],[-x,yb-fl]);bend.push([L2,T],[T,R2],[L2,R2],[[0,yb+28],[0,BT-28]]);return {out,bend}}
  const nLl=nrm(L,B,-1),nRl=nrm(B,Rr,-1),Ld0=add(L,nLl,fl),Rd0=add(Rr,nRl,fl),tl=tail();
  // 1111.dxf: нижний загиб у бокового угла срезан линией из угла ромба (наклон 18.33 : -55.27)
  const xing=(p,v,a,b)=>{const ux=b[0]-a[0],uy=b[1]-a[1],den=v[0]*uy-v[1]*ux;if(Math.abs(den)<1e-9)return a;const t=((a[0]-p[0])*uy-(a[1]-p[1])*ux)/den;return [p[0]+v[0]*t,p[1]+v[1]*t]};
- const Ld=xing(L,[18.33,-55.27],Ld0,[-39,-30.84]),Rd=xing(Rr,[-18.33,-55.27],Rd0,[39,-30.84]);
+ const Ld=xing(L,[18.33,-55.27],Ld0,S([-39,-30.84])),Rd=xing(Rr,[-18.33,-55.27],Rd0,S([39,-30.84]));
+ if(kind=='down'){out.push(L,[-x,y+fu],[x,y+fu],Rr,Rd,...tl.r,...tl.l.slice(1),Ld);bend.push([L,Rr],[Rr,B],[B,L],[[0,28*k],[0,Math.max(29*k,y-10*k)]]);return {out,bend}}
  if(kind=='cut'){const ql=q,qr=[-q[0],q[1]];const nl=nrm(L,ql,1),nr=nrm(qr,Rr,1);
    out.push(L,add(L,nl,fu),add(ql,nl,fu),[ql[0],ql[1]+fu],[qr[0],qr[1]+fu],add(qr,nr,fu),add(Rr,nr,fu),Rr,Rd,...tl.r,...tl.l.slice(1),Ld);
    bend.push([L,ql],[ql,qr],[qr,Rr],[Rr,B],[B,L],[[0,28],[0,Math.max(29,ql[1]-10)]]);return {out,bend}}
  const tp=topPart(L,T,Rr);out.push(...tp,Rd,...tl.r,...tl.l.slice(1),Ld);
- bend.push([L,T],[T,Rr],[Rr,B],[B,L],[[0,28],[0,BT-28]]);return {out,bend}}
+ bend.push([L,T],[T,Rr],[Rr,B],[B,L],[[0,28*k],[0,BT-28*k]]);return {out,bend}}
 function kpOff(poly,o){if(!o)return poly.map(p=>p.slice());const n=poly.length;let A=0;for(let i=0;i<n;i++){const a=poly[i],b=poly[(i+1)%n];A+=a[0]*b[1]-b[0]*a[1]}const sg=A>0?1:-1;
  const L=poly.map((a,i)=>{const b=poly[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,nx=sg*dy/l*o,ny=-sg*dx/l*o;return [[a[0]+nx,a[1]+ny],[b[0]+nx,b[1]+ny]]});
  return L.map((e,i)=>{const f=L[(i-1+n)%n],x1=f[0][0],y1=f[0][1],x2=f[1][0],y2=f[1][1],x3=e[0][0],y3=e[0][1],x4=e[1][0],y4=e[1][1],den=(x1-x2)*(y3-y4)-(y1-y2)*(x3-x4);if(Math.abs(den)<1e-9)return e[0];const t=((x1-x3)*(y3-y4)-(y1-y3)*(x3-x4))/den;return [x1+t*(x2-x1),y1+t*(y2-y1)]})}
 function kpArea(p){let A=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];A+=a[0]*b[1]-b[0]*a[1]}return Math.abs(A)/2}
-function kpCalc(){const a=num(KP.D)/2,H=num(KP.H),hr=num(KP.d)/2,N=Math.round(num(KP.N)),v=num(KP.v)||1;
- if(!(a>0&&H>0&&N>=6&&N<=400&&hr>=0&&hr<a*0.95))return null;
+function kpCalc(){const a=num(KP.D)/2,H=num(KP.H),hr=num(KP.d)/2,N0=Math.round(num(KP.N)),v=num(KP.v)||1,zr=0;
+ if(!(a>0&&H>0&&N0>=6&&N0<=400&&hr>=0&&hr<a*0.95))return null;
  const R=(a*a+H*H)/(2*H),z0=H-R,phB=Math.acos(Math.max(-1,Math.min(1,-z0/R))),phT=hr>0?Math.asin(Math.min(1,hr/R)):0.02;
  const psi=p=>Math.log(Math.tan(p/2)),phi=s=>2*Math.atan(Math.exp(s)),P=(s,t)=>{const f=phi(s),r=R*Math.sin(f);return [r*Math.cos(t),r*Math.sin(t),z0+R*Math.cos(f)]},d3=(u,w)=>Math.hypot(u[0]-w[0],u[1]-w[1],u[2]-w[2]);
- const sB=psi(phB),sT=psi(phT),st=v*Math.PI/N,dt=Math.PI/N,rows=[];
+ const tzr=num(KP.tz)/2,useG=KP.top=='g'&&tzr>hr+50&&tzr<a*0.9,phG=useG?Math.asin(Math.min(1,tzr/R)):phT;
+ const sB=psi(phB),sT=psi(phG),rows=[],zones=[];
  const fl=(b,l,t)=>{const BT=d3(b,t),BL=d3(b,l),LT=d3(l,t),y=(BL*BL-LT*LT+BT*BT)/(2*BT);return {BT,x:Math.sqrt(Math.max(0,BL*BL-y*y)),y}};
- for(let k=0;k<400;k++){const sc=sB-k*st,sTop=sc-st,sBot=sc+st;if(sc<=sT+1e-9)break;const half=k==0,cut=sTop<sT;
-  const b=P(half?sc:sBot,0),l=P(sc,-dt),t=P(sTop,0),g=fl(b,l,t);let poly,cr;
-  let sh;if(half)sh=kpShape('half',g.x,g.y,g.BT);
-  else if(cut){const f=(sc-sT)/(sc-sTop),L=[-g.x,g.y],T=[0,g.BT],q=[L[0]+f*(T[0]-L[0]),L[1]+f*(T[1]-L[1])];sh=kpShape('cut',g.x,g.y,g.BT,q)}
+ let N=N0,sc=sB,kk=0,w0=0,off=0;
+ const mk=(scc,dtt,stt,kind,n,offc,extra)=>{const sTop=scc-stt,sBot=scc+stt,half=kind=='half';let cut=false;
+  const b=P(half?scc:sBot,0),l=P(scc,-dtt),t=P(sTop,0),g=fl(b,l,t);let sh;
+  if(half)sh=kpShape('half',g.x,g.y,g.BT);
+  else if(sTop<sT){cut=true;const f=(scc-sT)/(scc-sTop),L=[-g.x,g.y],T=[0,g.BT],q=[L[0]+f*(T[0]-L[0]),L[1]+f*(T[1]-L[1])];sh=kpShape(f<0.03?'down':'cut',g.x,g.y,g.BT,q)}
   else sh=kpShape('full',g.x,g.y,g.BT);
-  poly=sh.out;cr=null;const cutP=sh.out,xs=cutP.map(p=>p[0]),ys=cutP.map(p=>p[1]);
-  rows.push({k:k+1,half,cut,ring:R*Math.sin(phi(sc)),poly,cutP,cr,bend:sh.bend,W:Math.max(...xs)-Math.min(...xs),Hh:Math.max(...ys)-Math.min(...ys),side:Math.hypot(g.x,g.y),A:kpArea(cutP),n:N});if(cut)break}
- const pcs=rows.length*N,m2=rows.reduce((s,r)=>s+r.A*N,0)/1e6;
- return {R,z0,a,H,hr,N,rows,pcs,m2,sB,sT,st,dt,psi,phi,P}}
+  const cutP=sh.out,xs=cutP.map(p=>p[0]),ys=cutP.map(p=>p[1]);
+  rows.push(Object.assign({k:rows.length+1,half,cut,ring:R*Math.sin(phi(scc)),poly:cutP,cutP,bend:sh.bend,W:Math.max(...xs)-Math.min(...xs),Hh:Math.max(...ys)-Math.min(...ys),side:Math.hypot(g.x,g.y),A:kpArea(cutP),n,sc:scc,st:stt,dt:dtt,off:offc,step:2*dtt,zi:zones.length-1},extra||{}));return cut};
+ for(let guard=0;guard<600;guard++){const st=v*Math.PI/N,dt=Math.PI/N;if(sc<=sT+1e-9)break;
+  if(kk==0){zones.push(N);if(KP.bot!='tri'){sc=sB-st;kk=1;off+=dt;continue}if(mk(sc,dt,st,'half',N,off))break;kk++;sc-=st;off+=dt;continue}
+  const ring=R*Math.sin(phi(sc)),wc=2*ring*Math.sin(dt);if(kk==1)w0=wc;
+  const tr=kk>=2&&zr>0&&N%2==0&&N/2>=6&&wc<zr*w0&&sc-2*st>sT;
+  if(tr){// переход: половина ромбов старого размера, между ними — крупные ромбы новой сетки
+   if(mk(sc,dt,st,'full',N/2,off+2*dt,{step:4*dt,trs:1}))break;
+   N=N/2;const st2=v*Math.PI/N,dt2=Math.PI/N;zones.push(N);sc=sc-st;w0=0;kk=1;
+   if(mk(sc,dt2,st2,'full',N,off,{trb:1}))break;if(kk==1)w0=2*R*Math.sin(phi(sc))*Math.sin(dt2);kk=2;sc-=st2;off+=dt2;continue}
+  if(mk(sc,dt,st,'full',N,off))break;kk++;sc-=st;off+=dt}
+ const pcs=rows.reduce((s,r)=>s+(r.gore?0:r.n),0),m2=rows.reduce((s,r)=>s+r.A*r.n,0)/1e6;
+ let gores=null,gores_dep=0;if(useG){const Ng=N,flp=num(KP.fl)||0,steps=24,L=[],Rt=[];let yy=0,prev=phG;
+  for(let i=0;i<=steps;i++){const f=phG+(phT-phG)*i/steps;if(i)yy+=R*Math.abs(prev-f);prev=f;const hw=R*Math.sin(f)*Math.PI/Ng;L.push([-hw,yy]);Rt.unshift([hw,yy])}
+  const dr=rows.filter(r=>!r.gore),lr=dr[dr.length-1],dep=lr?Math.max(30,R*Math.abs(phG-phi(lr.sc))):60,hw0=-L[0][0],pet=[];
+  for(let i=1;i<20;i++){const a=i/20;pet.push([-hw0*(1-a),-dep*(2*a-a*a)])}for(let i=19;i>=1;i--){const a=i/20;pet.push([hw0*(1-a),-dep*(2*a-a*a)])}
+  pet.splice(19,0,[0,-dep]);
+  const out=[L[0],...pet,...Rt,...L.slice(1)];gores_dep=dep;const xs=out.map(p=>p[0]),ys=out.map(p=>p[1]);
+  const r={k:rows.length+1,gore:1,ring:tzr,poly:out,cutP:out,bend:[[L[0],Rt[Rt.length-1]]],W:Math.max(...xs)-Math.min(...xs),Hh:Math.max(...ys)-Math.min(...ys),A:kpArea(out),n:Ng};rows.push(r);gores={n:Ng,len:yy,dep:gores_dep,off:lr?lr.off+lr.dt:0}}
+ const band=KP.bot!='tri'?{L:2*Math.PI*a,h:R*Math.abs(phi(sB)-phi(sB-v*Math.PI/N0))}:null;
+ return {R,z0,a,H,hr,N:N0,zones,rows,pcs,m2,sB,sT,psi,phi,P,band,gores,sH:psi(phT)}}
 function kpSvg(g){const W=300,sc=W/(2*g.a*1.05),Hh=(g.H+g.a*0.05)*sc,cx=W/2,by=Hh,o=[];const X=(p)=>(cx+p[1]*sc).toFixed(1),Y=(p)=>(by-p[2]*sc).toFixed(1);
- const N=g.N,stp=Math.max(1,Math.round(N/48));
- for(let j=0;j<2*N;j+=stp){[1,-1].forEach(dir=>{let d='';for(let k=0;k<=g.rows.length;k++){const s=g.sB-k*g.st;if(s<g.sT)break;const t=(j*g.dt)+dir*k*g.dt;const p=g.P(s,t);if(Math.cos(t)<0){d+=' ';continue}d+=(d&&!d.endsWith(' ')?'L':'M')+X(p)+' '+Y(p)}o.push('<path d="'+d.trim()+'" fill="none" stroke="#0e7490" stroke-width=".6"/>')})}
- let prof='';for(let i=0;i<=60;i++){const s=g.sB+(g.sT-g.sB)*i/60,p=g.P(s,Math.PI/2),q=g.P(s,-Math.PI/2);prof+=(i?'L':'M')+X(p)+' '+Y(p);o.unshift('')}
- let pr2='';for(let i=0;i<=60;i++){const s=g.sB+(g.sT-g.sB)*i/60,q=g.P(s,-Math.PI/2);pr2+=(i?'L':'M')+X(q)+' '+Y(q)}
+ const sCl=s=>Math.min(g.sB,Math.max(g.sT,s));
+ g.rows.forEach(r=>{for(let j=0;j<r.n;j++){const c=r.off+j*r.step;if(Math.cos(c)<0.05)continue;
+  const B=g.P(sCl(r.sc+r.st),c),L=g.P(r.sc,c-r.dt),T=g.P(sCl(r.sc-r.st),c),Rr=g.P(r.sc,c+r.dt);
+  let d;if(r.half)d='M'+X(L)+' '+Y(L)+'L'+X(T)+' '+Y(T)+'L'+X(Rr)+' '+Y(Rr);else if(r.down)d='M'+X(L)+' '+Y(L)+'L'+X(B)+' '+Y(B)+'L'+X(Rr)+' '+Y(Rr);else d='M'+X(L)+' '+Y(L)+'L'+X(T)+' '+Y(T)+'L'+X(Rr)+' '+Y(Rr)+'L'+X(B)+' '+Y(B)+'Z';
+  o.push('<path d="'+d+'" fill="none" stroke="#0e7490" stroke-width=".6"/>')}
+  if(r.down){let ring='';for(let i=0;i<=40;i++){const t=-Math.PI/2+Math.PI*i/40,p=g.P(r.sc,t);ring+=(i?'L':'M')+X(p)+' '+Y(p)}o.push('<path d="'+ring+'" fill="none" stroke="var(--ink)" stroke-width="1"/>')}});
+ if(g.gores){for(let j=0;j<g.gores.n;j++){const t=g.gores.off+(j+0.5)*2*Math.PI/g.gores.n;if(Math.cos(t)<0.05)continue;const p1=g.P(g.sT,t),p2=g.P(g.sH,t);o.push('<line x1="'+X(p1)+'" y1="'+Y(p1)+'" x2="'+X(p2)+'" y2="'+Y(p2)+'" stroke="#a16207" stroke-width=".8"/>')}
+  {const dw=Math.PI/g.gores.n,sTip=g.psi(g.phi(g.sT)+g.gores.dep/g.R);for(let j=0;j<g.gores.n;j++){const c=g.gores.off+j*2*Math.PI/g.gores.n;if(Math.cos(c)<0.05)continue;let d='';for(let i=0;i<=20;i++){const a=i/20,side=i<=10?-1:1,aa=i<=10?i/10:(20-i)/10,t=c+side*dw*(1-aa),ss=g.sT+(sTip-g.sT)*(2*aa-aa*aa),p=g.P(ss,t);d+=(i?'L':'M')+X(p)+' '+Y(p)}o.push('<path d="'+d+'" fill="#fde68a" fill-opacity=".5" stroke="#a16207" stroke-width=".8"/>')}}}
+ let prof='';for(let i=0;i<=60;i++){const s=g.sB+((g.sH||g.sT)-g.sB)*i/60,p=g.P(s,Math.PI/2);prof+=(i?'L':'M')+X(p)+' '+Y(p)}
+ let pr2='';for(let i=0;i<=60;i++){const s=g.sB+((g.sH||g.sT)-g.sB)*i/60,q=g.P(s,-Math.PI/2);pr2+=(i?'L':'M')+X(q)+' '+Y(q)}
  return '<svg viewBox="0 0 '+W+' '+(Hh+6).toFixed(0)+'" style="width:100%;max-width:360px;display:block;margin:0 auto;background:var(--card)">'+o.join('')+'<path d="'+prof+'" fill="none" stroke="var(--ink)" stroke-width="1.2"/><path d="'+pr2+'" fill="none" stroke="var(--ink)" stroke-width="1.2"/><line x1="'+(cx-g.a*sc)+'" y1="'+by+'" x2="'+(cx+g.a*sc)+'" y2="'+by+'" stroke="var(--ink)"/></svg>'}
+function kpPlan(g){const W=300,sc=W/(2*g.a*1.04),c=W/2,o=[],X=p=>(c+p[0]*sc).toFixed(1),Y=p=>(c-p[1]*sc).toFixed(1);
+ const sCl=s=>Math.min(g.sB,Math.max(g.sT,s));
+ g.rows.forEach(r=>{if(r.gore)return;for(let j=0;j<r.n;j++){const cc=r.off+j*r.step,B=g.P(sCl(r.sc+r.st),cc),L=g.P(r.sc,cc-r.dt),T=g.P(sCl(r.sc-r.st),cc),Rr=g.P(r.sc,cc+r.dt);
+  o.push('<path d="M'+X(L)+' '+Y(L)+'L'+X(T)+' '+Y(T)+'L'+X(Rr)+' '+Y(Rr)+'L'+X(B)+' '+Y(B)+'Z" fill="none" stroke="#0e7490" stroke-width=".5"/>')}});
+ if(g.gores){const n=g.gores.n,dw=Math.PI/n,sTip=g.psi(g.phi(g.sT)+g.gores.dep/g.R);for(let j=0;j<n;j++){const cc=g.gores.off+j*2*Math.PI/n;let d='';for(let i=0;i<=20;i++){const side=i<=10?-1:1,aa=i<=10?i/10:(20-i)/10,t=cc+side*dw*(1-aa),p=g.P(g.sT+(sTip-g.sT)*(2*aa-aa*aa),t);d+=(i?'L':'M')+X(p)+' '+Y(p)}
+   const b1=g.P(g.sT,cc+dw),b2=g.P(g.sH,cc+dw);o.push('<path d="'+d+'" fill="#fde68a" fill-opacity=".6" stroke="#a16207" stroke-width=".7"/><line x1="'+X(b1)+'" y1="'+Y(b1)+'" x2="'+X(b2)+'" y2="'+Y(b2)+'" stroke="#a16207" stroke-width=".8"/>')}}
+ const hr=g.hr*sc;return '<svg viewBox="0 0 '+W+' '+W+'" style="width:100%;max-width:360px;display:block;margin:6px auto;background:var(--card)"><circle cx="'+c+'" cy="'+c+'" r="'+(g.a*sc).toFixed(1)+'" fill="none" stroke="var(--ink)" stroke-width="1.2"/>'+o.join('')+(hr>1?'<circle cx="'+c+'" cy="'+c+'" r="'+hr.toFixed(1)+'" fill="var(--card)" stroke="var(--ink)"/>':'')+'</svg>'}
 function kpTile(r){const xs=r.cutP.map(p=>p[0]),ys=r.cutP.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0,h=Math.max(...ys)-y0,s=56/Math.max(w,h);const pt=p=>((p[0]-x0)*s+2).toFixed(1)+','+((h-(p[1]-y0))*s+2).toFixed(1);
  return '<svg viewBox="0 0 '+(w*s+4).toFixed(0)+' '+(h*s+4).toFixed(0)+'" style="width:'+(w*s+4).toFixed(0)+'px;height:'+(h*s+4).toFixed(0)+'px"><polygon points="'+r.cutP.map(pt).join(' ')+'" fill="#d1fae5" stroke="#065f46" stroke-width="1"/>'+r.bend.map(b=>'<line x1="'+pt(b[0]).split(',')[0]+'" y1="'+pt(b[0]).split(',')[1]+'" x2="'+pt(b[1]).split(',')[0]+'" y2="'+pt(b[1]).split(',')[1]+'" stroke="#b91c1c" stroke-width=".7" stroke-dasharray="3 2"/>').join('')+'</svg>'}
 function kpHtml(){const g=kpCalc(),fl=(k,t,ph)=>'<label>'+t+'<input data-kp="'+k+'" inputmode="decimal" value="'+esc(KP[k]||'')+'"'+(ph?' placeholder="'+ph+'"':'')+'></label>';
- let h='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">'+fl('D','Диаметр низа, мм')+fl('H','Высота купола, мм')+fl('d','Отверстие сверху, мм')+fl('N','Ромбов по кругу')+fl('v','Вытянутость','1 = квадрат')+fl('fu','Загиб сверху, мм')+fl('fl','Загиб снизу, мм')+'</div>';
+ let h='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">'+fl('D','Диаметр низа, мм')+fl('H','Высота купола, мм')+fl('d','Отверстие сверху, мм')+fl('N','Ромбов по кругу')+fl('v','Вытянутость','1 = квадрат')+fl('fu','Загиб сверху, мм')+fl('fl','Загиб снизу, мм')+'<label>Верх купола<select data-kp="top"><option value="r"'+(KP.top!='g'?' selected':'')+'>Ромбы до самого верха</option><option value="g"'+(KP.top=='g'?' selected':'')+'>Прямые линии + лепестки</option></select></label>'+(KP.top=='g'?fl('tz','Лепестки от Ø, мм'):'')+'<label>Низ купола<select data-kp="bot"><option value="full"'+(KP.bot!='tri'?' selected':'')+'>Целые ромбы + пояс</option><option value="tri"'+(KP.bot=='tri'?' selected':'')+'>Треугольники</option></select></label>'+'</div>';
  if(!g)return h+'<div class="empty">Впишите размеры (ромбов по кругу от 6)</div>';
  const half=num(KP.H)>=num(KP.D)/2-1?'полусфера':'сегмент шара';
- h+='<div class="wks" style="margin-top:8px">Форма: <b>'+half+'</b>, радиус шара '+fmt(Math.round(g.R))+' мм · рядов <b>'+g.rows.length+'</b> · ромбов <b>'+g.pcs+' шт</b> · металл ≈ <b>'+fmt(Math.round(g.m2*10)/10)+' м²</b> (с загибами)</div>';
- h+='<div style="margin:8px 0">'+kpSvg(g)+'</div>';
+ h+='<div class="wks" style="margin-top:8px">Форма: <b>'+half+'</b>, радиус шара '+fmt(Math.round(g.R))+' мм · ромбов по кругу <b>'+g.zones.join(' → ')+'</b> · рядов <b>'+g.rows.length+'</b> · ромбов <b>'+g.pcs+' шт</b> · металл ≈ <b>'+fmt(Math.round(g.m2*10)/10)+' м²</b> (с загибами)'+(g.gores?'<br>Верх: <b>'+g.gores.n+' лепестков</b>: прямые линии от Ø '+fmt(num(KP.tz))+' до отверстия, длина '+fmt(Math.round(g.gores.len))+' мм, снизу лепесток заходит на ромбы на '+fmt(Math.round(g.gores.dep))+' мм':'')+(g.band?'<br>Внизу пояс под концы ромбов: длина <b>'+fmt(Math.round(g.band.L))+' мм</b>, высота не меньше <b>'+fmt(Math.round(g.band.h+20))+' мм</b>':'')+'</div>';
+ h+='<button type="button" class="chip" data-kp3d style="margin-top:8px">🧊 Скачать 3D проект (DXF)</button><div style="margin:8px 0">'+kpSvg(g)+'<div style="text-align:center;font-size:12px;color:var(--mut)">Вид сверху</div>'+kpPlan(g)+'</div>';
  const big=g.rows.filter(r=>r.W>1250||r.Hh>1250).length;if(big)h+='<div class="wks" style="color:#b91c1c;font-weight:700">⚠ '+big+' ряд(ов) шире 1250 мм — увеличьте «Ромбов по кругу»</div>';
  h+='<div style="overflow-x:auto"><table class="kpt" style="width:100%;border-collapse:collapse;font-size:13px"><tr style="text-align:left;color:var(--mut)"><th>Ряд</th><th>Вид</th><th>Ширина</th><th>Высота</th><th>Шт</th><th>Кольцо Ø</th></tr>'+
-  g.rows.map(r=>'<tr style="border-top:1px solid var(--line)"><td>'+r.k+(r.half?' низ':r.cut?' верх':'')+'</td><td>'+kpTile(r)+'</td><td>'+fmt(Math.round(r.W))+'</td><td>'+fmt(Math.round(r.Hh))+'</td><td>'+r.n+'</td><td>'+fmt(Math.round(r.ring*2))+'</td></tr>').join('')+'</table></div>'+
-  '<div style="font-size:12px;color:var(--mut);margin-top:6px">Размеры заготовки с загибами, мм. Красный пунктир — линии гиба: края ромба и середина. Сверху и снизу загибы, внизу хвост с замком — как в вашем чертеже. Нижний ряд — треугольники по краю, верхний — обрезан по отверстию.</div>';
+  g.rows.map(r=>(r.trs?'<tr><td colspan="6" style="padding:6px 0;font-weight:700;color:#b45309">Переход: дальше ромбов по кругу в 2 раза меньше</td></tr>':'')+'<tr style="border-top:1px solid var(--line)"><td>'+r.k+(r.gore?' верх, лепесток':r.half?' низ':r.trs?' переход, мелкие':r.trb?' переход, крупные':r.cut?' верх':'')+'</td><td>'+kpTile(r)+'</td><td>'+fmt(Math.round(r.W))+'</td><td>'+fmt(Math.round(r.Hh))+'</td><td>'+r.n+'</td><td>'+fmt(Math.round(r.ring*2))+'</td></tr>').join('')+'</table></div>'+
+  '<div style="font-size:12px;color:var(--mut);margin-top:6px">Размеры заготовки с загибами, мм. Красный пунктир — линии гиба: края ромба и середина. Сверху и снизу загибы, внизу хвост с замком — как в вашем чертеже. Нижний ряд — треугольники по краю, верхний — обрезан по отверстию. Количество ромбов в каждом ряду одинаковое, к верху они плавно уменьшаются.</div>';
  return h}
 function kpOpen(){skOpen('🕌 Купол из ромбов → DXF','<div id="kpBox">'+kpHtml()+'</div>',kpDxf,'⬇️ Скачать DXF');$('mSk').classList.add('wide')}
 document.addEventListener('input',e=>{const f=e.target.closest&&e.target.closest('[data-kp]');if(!f)return;KP[f.dataset.kp]=f.value.replace(',','.');store.set('rz_kp',KP);clearTimeout(window.__kpT);window.__kpT=setTimeout(()=>{const b=$('kpBox');if(!b)return;const a=document.activeElement,k=a&&a.dataset&&a.dataset.kp,pos=a&&a.selectionStart;b.innerHTML=kpHtml();if(k){const n=b.querySelector('[data-kp="'+k+'"]');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}}},600)});
@@ -4057,8 +4090,22 @@ function kpDxfText(){const g=kpCalc();if(!g)return '';const o=['0','SECTION','2'
  let x=0,y=0,rowH=0;const MAXW=6000;
  g.rows.forEach(r=>{const xs=r.cutP.map(p=>p[0]),ys=r.cutP.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0,h=Math.max(...ys)-y0;if(x>0&&x+w>MAXW){x=0;y+=rowH+120;rowH=0}
   const m=p=>[p[0]-x0+x,p[1]-y0+y];r.cutP.forEach((p,j)=>ln(m(p),m(r.cutP[(j+1)%r.cutP.length]),'CUT'));r.bend.forEach(b=>ln(m(b[0]),m(b[1]),'GIB'));
-  tx([x,y-40],Math.max(12,Math.min(30,w/12)),'R'+r.k+(r.half?' niz':r.cut?' verh':'')+' - '+r.n+' sht');x+=w+80;rowH=Math.max(rowH,h+60)});
+  tx([x,y-40],Math.max(12,Math.min(30,w/12)),'R'+r.k+(r.gore?' verh lepestok':r.half?' niz':r.trs?' perehod melk':r.trb?' perehod krup':r.cut?' verh':'')+' - '+r.n+' sht');x+=w+80;rowH=Math.max(rowH,h+60)});
  o.push('0','ENDSEC','0','EOF');return o.join('\n')}
+function kp3dText(){const g=kpCalc();if(!g)return '';const v0=()=>(num(KP.v)||1)*Math.PI/g.N;const o=['0','SECTION','2','HEADER','9','$INSUNITS','70','4','0','ENDSEC','0','SECTION','2','ENTITIES'];
+ const f4=(ly,a,b,c,d)=>{d=d||c;o.push('0','3DFACE','8',ly);[a,b,c,d].forEach((p,i)=>o.push(String(10+i),p[0].toFixed(1),String(20+i),p[1].toFixed(1),String(30+i),p[2].toFixed(1)))};
+ const sCl=x=>Math.min(g.sB,Math.max(g.sT,x));
+ g.rows.forEach(r=>{if(r.gore)return;const ly='ROMB';for(let j=0;j<r.n;j++){const c=r.off+j*r.step,B=g.P(sCl(r.sc+r.st),c),L=g.P(r.sc,c-r.dt),T=g.P(sCl(r.sc-r.st),c),Rr=g.P(r.sc,c+r.dt);f4(ly,B,L,T);f4(ly,B,T,Rr)}});
+ if(g.gores){const n=g.gores.n,dw=Math.PI/n,st=12,sTip=g.psi(g.phi(g.sT)+g.gores.dep/g.R);for(let j=0;j<n;j++){const c=g.gores.off+j*2*Math.PI/n;
+   for(let i=0;i<st;i++){const s1=g.sT+(g.sH-g.sT)*i/st,s2=g.sT+(g.sH-g.sT)*(i+1)/st;f4('LEPESTOK',g.P(s1,c-dw),g.P(s1,c+dw),g.P(s2,c+dw),g.P(s2,c-dw))}
+   const ctr=g.P(g.sT,c);let prev=null;for(let i=0;i<=20;i++){const side=i<=10?-1:1,aa=i<=10?i/10:(20-i)/10,p=g.P(g.sT+(sTip-g.sT)*(2*aa-aa*aa),c+side*dw*(1-aa));if(prev)f4('LEPESTOK',ctr,prev,p);prev=p}}}
+ if(g.band){const s2=g.sB-v0();for(let i=0;i<96;i++){const t1=i*Math.PI/48,t2=(i+1)*Math.PI/48;f4('POYAS',g.P(g.sB,t1),g.P(g.sB,t2),g.P(s2,t2),g.P(s2,t1))}}
+ // основание
+ for(let i=0;i<72;i++){const t1=i*Math.PI/36,t2=(i+1)*Math.PI/36,a=g.P(g.sB,t1),b=g.P(g.sB,t2);o.push('0','LINE','8','OSNOVA','10',a[0].toFixed(1),'20',a[1].toFixed(1),'30',a[2].toFixed(1),'11',b[0].toFixed(1),'21',b[1].toFixed(1),'31',b[2].toFixed(1))}
+ o.push('0','ENDSEC','0','EOF');return o.join('\n')}
+function kp3d(){const t=kp3dText();if(!t){toast('Впишите размеры');return}const h0=readHead(),name=lat((KP.name||'Kupol')+'_3D_D'+KP.D+'_H'+KP.H+'_'+(h0.hClient||'')).replace(/[\\/:*?"<>|\s]+/g,'_');
+ (async()=>{try{if(!dl){try{dl=await window.claude.use('downloads')}catch(_){}}if(!dl){toast('Скачивание недоступно');return}await dl.save({filename:name+'.dxf',data:new Blob([t],{type:'application/dxf'})});toast('3D проект купола готов')}catch(e){if(!(e&&e.code=='declined'))toast('Ошибка: '+(e&&e.message||e))}})()}
+document.addEventListener('click',e=>{if(e.target.closest('[data-kp3d]'))kp3d()});
 function kpDxf(){const t=kpDxfText();if(!t){toast('Впишите размеры');return}const g=kpCalc(),h0=readHead();
  const name=lat((KP.name||'Kupol')+'_D'+KP.D+'_H'+KP.H+'_'+KP.N+'x'+g.rows.length+'_'+(h0.hClient||'')).replace(/[\\/:*?"<>|\s]+/g,'_');
  (async()=>{try{if(!dl){try{dl=await window.claude.use('downloads')}catch(_){}}if(!dl){toast('Скачивание недоступно');return}await dl.save({filename:name+'.dxf',data:new Blob([t],{type:'application/dxf'})});toast('DXF купола готов')}catch(e){if(!(e&&e.code=='declined'))toast('Ошибка: '+(e&&e.message||e))}})()}
