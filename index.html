@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261212-1137">
+<meta name="sps-ver" content="20261212-1146">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -4001,17 +4001,17 @@ function kpShape(kind,x,y,BT,q){const k=Math.min(1,x/203.63),kf=Math.max(k,0.5),
    return [Lp,Lu,A1l,A2l,Tp,A2r,A1r,Ru,Rp]};
  const S=p=>[p[0]*k,p[1]*k];const tail=()=>{const Pr=S([39,-30.84]),Pl=S([-39,-30.84]);return {r:[Pr,B],l:[B,S([0,-14.28]),S([-15.8,-26.77]),S([-21.51,-20.91]),S([-23.65,-18.7]),Pl]}};
  if(kind=='half'){const yb=y;const L2=[-x,yb],R2=[x,yb];const tp=topPart(L2,T,R2);
-   out.push(...tp,[x,yb-fl],[-x,yb-fl]);bend.push([L2,T],[T,R2],[L2,R2],[[0,yb+28],[0,BT-28]]);return {out,bend}}
+   out.push(...tp,[x,yb-fl],[-x,yb-fl]);bend.push([L2,T],[T,R2],[L2,R2],[[0,yb+28],[0,BT-28]]);return {out,bend,slit:kind=='half'?null:[S([23.65,-18.70]),S([26.89,-14.67])]}}
  const nLl=nrm(L,B,-1),nRl=nrm(B,Rr,-1),Ld0=add(L,nLl,fl),Rd0=add(Rr,nRl,fl),tl=tail();
  // 1111.dxf: нижний загиб у бокового угла срезан линией из угла ромба (наклон 18.33 : -55.27)
  const xing=(p,v,a,b)=>{const ux=b[0]-a[0],uy=b[1]-a[1],den=v[0]*uy-v[1]*ux;if(Math.abs(den)<1e-9)return a;const t=((a[0]-p[0])*uy-(a[1]-p[1])*ux)/den;return [p[0]+v[0]*t,p[1]+v[1]*t]};
  const Ld=xing(L,[18.33,-55.27],Ld0,S([-39,-30.84])),Rd=xing(Rr,[-18.33,-55.27],Rd0,S([39,-30.84]));
- if(kind=='down'){out.push(L,[-x,y+fu],[x,y+fu],Rr,Rd,...tl.r,...tl.l.slice(1),Ld);bend.push([L,Rr],[Rr,B],[B,L],[[0,28*k],[0,Math.max(29*k,y-10*k)]]);return {out,bend}}
+ if(kind=='down'){out.push(L,[-x,y+fu],[x,y+fu],Rr,Rd,...tl.r,...tl.l.slice(1),Ld);bend.push([L,Rr],[Rr,B],[B,L],[[0,28*k],[0,Math.max(29*k,y-10*k)]]);return {out,bend,slit:kind=='half'?null:[S([23.65,-18.70]),S([26.89,-14.67])]}}
  if(kind=='cut'){const ql=q,qr=[-q[0],q[1]];const nl=nrm(L,ql,1),nr=nrm(qr,Rr,1);
    out.push(L,add(L,nl,fu),add(ql,nl,fu),[ql[0],ql[1]+fu],[qr[0],qr[1]+fu],add(qr,nr,fu),add(Rr,nr,fu),Rr,Rd,...tl.r,...tl.l.slice(1),Ld);
-   bend.push([L,ql],[ql,qr],[qr,Rr],[Rr,B],[B,L],[[0,28],[0,Math.max(29,ql[1]-10)]]);return {out,bend}}
+   bend.push([L,ql],[ql,qr],[qr,Rr],[Rr,B],[B,L],[[0,28],[0,Math.max(29,ql[1]-10)]]);return {out,bend,slit:kind=='half'?null:[S([23.65,-18.70]),S([26.89,-14.67])]}}
  const tp=topPart(L,T,Rr);out.push(...tp,Rd,...tl.r,...tl.l.slice(1),Ld);
- bend.push([L,T],[T,Rr],[Rr,B],[B,L],[[0,28*k],[0,BT-28*k]]);return {out,bend}}
+ bend.push([L,T],[T,Rr],[Rr,B],[B,L],[[0,28*k],[0,BT-28*k]]);return {out,bend,slit:kind=='half'?null:[S([23.65,-18.70]),S([26.89,-14.67])]}}
 function kpOff(poly,o){if(!o)return poly.map(p=>p.slice());const n=poly.length;let A=0;for(let i=0;i<n;i++){const a=poly[i],b=poly[(i+1)%n];A+=a[0]*b[1]-b[0]*a[1]}const sg=A>0?1:-1;
  const L=poly.map((a,i)=>{const b=poly[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,nx=sg*dy/l*o,ny=-sg*dx/l*o;return [[a[0]+nx,a[1]+ny],[b[0]+nx,b[1]+ny]]});
  return L.map((e,i)=>{const f=L[(i-1+n)%n],x1=f[0][0],y1=f[0][1],x2=f[1][0],y2=f[1][1],x3=e[0][0],y3=e[0][1],x4=e[1][0],y4=e[1][1],den=(x1-x2)*(y3-y4)-(y1-y2)*(x3-x4);if(Math.abs(den)<1e-9)return e[0];const t=((x1-x3)*(y3-y4)-(y1-y3)*(x3-x4))/den;return [x1+t*(x2-x1),y1+t*(y2-y1)]})}
@@ -4030,7 +4030,7 @@ function kpCalc(){const a=num(KP.D)/2,H=num(KP.H),hr=num(KP.d)/2,N0=Math.round(n
   else if(sTop<sT){cut=true;const f=(scc-sT)/(scc-sTop),L=[-g.x,g.y],T=[0,g.BT],q=[L[0]+f*(T[0]-L[0]),L[1]+f*(T[1]-L[1])];sh=kpShape(f<0.03?'down':'cut',g.x,g.y,g.BT,q)}
   else sh=kpShape('full',g.x,g.y,g.BT);
   const cutP=sh.out,xs=cutP.map(p=>p[0]),ys=cutP.map(p=>p[1]);
-  rows.push(Object.assign({k:rows.length+1,half,cut,ring:R*Math.sin(phi(scc)),poly:cutP,cutP,bend:sh.bend,W:Math.max(...xs)-Math.min(...xs),Hh:Math.max(...ys)-Math.min(...ys),side:Math.hypot(g.x,g.y),A:kpArea(cutP),n,sc:scc,st:stt,dt:dtt,off:offc,step:2*dtt,zi:zones.length-1},extra||{}));return cut};
+  rows.push(Object.assign({slit:sh.slit,k:rows.length+1,half,cut,ring:R*Math.sin(phi(scc)),poly:cutP,cutP,bend:sh.bend,W:Math.max(...xs)-Math.min(...xs),Hh:Math.max(...ys)-Math.min(...ys),side:Math.hypot(g.x,g.y),A:kpArea(cutP),n,sc:scc,st:stt,dt:dtt,off:offc,step:2*dtt,zi:zones.length-1},extra||{}));return cut};
  for(let guard=0;guard<600;guard++){const st=v*Math.PI/N,dt=Math.PI/N;if(sc<=sT+1e-9)break;
   if(kk==0){zones.push(N);if(KP.bot!='tri'){sc=sB-st;kk=1;off+=dt;continue}if(mk(sc,dt,st,'half',N,off))break;kk++;sc-=st;off+=dt;continue}
   const ring=R*Math.sin(phi(sc)),wc=2*ring*Math.sin(dt);if(kk==1)w0=wc;
@@ -4089,7 +4089,7 @@ function kpDxfText(){const g=kpCalc();if(!g)return '';const o=['0','SECTION','2'
  const tx=(p,h,t)=>o.push('0','TEXT','8','TEXT','10',p[0].toFixed(1),'20',p[1].toFixed(1),'30','0','40',String(h),'1',t);
  let x=0,y=0,rowH=0;const MAXW=6000;
  g.rows.forEach(r=>{const xs=r.cutP.map(p=>p[0]),ys=r.cutP.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0,h=Math.max(...ys)-y0;if(x>0&&x+w>MAXW){x=0;y+=rowH+120;rowH=0}
-  const m=p=>[p[0]-x0+x,p[1]-y0+y];r.cutP.forEach((p,j)=>ln(m(p),m(r.cutP[(j+1)%r.cutP.length]),'CUT'));r.bend.forEach(b=>ln(m(b[0]),m(b[1]),'GIB'));
+  const m=p=>[p[0]-x0+x,p[1]-y0+y];r.cutP.forEach((p,j)=>ln(m(p),m(r.cutP[(j+1)%r.cutP.length]),'CUT'));if(r.slit)ln(m(r.slit[0]),m(r.slit[1]),'CUT');r.bend.forEach(b=>ln(m(b[0]),m(b[1]),'GIB'));
   tx([x,y-40],Math.max(12,Math.min(30,w/12)),'R'+r.k+(r.gore?' verh lepestok':r.half?' niz':r.trs?' perehod melk':r.trb?' perehod krup':r.cut?' verh':'')+' - '+r.n+' sht');x+=w+80;rowH=Math.max(rowH,h+60)});
  o.push('0','ENDSEC','0','EOF');return o.join('\n')}
 function kp3dText(){const g=kpCalc();if(!g)return '';const v0=()=>(num(KP.v)||1)*Math.PI/g.N;const o=['0','SECTION','2','HEADER','9','$INSUNITS','70','4','0','ENDSEC','0','SECTION','2','ENTITIES'];
