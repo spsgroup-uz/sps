@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261215-0241">
+<meta name="sps-ver" content="20261215-0246">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -2068,10 +2068,12 @@ let curTab='cat',TAB_HIST=[],TAB_BACK=false;
 // кнопка «Назад» на телефоне: закрывает окно / шторку / чат, потом возвращает на прошлый экран; выход — двойное нажатие
 (function(){let lastBack=0;try{history.replaceState({sps:0},'');history.pushState({sps:1},'')}catch(_){}
   const closeTop=()=>{const f=document.getElementById('shvFull');if(f){f.remove();document.body.style.overflow='';return true}
+    const tr=document.getElementById('trOv');if(tr){try{TR_I=99;trShow()}catch(_){tr.remove()}return true}
+    const pr=document.getElementById('prOv');if(pr){pr.remove();return true}
     const M=['mAsk','mSk','mPrint','mFree','mPick','mOwn'];for(const id of M){const m=document.getElementById(id);if(m&&m.classList.contains('show')){m.classList.remove('show');return true}}
     const c=document.getElementById('aiChat');if(c&&c.classList.contains('show')){c.classList.remove('show');try{aicStop();aicLiveOff()}catch(_){}return true}
     const d=document.getElementById('drawer');if(d&&d.classList.contains('open')){drawer(false);return true}
-    const o=[...document.querySelectorAll('.modal.show,.sheet.show,.ov.show')];if(o.length){o[o.length-1].classList.remove('show');return true}return false};
+    const o=[...document.querySelectorAll('.modal.show,.sheet.show,.ov.show')];if(o.length){o[o.length-1].classList.remove('show');return true}const P=[...document.querySelectorAll('.pan')].filter(x=>!x.hidden);if(P.length){const t=P[P.length-1];if(t.id=='sxPan'&&typeof SX_H!='undefined'&&SX_H.length){const h=SX_H.pop();SX_BK=true;try{sxOpen(h[0],h[1])}catch(_){}SX_BK=false;return true}const x=t.querySelector('[data-panx]');if(x)x.click();else panClose(t);if(document.body.contains(t)&&!t.hidden)panClose(t);return true}return false};
   window.addEventListener('popstate',()=>{let done=closeTop();
     if(!done&&TAB_HIST.length){const p=TAB_HIST.pop();TAB_BACK=true;try{tab(p)}catch(_){}TAB_BACK=false;done=true}
     if(!done){if(Date.now()-lastBack<2000){history.back();return}lastBack=Date.now();try{toast('Нажмите «Назад» ещё раз, чтобы выйти')}catch(_){}}
@@ -4553,7 +4555,7 @@ function sxLastBy(o){const h=(o.stH||[]).concat((PROD[o.id]||{}).stH||[]).sort((
 function sxMonthsBack(n){const r=[],d=new Date();for(let i=n-1;i>=0;i--){const m=new Date(d.getFullYear(),d.getMonth()-i,1);r.push([m.getFullYear(),m.getMonth()])}return r}
 const SX_MN=['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
 function sxTop(){return '<div class="sx-nav">'+SX_NAV.map(n=>'<button class="'+(SX_CUR==n[0]?'on':'')+'" data-sxgo="'+n[0]+'">'+n[1]+'</button>').join('')+'</div>'}
-function sxOpen(k,arg){SX_CUR=k;if(arg!==undefined)SX_ARG=arg;if(k=='pult'){const p=$('sxPan');if(p)panClose(p);DEP_CUR='pult';tab('dep');return}
+let SX_H=[],SX_BK=false;function sxOpen(k,arg){{const op=$('sxPan');if(!SX_BK){if(op&&!op.hidden&&SX_CUR&&SX_CUR!=k)SX_H.push([SX_CUR,SX_ARG]);else if(!op||op.hidden)SX_H=[]}}SX_CUR=k;if(arg!==undefined)SX_ARG=arg;if(k=='pult'){const p=$('sxPan');if(p)panClose(p);DEP_CUR='pult';tab('dep');return}
  const T={home:'Главная',vr:'Воронка заказов',reg:'Заказы',cli:'Карточка клиента',an:'Аналитика продаж',desk:'Мой стол',shop:'Цех — сегодня',feed:'Продажи и события'};
  const p=panOpen('sxPan','SPS Group · '+(T[k]||''),'<div class="sx" id="sxBox"></div>');p.classList.add('sxpan');sxRender()}
 function sxRender(){const b=$('sxBox');if(!b)return;SX_FN=[];let h='';try{h=({home:sxHome,vr:()=>'<div id="vrBox">'+vrHtml()+'</div>',reg:sxReg,cli:sxCli,an:sxAn,desk:sxDesk,shop:sxShop,feed:sxFeed})[SX_CUR]()}catch(e){h=sxCard('Ошибка','<div class="sx-m">'+esc(e.message)+'</div>');console.error(e)}
