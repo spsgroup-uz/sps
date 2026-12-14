@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261214-0031">
+<meta name="sps-ver" content="20261214-1055">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -2490,7 +2490,8 @@ $('prGo').onclick=async()=>{
     if(!dl){ try{dl=await window.claude.use('downloads')}catch(e){} }
     saveOrder(true);
     if(dl){ await dl.save({filename:name,data:blob}); toast('PDF готов — откройте и нажмите «Печать»'); }
-    else { try{window.print()}catch(e){} toast('Печать недоступна в этом окне'); }
+    else { const file=new File([blob],name,{type:'application/pdf'});let ok=false;try{if(navigator.canShare&&navigator.canShare({files:[file]})&&/Android|iPhone|iPad/i.test(navigator.userAgent)){await navigator.share({files:[file],title:name});ok=true}}catch(e){if(e&&e.name=='AbortError')ok=true}
+      if(!ok){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();const w=window.open(u,'_blank');setTimeout(()=>URL.revokeObjectURL(u),120000);toast(w?'PDF открыт — нажмите «Печать» (Ctrl+P)':'PDF скачан — откройте его и печатайте')} }
   }catch(e){
     if(e&&e.code=='declined') toast('Отменено');
     else toast('Ошибка: '+(e&&e.message||e));
@@ -2859,9 +2860,11 @@ function kpayDay(ds,L){L=(L||KPAY).filter(c=>c.date==ds);const I=L.filter(c=>c.t
     (Object.keys(by).length>1||IS_OWNER?Object.values(by).map(b=>'<div class="m">👤 '+esc(b.n)+': приход '+money(b.i)+' · расход '+money(b.o)+' · <b>наличных в кассе '+money(b.cash)+'</b></div>').join(''):'')+
     L.map(c=>'<div class="m" style="border-top:1px dashed var(--line);padding-top:3px">'+esc(c.time||'')+' '+(c.type=='in'?'<span style="color:#15803d">+':'<span style="color:#dc2626">−')+money(c.sum)+'</span> '+PM_I(c.m)+' '+((c.type=='in'?KIN_KIND:KOUT_KIND)[c.kind]||'')+(c.client?' · 👤 <b>'+esc(c.client)+'</b>':'')+(c.type=='in'?' · продавец '+esc(c.sellerName||sellerName(c.seller)):'')+(IS_OWNER&&c.byName?' · касса: '+esc(c.byName):'')+(c.odPart?' · старый долг −'+money(c.odPart):'')+(c.rest?(c.applied?' · ✓ в заказы':' · ⏳ зачёт в заказы'):'')+(c.note?' · '+esc(c.note):'')+'</div>').join('')+'</div>'}
 // ---------- 🖨 Дневной отчёт: продажи, приход, расход ----------
-function printHtml(title,body){const html='<!doctype html><html><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>body{font:12px Arial,sans-serif;margin:12mm}h2{margin:0 0 2px}h3{margin:14px 0 4px;font-size:14px}table{border-collapse:collapse;width:100%;margin-bottom:4px}td,th{border:1px solid #999;padding:3px 5px;vertical-align:top}th{background:#eee;text-align:left}.r{text-align:right;white-space:nowrap}.t td{font-weight:bold;background:#f4f4f4}.big{font-size:15px;font-weight:bold}@page{size:A4;margin:10mm}</style></head><body>'+body+'</body></html>';
-  const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);const d=f.contentWindow.document;d.open();d.write(html);d.close();
-  setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(_){const w=window.open('','_blank');if(w){w.document.write(html);w.document.close();w.print()}}setTimeout(()=>f.remove(),60000)},300)}
+function printHtml(title,body){const css='#prOv{display:none}#prOv .prb{font:12px Arial,sans-serif;color:#000;background:#fff}#prOv h2{margin:0 0 2px;font-size:18px}#prOv h3{margin:14px 0 4px;font-size:14px}#prOv table{border-collapse:collapse;width:100%;margin-bottom:4px}#prOv td,#prOv th{border:1px solid #999;padding:3px 5px;vertical-align:top;color:#000}#prOv th{background:#eee;text-align:left}#prOv .r{text-align:right;white-space:nowrap}#prOv .t td{font-weight:bold;background:#f4f4f4}#prOv .big{font-size:15px;font-weight:bold}#prOv svg{max-width:100%}'+
+ '@media print{html,body{background:#fff!important;color:#000!important;height:auto!important;overflow:visible!important}body>*:not(#prOv){display:none!important}#prOv{display:block!important;position:static!important}@page{size:A4;margin:10mm}}';
+ const old=$('prOv');if(old)old.remove();const d=document.createElement('div');d.id='prOv';d.innerHTML='<style>'+css+'</style><div class="prb">'+body+'</div>';document.body.appendChild(d);
+ const t0=document.title;document.title=title;const done=()=>{document.title=t0;const x=$('prOv');if(x)x.remove();window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);
+ setTimeout(()=>{try{window.print()}catch(_){toast('Печать недоступна в этом окне')}setTimeout(()=>{if(document.title==title)document.title=t0},3000);setTimeout(()=>{const x=$('prOv');if(x)x.remove()},120000)},150)}
 function dayRepHtml(dt){const ds=dRu(dt),t0=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()).getTime(),t1=t0+864e5,inD=ts=>ts>=t0&&ts<t1,sm=a=>a.reduce((x,c)=>x+num(c.sum!=null?c.sum:c),0),PMN={cash:'наличные',card:'карта',bank:'перечисление','':'не указано'};
   const tbl=(h,rows,foot)=>'<table><tr>'+h.map(x=>'<th'+(x[1]?' class=r':'')+'>'+x[0]+'</th>').join('')+'</tr>'+rows.join('')+(foot||'')+'</table>';let H='<h2>SPS Group — дневной отчёт</h2><div>'+esc(ds)+' · напечатано '+esc(new Date().toLocaleString('ru-RU'))+'</div>';
   let inT=0,outT=0;
@@ -5474,12 +5477,13 @@ function smHtml2(){const T=smTot();
  h+=SM.s.length?SM.s.map(smSecHtml).join(''):'<div class="empty">Нажмите кнопку выше — добавьте крышу, потолок, ригель, купол или детали. Всё считается здесь, на одном листе.</div>';
  h+='<div class="sm-sec"><div class="sm-sh"><span>👷 <b>Работа мастера — за общую квадратуру</b></span><b>'+(T.job?money(T.job):'')+'</b></div><div class="sm-sb"><div class="rw2">Площадь: <b>'+fmt(T.m2)+' м²</b> (крыша + потолок) · добавить м² '+smIn('mx',SM.mx,'0',70)+' · цена за м² '+smIn('pw',SM.pw,'цена',100)+'</div></div></div>';
  h+='<div class="sm-tot"><div><span>Металл SPS</span><b>'+money(T.met)+'</b></div><div><span>Лес, профиль, крепёж, свет</span><b>'+money(T.mat)+'</b></div><div><span>Работа мастера</span><b>'+money(T.job)+'</b></div><div class="all"><span>ИТОГО</span><b>'+money(T.tot)+' сум</b></div></div>';
+ h+='<label style="flex-direction:row;align-items:center;gap:8px;font-size:15px;color:var(--ink);margin-bottom:8px"><input type="checkbox" data-smpic'+(SM.pic!==0?' checked':'')+' style="width:22px;height:22px"> Рисунок крыши (3D) в смете</label>';
  h+='<div class="sm-act"><button class="pri" data-smprint>🖨 Печать сметы</button><button data-smtoord>➕ Металл в заказ</button><button data-smclear>🗑 Новая смета</button></div></div>';return h}
 function smOpen(){panOpen('smPan','🧾 Смета клиента','<div id="smBox2">'+smHtml2()+'</div>')}
 function smRe(){const b=$('smBox2');if(!b)return;const a=document.activeElement,k=a&&a.dataset&&a.dataset.smf,pos=a&&a.selectionStart,sc=b.closest('.panb')?b.closest('.panb').scrollTop:0;b.innerHTML=smHtml2();if(b.closest('.panb'))b.closest('.panb').scrollTop=sc;if(k){const n=b.querySelector('[data-smf="'+k+'"]');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}}}
 function smSet(path,v){const P=path.split('.');if(P.length==1){SM[P[0]]=v;return}let o=SM.s;for(let i=0;i<P.length-1;i++){o=o[isNaN(P[i])?P[i]:+P[i]];if(o==null)return}o[P[P.length-1]]=v;}
 document.addEventListener('input',e=>{const f=e.target.closest&&e.target.closest('[data-smf]');if(!f||!$('smBox2'))return;let v=f.value;if(f.tagName!='SELECT'&&!/(\.n|\.u|\.ds|\.m|\.ml|\.q|^cl|^ph)$/.test(f.dataset.smf))v=v.replace(',','.').replace(/\s/g,'');smSet(f.dataset.smf,v);smSave();clearTimeout(window.__smT2);window.__smT2=setTimeout(smRe,f.tagName=='SELECT'?0:450)});
-document.addEventListener('change',e=>{const f=e.target.closest&&e.target.closest('select[data-smf]');if(f&&$('smBox2')){smSet(f.dataset.smf,f.value);smSave();smRe()}});
+document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('[data-smpic]')){SM.pic=e.target.checked?1:0;smSave();return}const f=e.target.closest&&e.target.closest('select[data-smf]');if(f&&$('smBox2')){smSet(f.dataset.smf,f.value);smSave();smRe()}});
 document.addEventListener('click',e=>{if(!$('smBox2'))return;const t=e.target;let x;
  if(x=t.closest('[data-smnew]')){smNew(x.dataset.smnew);return}
  if(x=t.closest('[data-smdel]')){e.stopPropagation();ask('Убрать раздел?','',()=>{SM.s.splice(+x.dataset.smdel,1);smSave();smRe()});return}
@@ -5496,7 +5500,7 @@ document.addEventListener('click',e=>{if(!$('smBox2'))return;const t=e.target;le
  if(t.closest('[data-smtoord]')){smToOrder();return}});
 function smPrint2(){const T=smTot();const tr=x=>'<tr><td>'+esc(x.n)+'</td><td class="r">'+fmt(x.q)+' '+x.u+'</td><td class="r">'+(x.p?money(x.p):'')+'</td><td class="r">'+(x.s?money(x.s):'')+'</td></tr>';
  let b='<h2>Смета'+(SM.cl?' — '+esc(SM.cl):'')+'</h2><div>'+today()+(SM.ph?' · тел. '+esc(SM.ph):'')+' · SPS Group, Самарканд</div>';
- const rf=T.A.find(r=>r.g);if(rf)try{b+='<div style="max-width:110mm;margin:6px auto">'+smWith('KR',SM.s[T.A.indexOf(rf)],()=>krSvg(rf.g,35)).replace('max-height:340px','')+'</div>'}catch(_){}
+ const rf=T.A.find(r=>r.g);if(rf&&SM.pic!==0)try{b+='<div style="max-width:110mm;margin:6px auto">'+smWith('KR',SM.s[T.A.indexOf(rf)],()=>krSvg(rf.g,35)).replace('max-height:340px','')+'</div>'}catch(_){}
  SM.s.forEach((c,i)=>{const R=T.A[i];if(!R.metal.length&&!R.mat.length)return;b+='<h3>'+(i+1)+'. '+SM_T[c.st][1]+(R.info?' — '+esc(R.info):'')+'</h3><table><tr><th>Наименование</th><th>Кол-во</th><th>Цена</th><th>Сумма</th></tr>'+R.metal.map(tr).join('')+R.mat.map(tr).join('')+'</table>'});
  b+='<h3>Работа мастера</h3><table><tr><td>Под ключ, общая квадратура</td><td class="r">'+fmt(T.m2)+' м²</td><td class="r">'+money(num(SM.pw))+'</td><td class="r">'+money(T.job)+'</td></tr></table>';
  b+='<table style="margin-top:10px"><tr><td>Металл SPS Group</td><td class="r">'+money(T.met)+'</td></tr><tr><td>Лес, профиль, крепёж, свет</td><td class="r">'+money(T.mat)+'</td></tr><tr><td>Работа мастера</td><td class="r">'+money(T.job)+'</td></tr><tr class="t"><td class="big">ИТОГО</td><td class="r big">'+money(T.tot)+' сум</td></tr></table><div style="font-size:11px;color:#555;margin-top:6px">Количество леса и крепежа примерное, с запасом.</div>';
