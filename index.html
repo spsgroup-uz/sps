@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261215-0051">
+<meta name="sps-ver" content="20261215-0221">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -4824,7 +4824,7 @@ function repText(){const t=today(),ti=dIso(new Date()),st=new Date();st.setHours
 async function repSend(force){try{const c=await tgCfg();if(!c||!c.token||!c.chat){if(force)toast('Telegram не настроен');return}const ti=dIso(new Date());
   if(!force){const d=await DB.doc('sk_cfg/tgrep').get();if(d.exists&&d.data().d==ti)return;await DB.doc('sk_cfg/tgrep').set({d:ti,ts:Date.now()})}
   const j=await tgMsg(c.token,c.chat,repText());if(!force){try{botpStart();tgcliStart();setTimeout(oldAuto,8000)}catch(_){}}if(force)toast(j&&j.ok===false?'Не отправилось':'✓ Отчёт отправлен в Telegram')}catch(_){if(force)toast('Ошибка отправки')}}
-setInterval(()=>{try{if(IS_OWNER&&DB&&new Date().getHours()>=20)repSend(false)}catch(_){}},5*60000);
+setInterval(()=>{try{if(IS_OWNER&&DB&&new Date(Date.now()+5*3600e3).getUTCHours()>=20)repSend(false)}catch(_){}},5*60000);
 
 function hidOpen(){const L=allItems().filter(isHid);panOpen('hidFull','🙈 Убранные детали','<div class="wks">Эти детали убраны из каталога. Нажмите «Вернуть», чтобы они снова появились.</div>'+(L.length?L.map(i=>'<div class="card aoc" style="display:flex;align-items:center;gap:10px"><div style="width:60px;flex:0 0 60px">'+svg(i.icon)+'</div><b style="flex:1">'+esc(i.name)+'</b><button class="chip on" data-unhide="'+i.id+'">↩ Вернуть</button></div>').join(''):'<div class="card empty">Ничего не убрано</div>'))}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-unhide]');if(!b)return;HIDE.delete(b.dataset.unhide);save();ownPush();renderCat();b.closest('.card').remove();toast('Деталь вернулась в каталог')});
