@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261215-1130">
+<meta name="sps-ver" content="20261215-1149">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -1614,7 +1614,7 @@ const BASE = [
 
 const UNIT = {m:'м × шт',pcs:'шт',kg:'кг',face:'м²'};
 // один заказ на кровлю и тунукабонд: строки заказа и шапка общие для обоих разделов
-const ST_SHARED=new Set(['rz_req','rz_sm2','rz_smi','rz_kr','rz_glr','rz_order','rz_head','rz_cur','rz_pre','rz_disc','rz_del','rz_prem','rz_curcol','rz_draw']);
+const ST_SHARED=new Set(['rz_pside','rz_req','rz_sm2','rz_smi','rz_kr','rz_glr','rz_order','rz_head','rz_cur','rz_pre','rz_disc','rz_del','rz_prem','rz_curcol','rz_draw']);
 const stKey=k=>(MODE=='tun'&&!ST_SHARED.has(k)?'tn_':'')+k;
 const store = {
   get(k,d){try{const v=localStorage.getItem(stKey(k));return v?JSON.parse(v):d}catch(e){return d}},
@@ -1669,20 +1669,26 @@ function isoProf(i){let P=null;const cmp=v=>{v=Math.max(0.6,Math.abs(v));return 
  else if(PTS[i.icon]&&!SHOWPIC.has(i.icon)&&!/^(dila|dilaL|kubik|nayza|tile|prof)/.test(i.icon))P=PTS[i.icon].map(q=>[q[0]/2,q[1]/2]);
  return P&&P.length>1?P:null}
 function cmp0(v){v=Math.max(0.6,Math.abs(v));return v<=12?v:12+Math.sqrt(v-12)*2.2}
-function iso3d(i){const key=(i.icon||'')+'|'+JSON.stringify(i.segs||DEFSEG[i.icon]||'');if(ISO_C[key]!==undefined)return ISO_C[key];let P=isoProf(i);if(!P)return ISO_C[key]=null;
+let PSIDE=store.get('rz_pside',{});
+function pSide(i){const d=[7,8,9,10].includes(+i.cat)?-1:1;return d*(PSIDE[i.id]==-1?-1:1)}
+function iso3d(i){const ps=pSide(i),key=(i.icon||'')+'|'+JSON.stringify(i.segs||DEFSEG[i.icon]||'')+'|'+ps;if(ISO_C[key]!==undefined)return ISO_C[key];let P=isoProf(i);if(!P)return ISO_C[key]=null;
  let mx=1e9,Mx=-1e9,my=1e9,My=-1e9;P.forEach(p=>{mx=Math.min(mx,p[0]);Mx=Math.max(Mx,p[0]);my=Math.min(my,p[1]);My=Math.max(My,p[1])});const sz=Math.max(Mx-mx,My-my,1),Ln=sz*1.5;
  // профиль в плоскости XZ (z вверх), вытягиваем по Y
  const V=P.map(p=>[p[0]-mx,0,My-p[1]]);const ry=.5,rx=-.42,pr=v=>{const X=v[0]*Math.cos(ry)-v[1]*Math.sin(ry),Y=v[0]*Math.sin(ry)+v[1]*Math.cos(ry);return [X,-(v[2]*Math.cos(rx)-Y*Math.sin(rx)),v[2]*Math.sin(rx)+Y*Math.cos(rx)]};
  const F=[];for(let j=0;j<V.length-1;j++){const a=V[j],b=V[j+1],q=[a,b,[b[0],Ln,b[2]],[a[0],Ln,a[2]]].map(pr);const dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1;const lt=.55+.45*Math.abs(dz/l*.4+(-dx/l)*.0+ (dx/l)*.6);F.push({q,d:q.reduce((s,p)=>s+p[2],0)/4,lt})}
  if(i.icon=='alPlA'&&V.length>=4){const a=V[2],b=V[3],H=cmp0(num(ALIK&&ALIK.lob||100)/10)*1.2,z=Math.min(a[2],b[2]),hm=2;[[[a[0],Ln,z],[b[0],Ln,z],[b[0],Ln,z+H],[a[0],Ln,z+H]],[[a[0],Ln,z+H],[b[0],Ln,z+H],[b[0],Ln-hm,z+H],[a[0],Ln-hm,z+H]]].forEach(P3=>{const q=P3.map(pr);F.push({q,d:q.reduce((s,p)=>s+p[2],0)/4-1e6*0,lt:1})})}
+ let AR=null;{let bj=-1,bl=0;for(let j=0;j<V.length-1;j++){const l=Math.hypot(V[j+1][0]-V[j][0],V[j+1][2]-V[j][2]);if(l>bl){bl=l;bj=j}}if(bj>=0){const a=V[bj],b=V[bj+1],dx=(b[0]-a[0])/bl,dz=(b[2]-a[2])/bl;let nx=-dz,nz=dx;if(Math.abs(nz)>0.3){if(Math.sign(nz)!=ps){nx=-nx;nz=-nz}}else{const cx=V.reduce((s,v)=>s+v[0],0)/V.length,mx2=(a[0]+b[0])/2;if((mx2+nx-cx)*(mx2-cx)<0||Math.abs(mx2+nx-cx)<Math.abs(mx2-cx)){nx=-nx;nz=-nz}if(ps<0){nx=-nx;nz=-nz}}
+   const c=[(a[0]+b[0])/2,Ln*.45,(a[2]+b[2])/2],k=sz*.55;AR=[pr([c[0]+nx*k,c[1],c[2]+nz*k]),pr(c)]}}
  F.sort((a,b)=>b.d-a.d);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;F.forEach(f=>f.q.forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}));
  const w=x1-x0,h=y1-y0,s=Math.min(56/w,36/h),ox=(60-w*s)/2-x0*s,oy=(40-h*s)/2-y0*s;
  const body=F.map(f=>{const c=Math.round(235-60*(1-f.lt));return '<polygon points="'+f.q.map(p=>(Math.round((p[0]*s+ox)*10)/10)+','+(Math.round((p[1]*s+oy)*10)/10)).join(' ')+'" fill="#fff" stroke="#1f2937" stroke-width=".7" stroke-linejoin="round"/>'}).join('');
- return ISO_C[key]='<svg viewBox="0 0 60 40" class="iso">'+body+'</svg>'}
+ let ar='';if(AR){const P0=[AR[0][0]*s+ox,AR[0][1]*s+oy],P1=[AR[1][0]*s+ox,AR[1][1]*s+oy],dx=P1[0]-P0[0],dy=P1[1]-P0[1],l=Math.hypot(dx,dy)||1,ux=dx/l,uy=dy/l,h=3.2;const r=v=>Math.round(v*10)/10;
+   ar='<line x1="'+r(P0[0])+'" y1="'+r(P0[1])+'" x2="'+r(P1[0]-ux*1.5)+'" y2="'+r(P1[1]-uy*1.5)+'" stroke="#dc2626" stroke-width="1.3" stroke-linecap="round"/><polygon points="'+r(P1[0])+','+r(P1[1])+' '+r(P1[0]-ux*h-uy*h*.6)+','+r(P1[1]-uy*h+ux*h*.6)+' '+r(P1[0]-ux*h+uy*h*.6)+','+r(P1[1]-uy*h-ux*h*.6)+'" fill="#dc2626"/>'}
+ return ISO_C[key]='<svg viewBox="-4 -4 68 48" class="iso" overflow="visible">'+body+ar+'</svg>'}
 function itemHtml(i){
   const cnt=order.filter(o=>o.itemId==i.id).length;
   return '<div class="item'+(cnt?' has':'')+'" data-add="'+i.id+'">'+(cnt?'<span class="cnt">'+cnt+'</span>':'')+
-    (cnt?'<button class="minus" data-minus="'+i.id+'">−</button>':'')+(i.id[0]=='o'?'<button class="del" data-delown="'+i.id+'">✕</button>':IS_OWNER?'<button class="del" data-hidebi="'+i.id+'" title="Убрать из каталога">✕</button>':'')+(i.pts?'<button class="del" data-editown="'+i.id+'" style="right:34px">✏</button>':IS_OWNER&&PTS[i.icon]?'<button class="del" data-editbi="'+i.id+'" style="right:34px" title="Изменить форму">✏</button>':'')+
+    (cnt?'<button class="minus" data-minus="'+i.id+'">−</button>':'')+(i.id[0]=='o'?'<button class="del" data-delown="'+i.id+'">✕</button>':IS_OWNER?'<button class="del" data-hidebi="'+i.id+'" title="Убрать из каталога">✕</button>':'')+(IS_OWNER&&iso3d(i)?'<button class="del pside" data-pside="'+i.id+'" title="Сторона краски">🎨</button>':'')+(i.pts?'<button class="del" data-editown="'+i.id+'" style="right:34px">✏</button>':IS_OWNER&&PTS[i.icon]?'<button class="del" data-editbi="'+i.id+'" style="right:34px" title="Изменить форму">✏</button>':'')+
     (iso3d(i)||svg(i.icon))+'<div>'+esc(i.name)+'</div></div>';
 }
 // ---------- Аликафон шапка: расчёт по полосам помещения ----------
@@ -1917,6 +1923,7 @@ function catClick(e,qid){
   const rg=e.target.closest('[data-rgo]');
   if(rg){roomAdd(+rg.dataset.rgo);return}
   if(e.target.closest('[data-room]'))return;
+  const psb=e.target.closest('[data-pside]');if(psb){e.stopPropagation();const id=psb.dataset.pside;if(PSIDE[id]==-1)delete PSIDE[id];else PSIDE[id]=-1;store.set('rz_pside',PSIDE);ownPush();renderCat();toast('Сторона краски перевёрнута');return}
   if(document.body.classList.contains('catEd')){const c=e.target.closest('[data-add]');if(c){const id=c.dataset.add;const ow=own.find(q=>q.id==id);if(ow){drwOpen(ow);return}const bi=BASE.find(q=>q.id==id);if(bi&&PTS[bi.icon]){drwFromBase(bi);return}toast('У этой детали нет чертежа формы — нажмите ✕ чтобы убрать, или «Нарисовать свою деталь»');return}}
   const a=e.target.closest('[data-add]');
   if(a&&REN){const it=allItems().find(i=>i.id==a.dataset.add);if(it)renOpen(it);return}
@@ -3918,9 +3925,9 @@ async function drwSave(){DRW.name=$('dwName').value.trim();DRW.cat=+$('dwCat').v
   const id=DRW.id||('o'+Date.now()),o={id,icon:'d'+id,name:DRW.name,unit:DRW.unit,cat:DRW.cat,segs:DRW.segs.map(x=>(+x.a?{v:String(x.v),d:x.d,a:+x.a}:{v:String(x.v),d:x.d})),pts:drwPts(DRW.segs)};
   const i=own.findIndex(x=>x.id==id);if(i>=0)own[i]=o;else own.push(o);if(DRW.from){HIDE.add(DRW.from);DRW.from=''}regOwn();save();ownPush();renderCat();$('mSk').classList.remove('show');toast(DRW.id?'Деталь изменена':'Деталь добавлена в каталог')}
 // свои детали — общие для всех (руководитель сохраняет, остальные получают)
-async function ownPush(){if(!IS_OWNER||!DB)return;try{await DB.doc('sk_cfg/own').set({list:own.filter(o=>o.pts),hide:[...HIDE],ts:Date.now()})}catch(_){}}
+async function ownPush(){if(!IS_OWNER||!DB)return;try{await DB.doc('sk_cfg/own').set({list:own.filter(o=>o.pts),hide:[...HIDE],pside:PSIDE,ts:Date.now()})}catch(_){}}
 function ownSync(){if(!DB)return;DB.doc('sk_cfg/own').onSnapshot(sn=>{const L=sn.exists?((sn.data()||{}).list||[]):[];let ch=false;
-  if(sn.exists){const H=(sn.data()||{}).hide;if(Array.isArray(H)&&H.join()!=[...HIDE].join()){HIDE=new Set(H);store.set('rz_hide',H);ch=true}const ids=new Set(L.map(x=>x.id)),n0=own.length;own=own.filter(o=>!o.pts||ids.has(o.id));if(own.length!=n0)ch=true}L.forEach(o=>{const i=own.findIndex(x=>x.id==o.id);if(i<0){own.push(o);ch=true}else if(JSON.stringify(own[i])!=JSON.stringify(o)){own[i]=o;ch=true}});if(ch){regOwn();save();renderCat()}},()=>{})}
+  if(sn.exists){const PS=(sn.data()||{}).pside;if(PS&&JSON.stringify(PS)!=JSON.stringify(PSIDE)){PSIDE=PS;store.set('rz_pside',PS);ch=true}const H=(sn.data()||{}).hide;if(Array.isArray(H)&&H.join()!=[...HIDE].join()){HIDE=new Set(H);store.set('rz_hide',H);ch=true}const ids=new Set(L.map(x=>x.id)),n0=own.length;own=own.filter(o=>!o.pts||ids.has(o.id));if(own.length!=n0)ch=true}L.forEach(o=>{const i=own.findIndex(x=>x.id==o.id);if(i<0){own.push(o);ch=true}else if(JSON.stringify(own[i])!=JSON.stringify(o)){own[i]=o;ch=true}});if(ch){regOwn();save();renderCat()}},()=>{})}
 regOwn();
 {const rb=$('cliRoomBox'),db=$('desBody');if(rb&&db){db.appendChild(rb);rb.open=true}}
 // ---------- установка как приложение (значок на телефоне / компьютере) ----------
@@ -6854,7 +6861,7 @@ try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',
 .tunDes .descard{margin:0;font-size:12.5px;font-weight:700}.tunDes .descard img{height:78px;width:100%;object-fit:cover}.tunDes .descard .desph{height:78px}
 #tunRoom .room img{max-height:150px!important;height:auto!important;cursor:zoom-in}#tunRoom .room img.big{max-height:none!important}#tunRoom .room img[hidden]{display:none!important}
 .tdet{margin-top:8px}.tdet summary{cursor:pointer;font-weight:800;padding:4px 0}
-body:not(.catEd) .item .del{display:none}body.catEd .item{padding-top:30px}body.catEd .item .del{position:absolute!important;top:4px!important;bottom:auto!important;width:30px;height:30px;font-size:15px;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid #e2e8f0;border-radius:8px}body.catEd .item .del[data-editbi],body.catEd .item .del[data-editown]{right:40px!important}.tedit{margin:0 0 8px}.tedit.on{background:#fef3c7;border-color:#f59e0b}
+body:not(.catEd) .item .del{display:none}body.catEd .item{padding-top:30px}body.catEd .item .del{position:absolute!important;top:4px!important;bottom:auto!important;width:30px;height:30px;font-size:15px;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid #e2e8f0;border-radius:8px}body.catEd .item .del[data-editbi],body.catEd .item .del[data-editown]{right:40px!important}body.catEd .item .del.pside{left:4px!important;right:auto!important}.tedit{margin:0 0 8px}.tedit.on{background:#fef3c7;border-color:#f59e0b}
 html.pro #steps{display:none}
 </style><script>document.addEventListener('click',e=>{const im=e.target.closest('#tunRoom .room img');if(im)im.classList.toggle('big')});</script>
 </body>
