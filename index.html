@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261215-2316">
+<meta name="sps-ver" content="20261215-2319">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -5320,7 +5320,7 @@ function palmaRects(){return (PALMA.rooms||[]).map(r=>({x:num(r.x)*1000,y:num(r.
 function palmaGeo(){const R=palmaRects();if(!R.length)return null;const P=k=>num(PALMA[k]),o=PALMA.frame=='karn'?P('ok'):P('o'),g=P('g')||785,hw=P('hw')||336;
   const inU=(x,y)=>R.some(r=>x>=r.x-0.5&&x<=r.x+r.l+0.5&&y>=r.y-0.5&&y<=r.y+r.w+0.5);
   const st=Math.max(25,Math.min(100,o/4));
-  const DG=PALMA.frame=='dila'?R.map(r=>{const g=dilaGeo(r.l/1000,r.w/1000);return g&&!g.err?{r,gin:g.gin,dg:g}:null}):null;
+  const DG=PALMA.frame=='dila'?R.map(r=>{const g=dilaGeo(r.l/1000,r.w/1000);return g&&!g.err?{r,gin:PALMA.medge===false?g.gin:(num(PALMA.mw1)||200)+g.d+(num(PALMA.mw2)||200),dg:g}:null}):null;
   const inF=DG?(x,y)=>DG.some(q=>q&&x>=q.r.x+q.gin&&x<=q.r.x+q.r.l-q.gin&&y>=q.r.y+q.gin&&y<=q.r.y+q.r.w-q.gin):(x,y)=>{if(!inU(x,y))return false;if(o<=0)return true;for(let t=-o;t<=o+1e-6;t+=st){if(!inU(x+t,y-o)||!inU(x+t,y+o)||!inU(x-o,y+t)||!inU(x+o,y+t))return false}return true};
   const bx0=Math.min(...R.map(r=>r.x)),by0=Math.min(...R.map(r=>r.y)),bx1=Math.max(...R.map(r=>r.x+r.l)),by1=Math.max(...R.map(r=>r.y+r.w));
   const c0=R[0],X0=c0.x+c0.l/2+P('sx'),Y0=c0.y+c0.w/2+P('sy');
