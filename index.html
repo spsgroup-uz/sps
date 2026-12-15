@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261215-1110">
+<meta name="sps-ver" content="20261215-1130">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -1863,7 +1863,9 @@ function roomAdd(ci,quiet){if(ci==9)return alikAdd(quiet);const g=roomPlan(ci);i
 function desCards(){const IM=typeof PALMA_IMG!='undefined'?{7:SKAT_IMG,8:DILA_IMG,10:PALMA_IMG,9:SVES_IMG,11:GL_IMG,12:ZVEZDA_IMG,13:SVES_IMG}:{};return [[7,'Скат 3D: пирамидки'],[8,'Дила: кессоны со светильниками'],[10,'Палма: ромбы со светильником'],[9,'Аликафон шапка (свес крыши)'],[11,'Потолок: середина + край на выбор'],[12,'Звезда △: треугольные пирамидки']].map(([c,n])=>'<button class="chip descard'+(CLI_DES==c?' on':'')+'" data-cdes="'+c+'">'+(IM[c]?'<img src="'+IM[c]+'" alt="">':'<span class="desph">📐</span>')+'<span>'+n+(order.some(l=>l.auto==c)?' ✓':'')+'</span></button>').join('')}
 function desRoom(){return CLI_DES==9?alikHtml()+dexHtml(9):CLI_DES==8?dilaHtml()+dexHtml(8):CLI_DES==10?palmaHtml()+dexHtml(10):CLI_DES==11?glHtml()+dexHtml(11):CLI_DES==13?'<div class="card room"><div class="rt">🏠 Свес крыши (подшивка): кассеты + тёмная стыковка, угол по диагонали</div><img src="'+SVES_IMG+'" style="display:block;width:auto;max-width:100%;margin-left:auto;margin-right:auto;max-height:340px;object-fit:contain;border-radius:10px;margin:4px auto 8px"><div class="hint">Расчёт скоро: нужны ширина свеса, шаг кассеты и ширина тёмной стыковки (или DXF).</div></div>':CLI_DES==12?'<div class="card room"><div class="rt">△ Звезда: треугольные пирамидки со светом в углах</div><img src="'+ZVEZDA_IMG+'" style="display:block;width:auto;max-width:100%;margin-left:auto;margin-right:auto;max-height:340px;object-fit:contain;border-radius:10px;margin:4px auto 8px"><div class="hint">Расчёт скоро: нужен DXF одной пирамидки (или размер стороны треугольника и высота).</div></div>':roomHtml(7)+dexHtml(7)}
 let TUNV=store.get('rz_tunv','des');
+function catEdBtn(){return IS_OWNER?'<button class="chip tedit'+(document.body.classList.contains('catEd')?' on':'')+'" data-catedit>'+(document.body.classList.contains('catEd')?'✅ Готово · нажмите на деталь — откроется её форма':'✏ Изменить / удалить детали')+'</button>':''}
 function renderCat(tgt,qid){
+  const ed=(!tgt||tgt=='catList')?catEdBtn():'';
   tgt=tgt||'catList'; qid=qid||'q';
   if(tgt=='catList'&&$('mPick').classList.contains('show')) renderCat('pList','pQ');
   const q=$(qid).value.trim().toLowerCase();
@@ -1885,14 +1887,14 @@ function renderCat(tgt,qid){
   if(MODE=='tun'&&tgt=='catList'){const tg=GROUPS.findIndex(g=>g.c.includes(7)),rg=GROUPS.findIndex(g=>!g.c.includes(7)),onT=selG==tg;
     const seg='<div class="tseg">'+'<button class="'+(onT&&TUNV=='des'?'on':'')+'" data-tunv="des">📐 Дизайны</button><button class="'+(onT&&TUNV!='des'?'on':'')+'" data-tunv="det">🧩 Детали</button><button class="'+(onT?'':'on')+'" data-g="'+rg+'">🏠 Кровля</button></div>';
     if(onT&&TUNV=='des'&&!q){const dc=[7,8,9].includes(CLI_DES)?CLI_DES:null,its=dc!=null?vis.filter(i=>i.cat==dc):[];
-      $(tgt).innerHTML=seg+'<div class="tsh">1. Выберите дизайн</div><div class="tunDes">'+desCards().replace(/<span>([^<:]+?)(?: 3D)?:[^<✓]*/g,'<span>$1').replace(/<span>Потолок/,'<span>Конструктор').replace(/<span>Звезда △/,'<span>Звезда').replace(/<span>Аликафон шапка \(свес крыши\)/,'<span>Аликафон')+'</div><div class="tsh">2. Размеры помещения → программа считает</div><div id="tunRoom">'+desRoom()+'</div>'+(its.length?'<details class="card tdet"><summary>🧩 Детали этого дизайна ('+its.length+')</summary>'+itemsHtml(its)+'</details>':'');return}
-    if(onT){const ed=IS_OWNER?'<button class="chip tedit'+(document.body.classList.contains('catEd')?' on':'')+'" data-catedit>✏ Изменить детали</button>':'';
+      $(tgt).innerHTML=seg+'<div class="tsh">1. Выберите дизайн</div><div class="tunDes">'+desCards().replace(/<span>([^<:]+?)(?: 3D)?:[^<✓]*/g,'<span>$1').replace(/<span>Потолок/,'<span>Конструктор').replace(/<span>Звезда △/,'<span>Звезда').replace(/<span>Аликафон шапка \(свес крыши\)/,'<span>Аликафон')+'</div><div class="tsh">2. Размеры помещения → программа считает</div><div id="tunRoom">'+desRoom()+'</div>'+(its.length?'<details class="card tdet"><summary>🧩 Детали этого дизайна ('+its.length+')</summary>'+ed+itemsHtml(its)+'</details>':'');return}
+    if(onT){
       let b2=body;if(!q&&selCat==10){const its=vis.filter(i=>i.cat==10),G=[['Карнизы',/карниз/i],['Стыковки',/стык/i],['Дилы',/дил/i],['Плинтусы',/плинт/i],['Кассеты и Аликафон',/кассет|алик|шапк/i],['Скат, Найза, Палма',/скат|кубик|найз|палм|ромб/i]],used=new Set();
         b2='<div class="sh">'+CATS[10]+'</div>'+G.map(([n,re])=>{const L=its.filter(i=>!used.has(i.id)&&re.test(i.name));L.forEach(i=>used.add(i.id));return L.length?'<div class="tsh">'+n+' · '+L.length+'</div>'+itemsHtml(L):''}).join('');const rest=its.filter(i=>!used.has(i.id));b2+='<div class="tsh">Другие'+(rest.length?' · '+rest.length:'')+'</div>'+itemsHtml(rest,10)}
       $(tgt).innerHTML=seg+ed+'<div class="cw"><nav class="side">'+nav+'</nav><div class="main">'+b2+'</div></div>';return}
-    $(tgt).innerHTML=seg+'<div class="cw"><nav class="side">'+nav+'</nav><div class="main">'+body+'</div></div>'+(!q&&ROOMCATS.includes(selCat)?roomHtml(selCat):'');return}
+    $(tgt).innerHTML=seg+ed+'<div class="cw"><nav class="side">'+nav+'</nav><div class="main">'+body+'</div></div>'+(!q&&ROOMCATS.includes(selCat)?roomHtml(selCat):'');return}
   const rb=!q&&tgt=='catList'&&ROOMCATS.includes(selCat)?roomHtml(selCat):'';
-  $(tgt).innerHTML=top+'<div class="cw"><nav class="side">'+nav+'</nav><div class="main">'+body+'</div></div>'+rb;
+  $(tgt).innerHTML=top+ed+'<div class="cw"><nav class="side">'+nav+'</nav><div class="main">'+body+'</div></div>'+rb;
 }
 function catClick(e,qid){
   const tv=e.target.closest('[data-tunv]');if(tv){TUNV=tv.dataset.tunv;store.set('rz_tunv',TUNV);const tg=GROUPS.findIndex(g=>g.c.includes(7));if(selG!=tg){selG=tg;store.set('rz_g',selG);selCat=GROUPS[selG].c[0]}renderCat();return}
@@ -1915,6 +1917,7 @@ function catClick(e,qid){
   const rg=e.target.closest('[data-rgo]');
   if(rg){roomAdd(+rg.dataset.rgo);return}
   if(e.target.closest('[data-room]'))return;
+  if(document.body.classList.contains('catEd')){const c=e.target.closest('[data-add]');if(c){const id=c.dataset.add;const ow=own.find(q=>q.id==id);if(ow){drwOpen(ow);return}const bi=BASE.find(q=>q.id==id);if(bi&&PTS[bi.icon]){drwFromBase(bi);return}toast('У этой детали нет чертежа формы — нажмите ✕ чтобы убрать, или «Нарисовать свою деталь»');return}}
   const a=e.target.closest('[data-add]');
   if(a&&REN){const it=allItems().find(i=>i.id==a.dataset.add);if(it)renOpen(it);return}
   if(a){addLine(a.dataset.add); if(curTab=='cli')renderCli()}
@@ -6851,7 +6854,7 @@ try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',
 .tunDes .descard{margin:0;font-size:12.5px;font-weight:700}.tunDes .descard img{height:78px;width:100%;object-fit:cover}.tunDes .descard .desph{height:78px}
 #tunRoom .room img{max-height:150px!important;height:auto!important;cursor:zoom-in}#tunRoom .room img.big{max-height:none!important}#tunRoom .room img[hidden]{display:none!important}
 .tdet{margin-top:8px}.tdet summary{cursor:pointer;font-weight:800;padding:4px 0}
-body:not(.catEd) .item .del{display:none}.tedit{margin:0 0 8px}.tedit.on{background:#fef3c7;border-color:#f59e0b}
+body:not(.catEd) .item .del{display:none}body.catEd .item{padding-top:30px}body.catEd .item .del{position:absolute!important;top:4px!important;bottom:auto!important;width:30px;height:30px;font-size:15px;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid #e2e8f0;border-radius:8px}body.catEd .item .del[data-editbi],body.catEd .item .del[data-editown]{right:40px!important}.tedit{margin:0 0 8px}.tedit.on{background:#fef3c7;border-color:#f59e0b}
 html.pro #steps{display:none}
 </style><script>document.addEventListener('click',e=>{const im=e.target.closest('#tunRoom .room img');if(im)im.classList.toggle('big')});</script>
 </body>
