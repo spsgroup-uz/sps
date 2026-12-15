@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261215-1109">
+<meta name="sps-ver" content="20261215-1110">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -1400,7 +1400,7 @@ lbK:'M17.6 33.7 L17.5 33.7 L16.0 35.2 L16.0 36.0 L4.8 36.0 L4.8 35.2 L5.0 35.2 L
   own:'M10 20 L50 20 M30 6 L30 34'
 };
 // точки профилей, у которых можно вписать размер каждого сгиба
-const DEFSEG={lbK:[62.5],lbK4:[41.5],lbN:[12.5],lbS22:[22.08],lbS20:[20.06],lbDk:[62.44],lbDl:[62.44],lbNz:[62.0],lbNzP:[62.0],lbNs:[34.88],lbNsZ:[34.88],lbP175:[17.5],lbP150:[15.0],lbP200:[20.0],lbP221:[22.08],lbP208:[20.76],lbP239:[23.91],lbP242:[24.21],lbP279:[27.91],lbP309:[30.91],lbP310:[31.01],lbP355:[35.51],lbP380:[38.01],lbP410:[41.01],lbP415:[41.51],lbP417:[41.7],alKosh:[10,2,7,7,7,3,2],alKarn:[4,3,2,3,6,6,2,1],alPlint:[5,4,3.5,2,1],alKas:[1.5,10,125,1.5],alPlA:[1.5,3,53.4,3,1.5],alPlB:[1.5,1.5,6.5,1.5,1.5],stKarn:[3,2,2,2,6,6,2,1],srKarn:[3,6,2,6,6,6,2,1],polStyk:[1,12,2,2,2],styk:[2,2,2,10,2,2,2]};
+const DEFSEG={lbK:[62.5],lbK4:[41.5],lbN:[12.5],lbS22:[22.08],lbS20:[20.06],lbDk:[62.44],lbDl:[62.44],lbNz:[62.0],lbNzP:[62.0],lbNs:[34.88],lbNsZ:[34.88],lbP175:[17.5],lbP150:[15.0],lbP200:[20.0],lbP221:[22.08],lbP208:[20.76],lbP239:[23.91],lbP242:[24.21],lbP279:[27.91],lbP309:[30.91],lbP310:[31.01],lbP355:[35.51],lbP380:[38.01],lbP410:[41.01],lbP415:[41.51],lbP417:[41.7],alKosh:[10,2,7,7,7,3,3],alKarn:[4,3,2,3,6,6,2,1],alPlint:[5,4,3.5,2,1],alKas:[1.5,10,125,1.5],alPlA:[1.5,3,53.4,3,1.5],alPlB:[1.5,1.5,6.5,1.5,1.5],stKarn:[3,2,2,2,6,6,2,1],srKarn:[3,6,2,6,6,6,2,1],polStyk:[1,12,2,2,2],styk:[2,2,2,10,2,2,2]};
 const SHOWPIC=new Set(['dila','dilaL','kubik','nayza']);
 const PTS = {
   alKosh:[[8,3],[8,12],[13,12],[13,20],[22,31],[34,31],[34,25],[42,25]],
@@ -1668,11 +1668,13 @@ function isoProf(i){let P=null;const cmp=v=>{v=Math.max(0.6,Math.abs(v));return 
  else if(PTS[i.icon]&&DEFSEG[i.icon]&&PTS[i.icon].length==DEFSEG[i.icon].length+1){const Q=PTS[i.icon];let x=0,y=0;P=[[0,0]];for(let j=0;j<Q.length-1;j++){const dx=Q[j+1][0]-Q[j][0],dy=Q[j+1][1]-Q[j][1],l=Math.hypot(dx,dy)||1,v=cmp(num(DEFSEG[i.icon][j]));x+=dx/l*v;y+=dy/l*v;P.push([x,y])}}
  else if(PTS[i.icon]&&!SHOWPIC.has(i.icon)&&!/^(dila|dilaL|kubik|nayza|tile|prof)/.test(i.icon))P=PTS[i.icon].map(q=>[q[0]/2,q[1]/2]);
  return P&&P.length>1?P:null}
+function cmp0(v){v=Math.max(0.6,Math.abs(v));return v<=12?v:12+Math.sqrt(v-12)*2.2}
 function iso3d(i){const key=(i.icon||'')+'|'+JSON.stringify(i.segs||DEFSEG[i.icon]||'');if(ISO_C[key]!==undefined)return ISO_C[key];let P=isoProf(i);if(!P)return ISO_C[key]=null;
  let mx=1e9,Mx=-1e9,my=1e9,My=-1e9;P.forEach(p=>{mx=Math.min(mx,p[0]);Mx=Math.max(Mx,p[0]);my=Math.min(my,p[1]);My=Math.max(My,p[1])});const sz=Math.max(Mx-mx,My-my,1),Ln=sz*1.5;
  // профиль в плоскости XZ (z вверх), вытягиваем по Y
  const V=P.map(p=>[p[0]-mx,0,My-p[1]]);const ry=.5,rx=-.42,pr=v=>{const X=v[0]*Math.cos(ry)-v[1]*Math.sin(ry),Y=v[0]*Math.sin(ry)+v[1]*Math.cos(ry);return [X,-(v[2]*Math.cos(rx)-Y*Math.sin(rx)),v[2]*Math.sin(rx)+Y*Math.cos(rx)]};
  const F=[];for(let j=0;j<V.length-1;j++){const a=V[j],b=V[j+1],q=[a,b,[b[0],Ln,b[2]],[a[0],Ln,a[2]]].map(pr);const dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1;const lt=.55+.45*Math.abs(dz/l*.4+(-dx/l)*.0+ (dx/l)*.6);F.push({q,d:q.reduce((s,p)=>s+p[2],0)/4,lt})}
+ if(i.icon=='alPlA'&&V.length>=4){const a=V[2],b=V[3],H=cmp0(num(ALIK&&ALIK.lob||100)/10)*1.2,z=Math.min(a[2],b[2]),hm=2;[[[a[0],Ln,z],[b[0],Ln,z],[b[0],Ln,z+H],[a[0],Ln,z+H]],[[a[0],Ln,z+H],[b[0],Ln,z+H],[b[0],Ln-hm,z+H],[a[0],Ln-hm,z+H]]].forEach(P3=>{const q=P3.map(pr);F.push({q,d:q.reduce((s,p)=>s+p[2],0)/4-1e6*0,lt:1})})}
  F.sort((a,b)=>b.d-a.d);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;F.forEach(f=>f.q.forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}));
  const w=x1-x0,h=y1-y0,s=Math.min(56/w,36/h),ox=(60-w*s)/2-x0*s,oy=(40-h*s)/2-y0*s;
  const body=F.map(f=>{const c=Math.round(235-60*(1-f.lt));return '<polygon points="'+f.q.map(p=>(Math.round((p[0]*s+ox)*10)/10)+','+(Math.round((p[1]*s+oy)*10)/10)).join(' ')+'" fill="#fff" stroke="#1f2937" stroke-width=".7" stroke-linejoin="round"/>'}).join('');
