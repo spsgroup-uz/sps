@@ -5354,7 +5354,7 @@ function palmaPer(R){let p=0;R.forEach(r=>p+=2*(r.l+r.w));const ov=(a0,a1,b0,b1)
     if(Math.abs(a.y+a.w-b.y)<1||Math.abs(b.y+b.w-a.y)<1)p-=2*ov(a.x,a.x+a.l,b.x,b.x+b.l);
     if(Math.abs(a.x+a.l-b.x)<1||Math.abs(b.x+b.l-a.x)<1)p-=2*ov(a.y,a.y+a.w,b.y,b.y+b.w)}return p/1000}
 function palmaMeters(G){if(!G)return [];const per=palmaPer(G.R),z=num(ALIK.zap)||3,m=Math.round((per+z)*100)/100;
-  if(PALMA.frame=='dila'){if(PALMA.medge===false)return [];return [['stKarn','Стенной карниз (край мастера)',m],['styk','Стыковка (край мастера)',m],['srKarn','Карниз средний (край мастера)',m]].map(([ic,nm,m])=>({ic,nm,m,n:Math.ceil(m/4-1e-9)}))}
+  if(PALMA.frame=='dila'){if(PALMA.medge===false)return [];return [['stKarn','Стенной карниз (край мастера)',m],['polStyk','Стыковка односторонняя (край мастера)',m],['styk','Стыковка (край мастера)',m],['srKarn','Карниз средний (край мастера)',m]].map(([ic,nm,m])=>({ic,nm,m,n:Math.ceil(m/4-1e-9)}))}
   if(PALMA.frame!='karn')return [];
   return [['alPlint','Плинтус',m],['alKarn','Карниз',m]].map(([ic,nm,m])=>({ic,nm,m,n:Math.ceil(m/4-1e-9)}))}
 // аликафон по периметру: одна полоса = ширина отступа × периметр
