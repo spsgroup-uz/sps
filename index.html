@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261215-1616">
+<meta name="sps-ver" content="20261215-1625">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -2657,8 +2657,9 @@ function renderCli(){
   if(!order.length){$('cliList').innerHTML='<div class="card empty">Нажмите «+ Добавить строку» и выберите деталь.</div>'+jalCliHtml();renderCliTot();return}
   const idx=order.map((l,i)=>i), A=idx.filter(i=>isSheet(order[i])), B=idx.filter(i=>isGroup(order[i])), C=idx.filter(i=>!isSheet(order[i])&&!isGroup(order[i])&&order[i].unit!='face'), F=idx.filter(i=>order[i].unit=='face');
   let h='';
-  if(A.length||B.length) h+=xlTable(A,B);
+  if(A.length){ h+='<div class="sh">Черепица и профнастил</div>'; idsOf(A).forEach(id=>{h+=sizeCard(id,A.filter(i=>order[i].itemId==id),true)}) }
   const hasPc=order.some(l=>pcMat(l));
+  if(B.length){ h+='<div class="sh">Доборные элементы</div>'; idsOf(B).forEach(id=>{h+=sizeCard(id,B.filter(i=>order[i].itemId==id),false)}); }
   const gtotH=(B.length||hasPc)?'<div class="card cl gtot" id="gTot">'+grpTotHtml()+'</div>':'';
   if(B.length) h+=gtotH;
   if(F.length) h+='<div class="sh">Тунукабонд — кассеты</div>'+F.map(i=>cliCard(order[i],i)).join('');
