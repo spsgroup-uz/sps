@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261215-1629">
+<meta name="sps-ver" content="20261215-2244">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -1900,7 +1900,7 @@ function renderCat(tgt,qid){
   if(MODE=='tun'&&tgt=='catList'){const tg=GROUPS.findIndex(g=>g.c.includes(7)),rg=GROUPS.findIndex(g=>!g.c.includes(7)),onT=selG==tg;
     const seg='<div class="tseg">'+'<button class="'+(onT&&TUNV=='des'?'on':'')+'" data-tunv="des">📐 Дизайны</button><button class="'+(onT&&TUNV!='des'?'on':'')+'" data-tunv="det">🧩 Детали</button><button class="'+(onT?'':'on')+'" data-g="'+rg+'">🏠 Кровля</button></div>';
     if(onT&&TUNV=='des'&&!q){const dc=[7,8,9].includes(CLI_DES)?CLI_DES:null,its=dc!=null?vis.filter(i=>i.cat==dc):[];
-      $(tgt).innerHTML=seg+'<div class="tsh">1. Выберите дизайн</div><div class="tunDes">'+desCards().replace(/<span>([^<:]+?)(?: 3D)?:[^<✓]*/g,'<span>$1').replace(/<span>Потолок/,'<span>Конструктор').replace(/<span>Звезда △/,'<span>Звезда').replace(/<span>Аликафон шапка \(свес крыши\)/,'<span>Аликафон')+'</div><div class="tsh">2. Размеры помещения → программа считает</div><div id="tunRoom">'+desRoom()+'</div>'+(its.length?'<details class="card tdet"><summary>🧩 Детали этого дизайна ('+its.length+')</summary>'+ed+itemsHtml(its)+'</details>':'');return}
+      $(tgt).innerHTML=seg+'<div class="tsh">1. Выберите дизайн</div><div class="tunDes">'+desCards().replace(/<span>([^<:]+?)(?: 3D)?:[^<✓]*/g,'<span>$1').replace(/<span>Потолок/,'<span>Конструктор').replace(/<span>Звезда △/,'<span>Звезда').replace(/<span>Аликафон шапка \(свес крыши\)/,'<span>Аликафон')+'</div><div class="tsh" style="display:flex;align-items:center;gap:8px">2. Размеры помещения → программа считает<button class="chip" data-desreal style="margin-left:auto;background:#059669;color:#fff;border-color:#059669">🏠 Живое 3D</button></div><div id="tunRoom">'+desRoom()+'</div>'+(its.length?'<details class="card tdet"><summary>🧩 Детали этого дизайна ('+its.length+')</summary>'+ed+itemsHtml(its)+'</details>':'');return}
     if(onT){
       let b2=body;if(!q&&selCat==10){const its=vis.filter(i=>i.cat==10),G=[['Карнизы',/карниз/i],['Стыковки',/стык/i],['Дилы',/дил/i],['Плинтусы',/плинт/i],['Кассеты и Аликафон',/кассет|алик|шапк/i],['Скат, Найза, Палма',/скат|кубик|найз|палм|ромб/i]],used=new Set();
         b2='<div class="sh">'+CATS[10]+'</div>'+G.map(([n,re])=>{const L=its.filter(i=>!used.has(i.id)&&re.test(i.name));L.forEach(i=>used.add(i.id));return L.length?'<div class="tsh">'+n+' · '+L.length+'</div>'+itemsHtml(L):''}).join('');const rest=its.filter(i=>!used.has(i.id));b2+='<div class="tsh">Другие'+(rest.length?' · '+rest.length:'')+'</div>'+itemsHtml(rest,10)}
@@ -4400,7 +4400,7 @@ function krHtml(){const g=krCalc(),fl=(k,t,ph)=>'<label>'+t+'<input data-kr="'+k
   '<tr style="border-top:1px solid var(--line)"><td>Саморезы кровельные</td><td>≈ 8 на м²</td><td>'+g.scr+'</td></tr></table>';
 h+=krRafHtml(g);
  h+='<div style="font-size:12px;color:var(--mut);margin-top:4px">Лист = стропило + 50 мм выпуск. Доборы с нахлёстом '+fmt(num(KR.dov)||0)+' мм.</div>';
- h+='<div class="rw2" style="margin-top:8px"><button type="button" class="chip" data-ksopen style="background:#b45309;color:#fff;border-color:#b45309">🏗 Чертежи по этапам</button><button type="button" class="chip" data-krsh style="background:#7c3aed;color:#fff;border-color:#7c3aed">📲 3D клиенту</button><button type="button" class="chip" data-kr3d>🧊 3D проект (DXF)</button><button type="button" class="chip" data-krpr>🖨 Печать</button><button type="button" class="chip" data-krord style="background:#16a34a;color:#fff;border-color:#16a34a">➕ В заказ</button></div>';
+ h+='<div class="rw2" style="margin-top:8px"><button type="button" class="chip" data-ksopen style="background:#b45309;color:#fff;border-color:#b45309">🏗 Чертежи по этапам</button><button type="button" class="chip" data-krreal style="background:#059669;color:#fff;border-color:#059669">🏠 Живое 3D</button><button type="button" class="chip" data-krsh style="background:#7c3aed;color:#fff;border-color:#7c3aed">📲 3D клиенту</button><button type="button" class="chip" data-kr3d>🧊 3D проект (DXF)</button><button type="button" class="chip" data-krpr>🖨 Печать</button><button type="button" class="chip" data-krord style="background:#16a34a;color:#fff;border-color:#16a34a">➕ В заказ</button></div>';
  return h}
 // ----- Стропильная система, материалы и работа мастера -----
 function krRaf(g){if(!g)return null;const st=Math.max(300,num(KR.rs)||600)/1000,L=g.L/1000,W=g.W/1000,Lr=g.Lr/1000,Wr=g.Wr/1000;const it=[];let raf=0,lath=0,rid=0,hips=0,rig=0,poles=0,cnt=0,film=0;
@@ -5762,7 +5762,7 @@ function glHtml(){const G=glGeo(),Wd=num(store.get('rz_dxfw','1250'))||1250;let 
     h+='<div style="font-size:13px;font-weight:700;margin:12px 0 4px">4. Расчёт деталей</div>'+     '<table class="rtab">'+P.map(p=>{const b=p.k=='lamp'?null:nestM({w:p.w,L:p.h,n:p.n},Wd);if(p.k!='gold'&&b)tot+=b.m;return '<tr><td>'+esc(p.nm)+'<div style="font-size:11px;color:var(--mut)">'+esc(p.col)+' · заготовка '+fmt(p.w)+' × '+fmt(p.h)+' мм</div>'+cutLine(p,Wd)+'</td><td><b>'+p.n+' шт</b><div style="font-size:11px;color:var(--mut)">'+(b&&p.k!='gold'?fmt(Math.round(b.m*100)/100)+' пог. м':p.k=='lamp'?'покупная':p.k=='gold'?fmt(Math.round(p.n*p.h/10)/100)+' м':'')+'</div></td></tr>'}).join('')+
      (()=>{const E=glEdge(G);if(!E)return '';if(E.karn)return E.karn.map(x=>'<tr><td>'+x.nm+'<div style="font-size:11px;color:var(--mut)">периметр + запас · по 4 м</div></td><td><b>'+fmt(x.m)+' м</b><div style="font-size:11px;color:var(--mut)">'+x.n+' шт</div></td></tr>').join('');const ag=E.alik;if(!ag)return '';return '<tr class="grp"><td colspan="2">Аликафон по краю '+fmt(Math.round(ag.SL*100)/100)+' м</td></tr>'+ag.P.map(x=>'<tr><td>'+x.nm+'</td><td><b>'+fmt(x.m)+' м</b></td></tr>').join('')+ag.pa.concat(ag.pb||[]).map(x=>'<tr><td>'+x.nm+'</td><td><b>'+x.n+' шт</b></td></tr>').join('')})()+
      '<tr><td><b>Металл (рулон '+fmt(Wd/1000)+' м)</b></td><td><b>'+fmt(Math.round(tot*100)/100)+' пог. м</b><div style="font-size:11px;color:var(--mut)">'+fmt(Math.round(P.filter(p=>p.k!="gold"&&p.k!="lamp").reduce((a,p)=>a+p.w*p.h*p.n,0)/1e4)/100)+' м²</div></td></tr></table>'+
-     '<div class="rw2" style="margin-top:8px"><button class="pri" data-glgo>'+(order.some(l=>l.auto==11)?'✓ В заказе — обновить':'+ В заказ')+'</button><button class="chip on" data-gldxf>📐 DXF: план + детали</button><button class="chip" data-gl3d>🧊 3D проект</button><button class="chip" data-glsh style="background:#7c3aed;color:#fff;border-color:#7c3aed">📲 3D клиенту</button><button class="chip" data-glprint>🖨 Печать расчёта</button></div>'+glRafHtml()}
+     '<div class="rw2" style="margin-top:8px"><button class="pri" data-glgo>'+(order.some(l=>l.auto==11)?'✓ В заказе — обновить':'+ В заказ')+'</button><button class="chip on" data-gldxf>📐 DXF: план + детали</button><button class="chip" data-gl3d>🧊 3D проект</button><button class="chip" data-glreal style="background:#059669;color:#fff;border-color:#059669">🏠 Живое 3D</button><button class="chip" data-glsh style="background:#7c3aed;color:#fff;border-color:#7c3aed">📲 3D клиенту</button><button class="chip" data-glprint>🖨 Печать расчёта</button></div>'+glRafHtml()}
   return h+'</div>'}
 function glEdge(G){if(!G||!G.edge)return null;const per=2*(G.L+G.W)/1000;
   if(G.edge=='karn'){const z=num(ALIK.zap)||3,m=Math.round((per+z)*100)/100;return {karn:[['alPlint','Плинтус',m],['alKarn','Карниз',m]].map(([ic,nm,m])=>({ic,nm,m,n:Math.ceil(m/4-1e-9)}))}}
@@ -6959,5 +6959,118 @@ window.addEventListener('keydown',e=>{if(!DRW.draw||!document.querySelector('[da
 #shvFull .shf-bar{padding:6px 10px;gap:6px}#shvFull .shf-bar b{font-size:13px}#shvFull .shf-bar button{min-width:34px;height:32px;font-size:16px;border-radius:8px}
 #shvFull .chk{font-size:12px;padding:4px 9px}
 #shvFull .chk-go{padding:6px 10px calc(6px + env(safe-area-inset-bottom))}#shvFull .chk-go button{padding:10px;font-size:15px;border-radius:10px}
-</style></body>
+</style><style>
+#r3Ov{position:fixed;inset:0;z-index:99996;background:#0b1220;display:flex;flex-direction:column}
+@media(min-width:800px){#r3Ov{inset:4vh auto auto 50%;transform:translateX(-50%);width:min(1100px,94vw);height:90vh;border-radius:16px;overflow:hidden;box-shadow:0 0 0 100vmax rgba(15,23,42,.6)}}
+#r3Ov .r3bar{display:flex;align-items:center;gap:6px;padding:7px 10px;background:#111827;color:#fff}
+#r3Ov .r3bar b{flex:1;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#r3Ov .r3bar button{min-width:36px;height:34px;border:0;border-radius:9px;background:#fff;color:#111827;font-size:16px;font-weight:800;cursor:pointer}
+#r3Ov .r3c{display:flex;align-items:center;gap:5px;font-size:12px;color:#cbd5e1;max-width:40%;overflow:hidden;white-space:nowrap}#r3Ov .r3c i{width:16px;height:16px;border-radius:4px;border:1px solid #fff;flex:none}
+#r3Ov .r3cv{flex:1;position:relative;min-height:0}#r3Ov .r3cv canvas{display:block;width:100%!important;height:100%!important;touch-action:none}
+#r3Ov .r3ld{color:#cbd5e1;display:flex;align-items:center;justify-content:center;height:100%;font-weight:700}
+#r3Ov .r3hint{font-size:12px;color:#94a3b8;text-align:center;padding:5px}
+</style><script>
+// ===== Живое 3D (three.js): крыша и потолок по размерам клиента =====
+let R3P=null,R3=null;
+function r3Load(){if(window.THREE&&THREE.OrbitControls)return Promise.resolve();if(R3P)return R3P;
+ const ld=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Нет интернета для 3D'));document.head.appendChild(s)});
+ R3P=ld('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js').then(()=>ld('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js')).catch(e=>{R3P=null;throw e});return R3P}
+function r3Hex(){try{const c=curCol();if(c&&c[2])return c[2]}catch(_){}return '#3b3f45'}
+function r3Tex(kind){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,256,256);
+ if(kind=='tile'){for(let r=0;r<4;r++){const y0=r*64;const g=x.createLinearGradient(0,y0,0,y0+64);g.addColorStop(0,'#ffffff');g.addColorStop(.75,'#d9d9d9');g.addColorStop(.86,'#8a8a8a');g.addColorStop(1,'#f2f2f2');x.fillStyle=g;x.fillRect(0,y0,256,64);
+   for(let k=0;k<4;k++){const g2=x.createLinearGradient(k*64,0,k*64+64,0);g2.addColorStop(0,'rgba(0,0,0,.16)');g2.addColorStop(.5,'rgba(255,255,255,.12)');g2.addColorStop(1,'rgba(0,0,0,.16)');x.fillStyle=g2;x.fillRect(k*64,y0,64,64)}}}
+ else if(kind=='prof'){for(let k=0;k<4;k++){const a=k*64;const g=x.createLinearGradient(a,0,a+64,0);g.addColorStop(0,'#cfcfcf');g.addColorStop(.12,'#ffffff');g.addColorStop(.3,'#ffffff');g.addColorStop(.38,'#9d9d9d');g.addColorStop(.62,'#e6e6e6');g.addColorStop(.7,'#bdbdbd');g.addColorStop(.82,'#ffffff');g.addColorStop(1,'#cfcfcf');x.fillStyle=g;x.fillRect(a,0,64,256)}}
+ else if(kind=='plaster'){const d=x.getImageData(0,0,256,256);for(let i=0;i<d.data.length;i+=4){const v=232+Math.random()*23;d.data[i]=d.data[i+1]=d.data[i+2]=v}x.putImageData(d,0,0)}
+ else if(kind=='floor'){for(let i=0;i<8;i++)for(let j=0;j<8;j++){const v=200+((i+j)%2)*25+Math.random()*10;x.fillStyle='rgb('+v+','+(v-12)+','+(v-30)+')';x.fillRect(i*32,j*32,32,32)}x.strokeStyle='rgba(0,0,0,.12)';for(let i=0;i<=8;i++){x.beginPath();x.moveTo(i*32,0);x.lineTo(i*32,256);x.moveTo(0,i*32);x.lineTo(256,i*32);x.stroke()}}
+ else if(kind=='grass'){const d=x.getImageData(0,0,256,256);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*40;d.data[i]=88+v*.5;d.data[i+1]=128+v;d.data[i+2]=70+v*.3}x.putImageData(d,0,0)}
+ const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t}
+// полигон (мм) → треугольники с UV в метрах (u вдоль низа, v вверх по скату)
+function r3Geo(P,rep){const V=P.map(p=>new THREE.Vector3(p[0]/1000,p[2]/1000,-p[1]/1000));if(V.length<3)return null;
+ const n=new THREE.Vector3();for(let i=0;i<V.length;i++){const a=V[i],b=V[(i+1)%V.length];n.x+=(a.y-b.y)*(a.z+b.z);n.y+=(a.z-b.z)*(a.x+b.x);n.z+=(a.x-b.x)*(a.y+b.y)}if(n.length()<1e-9)return null;n.normalize();
+ let u=new THREE.Vector3(0,1,0).cross(n);if(u.length()<1e-3)u=new THREE.Vector3(1,0,0);u.normalize();const v=n.clone().cross(u).normalize();
+ const p2=V.map(q=>new THREE.Vector2(q.dot(u),q.dot(v)));let tri;try{tri=THREE.ShapeUtils.triangulateShape(p2,[])}catch(_){tri=[]}if(!tri.length)for(let i=1;i<V.length-1;i++)tri.push([0,i,i+1]);
+ const pos=[],uv=[];tri.forEach(t=>t.forEach(k=>{pos.push(V[k].x,V[k].y,V[k].z);uv.push(p2[k].x/rep,p2[k].y/rep)}));
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeVertexNormals();return g}
+function r3Close(){if(R3){try{cancelAnimationFrame(R3.raf);R3.ren.dispose()}catch(_){}R3=null}const o=$('r3Ov');if(o)o.remove();document.body.style.overflow=''}
+async function real3dOpen(o){r3Close();const ov=document.createElement('div');ov.id='r3Ov';
+ ov.innerHTML='<div class="r3bar"><b>'+esc(o.title||'3D')+'</b><span class="r3c"><i style="background:'+r3Hex()+'"></i>'+esc((()=>{try{return $('hColor').value}catch(_){return ''}})())+'</span><button data-r3light title="День / вечер">☀️</button><button data-r3shot title="Снимок">📷</button>'+(o.share?'<button data-r3share title="Клиенту">📤</button>':'')+'<button data-r3x>✕</button></div><div class="r3cv"><div class="r3ld">Загружаю 3D…</div></div><div class="r3hint">Крутите пальцем или мышкой · два пальца / колесо — ближе</div>';
+ document.body.appendChild(ov);document.body.style.overflow='hidden';
+ try{await r3Load()}catch(e){ov.querySelector('.r3ld').textContent='Не удалось загрузить 3D: нужен интернет';return}
+ if(!document.body.contains(ov))return;const box=ov.querySelector('.r3cv');box.innerHTML='';
+ const W=box.clientWidth,H=box.clientHeight,ren=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});ren.setPixelRatio(Math.min(2,window.devicePixelRatio||1));ren.setSize(W,H);ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.05;box.appendChild(ren.domElement);
+ const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(o.kind=='ceil'?70:40,W/H,0.05,500),ctl=new THREE.OrbitControls(cam,ren.domElement);ctl.enableDamping=true;
+ const col=new THREE.Color(r3Hex()).convertSRGBToLinear(),T={};const tex=(k,rep)=>{const t=(T[k]=T[k]||r3Tex(k));return t};
+ const mats={};const M=(key,mk)=>mats[key]=mats[key]||mk();
+ const metal=(k)=>M('m_'+k,()=>new THREE.MeshStandardMaterial({color:col,map:k?tex(k):null,metalness:.45,roughness:.38,side:THREE.DoubleSide}));
+ const flat=(c,k,r)=>M('f_'+c+k,()=>new THREE.MeshStandardMaterial({color:new THREE.Color(c).convertSRGBToLinear(),map:k?tex(k):null,metalness:0,roughness:r==null?.9:r,side:THREE.DoubleSide}));
+ const grp=new THREE.Group();sc.add(grp);let bb=new THREE.Box3();
+ (o.faces||[]).forEach(f=>{const ly=(f.ly||'').replace(/_\d+$/,'');let m,rep=1;
+  if(o.kind=='roof'){if(ly=='SKAT'){m=metal(o.lowTile===false?'prof':'tile');rep=1.05}else if(ly=='VERH'||ly=='DOMIK'){m=metal('prof');rep=1.1}else if(ly=='KARNIZ'||ly=='ARKA')m=M('dk',()=>new THREE.MeshStandardMaterial({color:col.clone().multiplyScalar(.55),metalness:.5,roughness:.35,side:THREE.DoubleSide}));else if(ly=='PROEM')m=M('gl',()=>new THREE.MeshStandardMaterial({color:0x1d3557,metalness:.9,roughness:.08,side:THREE.DoubleSide}));else if(ly=='DOMIKF')m=flat('#9ca3af');else{m=flat('#efe6d8','plaster');rep=2}}
+  else{if(ly=='KASSETA'){const n=+((f.ly||'').split('_')[1]||1);m=M('k'+n,()=>new THREE.MeshStandardMaterial({color:n==2?col.clone().multiplyScalar(.92):n==3?col.clone().multiplyScalar(.97):col,metalness:.25,roughness:.32,side:THREE.DoubleSide}))}
+   else if(ly=='FRAME'||ly=='FRAME2')m=M('fr'+ly,()=>new THREE.MeshStandardMaterial({color:col.clone().multiplyScalar(ly=='FRAME'?1:.95),metalness:.25,roughness:.3,side:THREE.DoubleSide}));
+   else if(ly=='DARK')m=M('dark',()=>new THREE.MeshStandardMaterial({color:0x0b0b0c,roughness:.9,side:THREE.DoubleSide}));
+   else if(ly=='GOLD')m=M('gold',()=>new THREE.MeshStandardMaterial({color:0xe0b23a,emissive:0x6b4c0c,metalness:.7,roughness:.25,side:THREE.DoubleSide}));
+   else if(ly=='PLITA')m=flat('#2b2b2b');else{m=flat('#eadfbf','plaster');rep=2}}
+  const g=r3Geo(f.p,rep);if(!g)return;const me=new THREE.Mesh(g,m);me.castShadow=me.receiveShadow=true;grp.add(me)});
+ bb.setFromObject(grp);const c=bb.getCenter(new THREE.Vector3()),sz=bb.getSize(new THREE.Vector3()),R=Math.max(sz.x,sz.y,sz.z);
+ const hemi=new THREE.HemisphereLight(0xdbeafe,0x6b7280,.75),sun=new THREE.DirectionalLight(0xfff4e0,1.6);sc.add(hemi,sun);
+ if(o.kind=='roof'){const sky=document.createElement('canvas');sky.width=2;sky.height=256;const sx=sky.getContext('2d'),gg=sx.createLinearGradient(0,0,0,256);gg.addColorStop(0,'#6fa8dc');gg.addColorStop(.6,'#cfe3f5');gg.addColorStop(1,'#f3f6f9');sx.fillStyle=gg;sx.fillRect(0,0,2,256);sc.background=new THREE.CanvasTexture(sky);sc.background.encoding=THREE.sRGBEncoding;
+  const gt=tex('grass');gt.repeat.set(R*2,R*2);const gr=new THREE.Mesh(new THREE.PlaneGeometry(R*12,R*12),new THREE.MeshStandardMaterial({map:gt,roughness:1}));gr.rotation.x=-Math.PI/2;gr.position.set(c.x,bb.min.y-0.01,c.z);gr.receiveShadow=true;sc.add(gr);
+  const pv=new THREE.Mesh(new THREE.PlaneGeometry(sz.x+3,sz.z+3),flat('#c9c2b6'));pv.rotation.x=-Math.PI/2;pv.position.set(c.x,bb.min.y,c.z);pv.receiveShadow=true;sc.add(pv);
+  sun.position.set(c.x+R*1.2,bb.max.y+R*1.6,c.z+R*1.0);cam.position.set(c.x+R*1.15,bb.min.y+R*.75,c.z+R*1.45);ctl.target.set(c.x,bb.min.y+sz.y*.45,c.z);ctl.maxPolarAngle=Math.PI/2-0.03;ctl.minDistance=R*.4;ctl.maxDistance=R*5}
+ else{sc.background=new THREE.Color(0x1f2937);const ft=tex('floor');ft.repeat.set(sz.x/0.6,sz.z/0.6);const fl=new THREE.Mesh(new THREE.PlaneGeometry(sz.x,sz.z),new THREE.MeshStandardMaterial({map:ft,roughness:.55,metalness:.05}));fl.rotation.x=-Math.PI/2;fl.position.set(c.x,bb.min.y+0.002,c.z);fl.receiveShadow=true;sc.add(fl);
+  hemi.intensity=.6;sun.intensity=.35;sun.position.set(c.x,bb.min.y+.3,c.z+sz.z);
+  const LD=o.led&&o.led.length?o.led:(()=>{const a=[],ny=Math.max(1,Math.round(sz.z/2.2)),nx=Math.max(1,Math.round(sz.x/2.2));for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)a.push([bb.min.x+(i+.5)*sz.x/nx,bb.max.y-.045,bb.min.z+(j+.5)*sz.z/ny]);return a})();
+  const dm=new THREE.MeshBasicMaterial({color:0xffffff}),dg=new THREE.CircleGeometry(.045,20);LD.forEach(p=>{const d=new THREE.Mesh(dg,dm);d.rotation.x=Math.PI/2;d.position.set(p[0],p[1]-.002,p[2]);sc.add(d)});
+  const step=Math.max(1,Math.ceil(LD.length/14));LD.forEach((p,i)=>{if(i%step)return;const L=new THREE.PointLight(0xfff4e0,.9,Math.max(4,R*.6),1.8);L.position.set(p[0],p[1]-.25,p[2]);sc.add(L)});
+  cam.position.set(c.x+sz.x*.32,bb.min.y+1.6,c.z+sz.z*.42);ctl.target.set(c.x-sz.x*.08,bb.max.y-.35,c.z-sz.z*.1);ctl.minDistance=.3;ctl.maxDistance=R*1.3}
+ sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sh=sun.shadow.camera;sh.left=sh.bottom=-R*1.5;sh.right=sh.top=R*1.5;sh.near=.1;sh.far=R*8;sun.target.position.copy(c);sc.add(sun.target);sun.shadow.bias=-0.0005;
+ ctl.update();R3={ren,sc,cam,ctl,sun,hemi,o,day:true};const loop=()=>{if(!R3)return;ctl.update();ren.render(sc,cam);R3.raf=requestAnimationFrame(loop)};loop();
+ const rs=()=>{if(!R3||!document.body.contains(box))return;const w=box.clientWidth,h=box.clientHeight;ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()};window.addEventListener('resize',rs)}
+document.addEventListener('click',e=>{if(!e.target.closest('#r3Ov'))return;
+ if(e.target.closest('[data-r3x]')){r3Close();return}
+ if(e.target.closest('[data-r3light]')&&R3){R3.day=!R3.day;const b=e.target.closest('[data-r3light]');b.textContent=R3.day?'☀️':'🌙';if(R3.o.kind=='roof'){R3.sun.intensity=R3.day?1.6:.25;R3.sun.color.set(R3.day?0xfff4e0:0xffb36b);R3.hemi.intensity=R3.day?.75:.25;R3.ren.toneMappingExposure=R3.day?1.05:.8}else{R3.hemi.intensity=R3.day?.55:.15;R3.sc.traverse(o=>{if(o.isPointLight)o.intensity=R3.day?.55:.9})}return}
+ if(e.target.closest('[data-r3shot]')&&R3){R3.ren.render(R3.sc,R3.cam);R3.ren.domElement.toBlob(async b=>{const f=new File([b],'SPS_3D.png',{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'SPS Group'});return}}catch(_){}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='SPS_3D.png';a.click()});return}
+ if(e.target.closest('[data-r3share]')&&R3&&R3.o.share){R3.o.share()}});
+window.addEventListener('keydown',e=>{if(e.key=='Escape'&&$('r3Ov')){e.stopImmediatePropagation();r3Close()}},true);
+function krReal(){const g=krCalc();if(!g){toast('Впишите размеры');return}real3dOpen({kind:'roof',title:'Крыша '+fmt(g.L/1000)+'×'+fmt(g.W/1000)+' м',faces:krModel(g),lowTile:g.mans?true:/череп/i.test(KR.m||''),share:krShare})}
+function glReal(){const T=glEach(()=>gl3dFrom2d(glDxfText())).filter(Boolean);if(!T.length){toast('Впишите размеры');return}const F=faces3dFromDxf(T[0],{}).map((f,i)=>f);const L=[];{const t=T[0].split('\n').map(s=>s.trim());for(let i=0;i<t.length-1;i+=2)if(t[i]=='0'&&t[i+1]=='3DFACE'&&t[i+2]=='8')L.push(t[i+3])}F.forEach((f,i)=>f.ly=L[i]||'');real3dOpen({kind:'ceil',title:'Потолок — вид из комнаты',faces:F.map(f=>({ly:f.ly,p:f.p})),share:glShare})}
+document.addEventListener('click',e=>{if(e.target.closest('[data-krreal]'))krReal();else if(e.target.closest('[data-glreal]'))glReal()});
+
+</script>
+<script>
+// ===== Живой потолок по дизайну (процедурно, по размерам клиента) =====
+function r3Clip(P,x0,y0,x1,y1){const cut=(Q,f,v,keepLess)=>{const o=[];for(let i=0;i<Q.length;i++){const a=Q[i],b=Q[(i+1)%Q.length],ia=keepLess?a[f]<=v:a[f]>=v,ib=keepLess?b[f]<=v:b[f]>=v;if(ia)o.push(a);if(ia!=ib){const t=(v-a[f])/(b[f]-a[f]);o.push(a.map((x,k)=>x+(b[k]-x)*t))}}return o};let Q=P;Q=cut(Q,0,x0,false);if(Q.length)Q=cut(Q,0,x1,true);if(Q.length)Q=cut(Q,1,y0,false);if(Q.length)Q=cut(Q,1,y1,true);return Q.length>=3?Q:null}
+function r3CeilFaces(des){const F=[],q=(ly,p)=>F.push({ly,p});let Lm=0,Wm=0;
+ try{if(des==7){const c=ROOM[7]||{};Lm=num(c.L);Wm=num(c.W)}else if(des==8){const r=DILA.rooms[0]||{};Lm=num(r.l);Wm=num(r.w)}else if(des==10){const r=PALMA.rooms[0]||{};Lm=num(r.l);Wm=num(r.w)}else if(des==9){const r=ALIK.rows[0]||{};Lm=num(r.l);Wm=num(r.w)}}catch(_){}
+ if(!(Lm>0&&Wm>0))return null;if(Lm<Wm)[Lm,Wm]=[Wm,Lm];const L=Lm*1000,W=Wm*1000,H=3000;
+ // комната
+ q('STENA',[[0,0,0],[L,0,0],[L,0,-H],[0,0,-H]]);q('STENA',[[L,W,0],[0,W,0],[0,W,-H],[L,W,-H]]);q('STENA',[[0,W,0],[0,0,0],[0,0,-H],[0,W,-H]]);q('STENA',[[L,0,0],[L,W,0],[L,W,-H],[L,0,-H]]);
+ q('PLITA',[[0,0,40],[L,0,40],[L,W,40],[0,W,40]]);
+ // край: две ступени карниза
+ const band=(o,w,z0,z1,ly)=>{const a=o,b=o+w;q(ly,[[a,a,z1],[L-a,a,z1],[L-b,b,z1],[b,b,z1]]);q(ly,[[L-a,a,z1],[L-a,W-a,z1],[L-b,W-b,z1],[L-b,b,z1]]);q(ly,[[L-a,W-a,z1],[a,W-a,z1],[b,W-b,z1],[L-b,W-b,z1]]);q(ly,[[a,W-a,z1],[a,a,z1],[b,b,z1],[b,W-b,z1]]);
+  if(z0!=z1){q(ly,[[b,b,z1],[L-b,b,z1],[L-b,b,z0],[b,b,z0]]);q(ly,[[L-b,b,z1],[L-b,W-b,z1],[L-b,W-b,z0],[L-b,b,z0]]);q(ly,[[L-b,W-b,z1],[b,W-b,z1],[b,W-b,z0],[L-b,W-b,z0]]);q(ly,[[b,W-b,z1],[b,b,z1],[b,b,z0],[b,W-b,z0]])}};
+ const E=des==9?120:Math.min(420,Math.max(250,W*.08));band(0,E*.5,-110,-170,'FRAME');band(E*.5,E*.5,-40,-110,'FRAME2');
+ const x0=E,y0=E,x1=L-E,y1=W-E,LED=[];q('KASSETA_2',[[x0,y0,-35],[x1,y0,-35],[x1,y1,-35],[x0,y1,-35]]);
+ if(des==7||des==13){// скат: ромбы-пирамиды
+  const c=num(RPAR&&ROOM&&ROOM.cell)||800,h=c/2,dz=Math.min(140,c*.16);
+  for(let cy=y0;cy<=y1+h;cy+=h)for(let cx=x0+(Math.round((cy-y0)/h)%2?h:0);cx<=x1+c;cx+=c){const k=.93,P=[[cx-h*k,cy],[cx,cy-h*k],[cx+h*k,cy],[cx,cy+h*k]];if(cx<x0-h||cx>x1+h)continue;
+   const A=[cx,cy,-40-dz];for(let i=0;i<4;i++){const a=P[i],b=P[(i+1)%4],T=r3Clip([[a[0],a[1],-40],[b[0],b[1],-40],A],x0,y0,x1,y1);if(T)q('KASSETA_'+(i%2?1:3),T)}LED.push([cx-h,cy],[cx,cy-h])}
+  F.forEach(f=>{if(f.ly=='KASSETA_2')f.ly='DARK'})}
+ else if(des==8||des==10){// кессоны (10 — ромбом)
+  const rot=des==10,cx0=rot?(num(PALMA.g)||785)*1.4:(num(DILA.cx)||830),cy0=rot?cx0:(num(DILA.cy)||620),nx=Math.max(1,Math.round((x1-x0)/cx0)),ny=Math.max(1,Math.round((y1-y0)/cy0)),sx=(x1-x0)/nx,sy=(y1-y0)/ny,rib=70,bv=60;
+  const cell=(P,cxm,cym)=>{const inn=P.map(p=>[cxm+(p[0]-cxm)*.78,cym+(p[1]-cym)*.78]);for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],c2=inn[(i+1)%P.length],d=inn[i];q('KASSETA_3',[[a[0],a[1],-110],[b[0],b[1],-110],[c2[0],c2[1],-40],[d[0],d[1],-40]])}q('KASSETA_1',inn.map(p=>[p[0],p[1],-40]));LED.push([cxm,cym])};
+  if(!rot){for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const a=x0+i*sx+rib/2,b=y0+j*sy+rib/2,c2=a+sx-rib,d=b+sy-rib;cell([[a,b],[c2,b],[c2,d],[a,d]],(a+c2)/2,(b+d)/2)}
+   for(let i=0;i<=nx;i++){const x=x0+i*sx;q('FRAME',[[x-rib/2,y0,-110],[x+rib/2,y0,-110],[x+rib/2,y1,-110],[x-rib/2,y1,-110]])}for(let j=0;j<=ny;j++){const y=y0+j*sy;q('FRAME',[[x0,y-rib/2,-111],[x1,y-rib/2,-111],[x1,y+rib/2,-111],[x0,y+rib/2,-111]])}}
+  else{const h=Math.min(sx,sy)*.5+120;for(let cy=y0;cy<=y1;cy+=h)for(let cx=x0+(Math.round((cy-y0)/h)%2?h:0);cx<=x1;cx+=2*h){const k=.92,P=[[cx-h*k,cy],[cx,cy-h*k],[cx+h*k,cy],[cx,cy+h*k]];if(P.some(p=>p[0]<x0-1||p[0]>x1+1||p[1]<y0-1||p[1]>y1+1))continue;cell(P,cx,cy)}}}
+ else if(des==9){// аликафон: ламели поперёк, золотые щели
+  const st=(num(ALIK.step)||0.57)*1000,g=30;for(let x=x0;x<x1-10;x+=st){const b=Math.min(x1,x+st-g);q('KASSETA_1',[[x,y0,-60],[b,y0,-60],[b,y1,-60],[x,y1,-60]]);q('KASSETA_3',[[b,y0,-60],[b,y1,-60],[b,y1,-40],[b,y0,-40]]);q('GOLD',[[b,y0,-45],[Math.min(x1,b+g),y0,-45],[Math.min(x1,b+g),y1,-45],[b,y1,-45]])}
+  for(let x=x0+st*2;x<x1;x+=st*4)LED.push([x-st/2,(y0+y1)/2])}
+ return {F,L,W,H,LED:LED.filter(p=>p[0]>x0&&p[0]<x1&&p[1]>y0&&p[1]<y1)}}
+function desReal(){const d=+CLI_DES;const R=r3CeilFaces(d);if(!R){toast('Впишите длину и ширину помещения');return}
+ real3dOpen({kind:'ceil',title:'Потолок '+fmt(R.L/1000)+' × '+fmt(R.W/1000)+' м — вид из комнаты',faces:R.F,led:R.LED.map(p=>[p[0]/1000,-0.04-0.012,-p[1]/1000])})}
+document.addEventListener('click',e=>{if(e.target.closest('[data-desreal]'))desReal()});
+
+</script>
+</body>
 </html>
