@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261215-2310">
+<meta name="sps-ver" content="20261215-2312">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -5383,7 +5383,7 @@ function palmaHtml(){const A=PALMA,W=num(store.get('rz_dxfw','1250'))||1250;let 
     h+='<table class="rtab">'+P.map(p=>{const b=nestM({w:p.w,L:p.h,n:p.n},W);tot+=b?b.m:0;return '<tr><td>'+esc(p.nm)+'<div style="font-size:11px;color:var(--mut)">'+esc(p.col)+' · заготовка '+fmt(p.w)+' × '+fmt(p.h)+' мм</div>'+cutLine(p,W)+'</td><td><b>'+p.n+' шт</b><div style="font-size:11px;color:var(--mut)">'+(b?fmt(Math.round(b.m*100)/100)+' пог. м':'')+'</div></td></tr>'}).join('')+
       (()=>{const ag=palmaAlik(G);if(!ag)return '';return '<tr class="grp"><td colspan="2">Аликафон по периметру '+fmt(Math.round(ag.SL*100)/100)+' м</td></tr>'+ag.P.map(x=>'<tr><td>'+x.nm+' <span class="who">'+esc(x.col)+'</span></td><td><b>'+fmt(x.m)+' м</b></td></tr>').join('')+ag.pa.concat(ALIK.pick&&ALIK.pick.alPlB=='none'?[]:ag.pb).map(x=>'<tr><td>'+x.nm+' <span class="who">'+esc(x.col)+'</span><div style="font-size:11px;color:var(--mut)">заготовка '+fmt(x.len)+' м</div></td><td><b>'+x.n+' шт</b></td></tr>').join('')})()+
       palmaMeters(G).map(x=>{tot+=x.m/stripsOf(x.ic);return x}).map(x=>'<tr><td>'+x.nm+'<div style="font-size:11px;color:var(--mut)">периметр + '+fmt(num(ALIK.zap)||3)+' м запас · по 4 м · из листа '+stripsOf(x.ic)+' полос</div></td><td><b>'+fmt(x.m)+' м</b><div style="font-size:11px;color:var(--mut)">'+x.n+' шт × '+fmt(Math.ceil(x.m/x.n*100-1e-6)/100)+' м</div></td></tr>').join('')+
-      '<tr><td><b>Металл (рулон '+fmt(W/1000)+' м)</b></td><td><b>'+fmt(Math.round(tot*100)/100)+' пог. м</b><div style="font-size:11px;color:var(--mut)">'+fmt(Math.round(P.filter(p=>p.k!="gold").reduce((a,p)=>a+p.w*p.h*p.n,0)/1e4)/100)+' м²</div></td></tr></table>'+
+      '<tr><td><b>Металл (рулон '+fmt(W/1000)+' м)</b><div style="font-size:11px;color:var(--mut)">с запасом мастера '+(num(PALMA.mz)||10)+'%: <b>'+fmt(Math.round(tot*(1+(num(PALMA.mz)||10)/100)))+' пог. м</b></div></td><td><b>'+fmt(Math.round(tot*100)/100)+' пог. м</b><div style="font-size:11px;color:var(--mut)">'+fmt(Math.round(P.filter(p=>p.k!="gold").reduce((a,p)=>a+p.w*p.h*p.n,0)/1e4)/100)+' м²</div></td></tr></table>'+
       '<div class="rw2" style="margin-top:8px"><button class="pri" data-pgo>+ В заказ</button><button class="chip on" data-pdxf>📐 DXF: план + детали</button><button class="chip" data-pprint>🖨 Печать расчёта</button></div>'+
       (A.frame=='kes'?'<div style="font-size:12px;color:var(--mut);margin-top:6px">По краю комнаты аликафон — добавьте его в «Аликафон шапка».</div>':'')}
   else if(palmaRects().length)h+='<div class="hint">Комната слишком маленькая для Палмы</div>';
