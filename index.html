@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261216-0007">
+<meta name="sps-ver" content="20261216-0015">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -12,7 +12,7 @@ document.body.appendChild(d);document.getElementById('wdR').onclick=function(){l
 document.getElementById('wdC').onclick=function(){var p=[];try{if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}))}catch(_){}try{if(window.caches)p.push(caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}))}catch(_){}Promise.all(p).then(function(){location.replace(location.pathname+'?v='+Date.now())},function(){location.reload()})}},15000)})();</script>
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1e3a8a"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SPS Group"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <title>Заказ кровли</title>
@@ -895,7 +895,8 @@ html.pro #dbar .db-sm{background:#0f766e!important;border-color:#0f766e!importan
 #vDep .dpt .r small{display:block;font-size:10px;font-weight:800;color:#3b82f6;letter-spacing:.4px}
 #vDep .dpt .r b{font-size:15px;white-space:nowrap}
 #vDep .dpt .ok{padding:10px 0;color:var(--mut);font-size:13px;border-top:1px solid var(--line)}
-@media(min-width:900px){#mSk.wide .dpad{min-height:420px}}</style>
+@media(min-width:900px){#mSk.wide .dpad{min-height:420px}}
+header{padding-top:calc(12px + env(safe-area-inset-top,0px))!important}html.apk header{padding-top:calc(12px + max(env(safe-area-inset-top,0px),34px))!important}</style>
 </head>
 <body class="worker"><script>try{if(!localStorage.getItem('rz_th2')){localStorage.setItem('rz_th2','1');localStorage.setItem('rz_theme','light')}if(localStorage.getItem('rz_theme')=='dark')document.documentElement.classList.add('dark')}catch(_){}</script><button class="thtog" id="thTog" title="Светлая / тёмная тема">🌙</button>
 <header>
@@ -3974,7 +3975,7 @@ regOwn();
 let PWA_EVT=null;const PWA_STANDALONE=()=>window.matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const PWA_IOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 const PWA_INAPP=/Telegram|Instagram|FBAN|FBAV|WhatsApp|; wv\)/i.test(navigator.userAgent);
-const APK_URL='https://github.com/spsgroup-uz/sps/releases/latest/download/SPS-Group.apk',IS_ANDR=/Android/i.test(navigator.userAgent),IN_APK=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+const APK_URL='https://github.com/spsgroup-uz/sps/releases/latest/download/SPS-Group.apk',IS_ANDR=/Android/i.test(navigator.userAgent),IN_APK=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());try{if(IN_APK)document.documentElement.classList.add('apk')}catch(_){}
 function apkGet(){try{window.open(APK_URL,'_blank')}catch(_){location.href=APK_URL}
   ask('📲 Приложение SPS Group для Android','Файл SPS-Group.apk скачивается. Когда скачается: откройте его → «Разрешить установку из этого источника» → «Установить» (если появится Play Защита — «Всё равно установить»). Потом войдите тем же логином, нажмите «Согласен» и разрешите местоположение «Всегда» и уведомления.',()=>{})}
 function pwaShow(){const b=$('pwaBtn');if(b){b.hidden=IN_APK||(!IS_ANDR&&PWA_STANDALONE());b.textContent=IS_ANDR?'📲 Скачать приложение (Android)':'📲 Установить приложение'}
@@ -4598,7 +4599,7 @@ function obOpen(){const L=obList().sort((a,b)=>b.w*b.l-a.w*a.l);skOpen('♻ Ск
 document.addEventListener('click',e=>{if(e.target.closest('[data-obadd]')){const w=num($('obW').value),l=num($('obL').value);if(!w||!l){toast('Впишите размеры');return}const L=obList();L.push({w,l,ts:Date.now(),id:Date.now()});obSave(L);obOpen()}});
 // ===================== 3D для клиента: отдельный файл, крутится пальцем =====================
 function share3dHtml(title,faces,info){const F=JSON.stringify(faces.map(f=>({c:f.c,k:f.k||0,p:f.p.map(q=>q.map(v=>Math.round(v)))})));
- return '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><style>body{margin:0;font-family:system-ui,sans-serif;background:#eef6fb;color:#0f172a}h1{font-size:18px;margin:12px 14px 2px}p{margin:0 14px;color:#475569;font-size:13px}canvas{display:block;width:100vw;height:72vh;touch-action:none}.f{font-size:12px;color:#64748b;text-align:center;padding:8px}</style></head><body><h1>'+esc(title)+'</h1><p>'+esc(info||'')+'</p><canvas id="c"></canvas><div class="f">Крутите пальцем · SPS Group, Самарканд</div><script>'+
+ return '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>'+esc(title)+'</title><style>body{margin:0;font-family:system-ui,sans-serif;background:#eef6fb;color:#0f172a}h1{font-size:18px;margin:12px 14px 2px}p{margin:0 14px;color:#475569;font-size:13px}canvas{display:block;width:100vw;height:72vh;touch-action:none}.f{font-size:12px;color:#64748b;text-align:center;padding:8px}</style></head><body><h1>'+esc(title)+'</h1><p>'+esc(info||'')+'</p><canvas id="c"></canvas><div class="f">Крутите пальцем · SPS Group, Самарканд</div><script>'+
  'const F='+F+';const cv=document.getElementById("c"),x=cv.getContext("2d");let ry=.7,rx=-.45,z=1;let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];F.forEach(f=>f.p.forEach(p=>{for(let i=0;i<3;i++){mn[i]=Math.min(mn[i],p[i]);mx[i]=Math.max(mx[i],p[i])}}));const C=[0,1,2].map(i=>(mn[i]+mx[i])/2),S=Math.max(mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2]);'+
  'function pr(p){let a=p[0]-C[0],b=p[1]-C[1],c=p[2]-C[2];let X=a*Math.cos(ry)-b*Math.sin(ry),Y=a*Math.sin(ry)+b*Math.cos(ry);let Z=c*Math.cos(rx)-Y*Math.sin(rx),D=c*Math.sin(rx)+Y*Math.cos(rx);return [X,-Z,D]}'+
  'function sh(h,k){const n=parseInt(h.slice(1),16);return "rgb("+[n>>16,n>>8&255,n&255].map(v=>Math.max(0,Math.min(255,Math.round(v*k)))).join(",")+")"}'+
