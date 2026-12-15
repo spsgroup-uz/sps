@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261215-1203">
+<meta name="sps-ver" content="20261215-1206">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -1670,7 +1670,7 @@ function itemsHtml(arr,ci){
 }
 const ISO_C={};
 function isoProf(i){let P=null;const cmp=v=>{v=Math.max(0.6,Math.abs(v));return v<=12?v:12+Math.sqrt(v-12)*2.2};
- if(i.segs&&i.segs.length){let x=0,y=0;P=[[0,0]];i.segs.forEach(sg=>{const D=DIRS[sg.d]||DIRS[0],k=(D[1]&&D[2])?Math.SQRT1_2:1,v=cmp(num(sg.v)||1);x+=D[1]*k*v;y+=D[2]*k*v;P.push([x,y])})}
+ if(i.segs&&i.segs.length){let x=0,y=0;P=[[0,0]];i.segs.forEach(sg=>{const u=segDir(sg),v=cmp(num(sg.v)||1);x+=u[0]*v;y+=u[1]*v;P.push([x,y])})}
  else if(PTS[i.icon]&&DEFSEG[i.icon]&&PTS[i.icon].length==DEFSEG[i.icon].length+1){const Q=PTS[i.icon];let x=0,y=0;P=[[0,0]];for(let j=0;j<Q.length-1;j++){const dx=Q[j+1][0]-Q[j][0],dy=Q[j+1][1]-Q[j][1],l=Math.hypot(dx,dy)||1,v=cmp(num(DEFSEG[i.icon][j]));x+=dx/l*v;y+=dy/l*v;P.push([x,y])}}
  else if(PTS[i.icon]&&!SHOWPIC.has(i.icon)&&!/^(dila|dilaL|kubik|nayza|tile|prof)/.test(i.icon))P=PTS[i.icon].map(q=>[q[0]/2,q[1]/2]);
  return P&&P.length>1?P:null}
@@ -3890,13 +3890,21 @@ document.addEventListener('change',e=>{const t=e.target.closest('[data-aseg]');i
 // ===================== РИСУЕМ СВОЮ ДЕТАЛЬ (профиль): отрезок за отрезком =====================
 // каждый отрезок: длина в см + направление (8 стрелок). Сохраняется в каталог, видна всем, считается развёртка, листы, DXF.
 const DIRS=[['→',1,0],['↘',1,1],['↓',0,1],['↙',-1,1],['←',-1,0],['↖',-1,-1],['↑',0,-1],['↗',1,-1]];
+function segDir(sg){if(+sg.d==8){const t=num(sg.g)*Math.PI/180;return [Math.cos(t),-Math.sin(t)]}const D=DIRS[sg.d]||DIRS[0],k=(D[1]&&D[2])?Math.SQRT1_2:1;return [D[1]*k,D[2]*k]}
+function angDir(dx,dy){const a=Math.round(Math.atan2(-dy,dx)*180/Math.PI);const j=DIRS.findIndex(D=>Math.round(Math.atan2(-D[2],D[1])*180/Math.PI)==a);return j>=0?{d:j}:{d:8,g:String(a)}}
 let DRW={id:'',name:'',cat:2,unit:'m',segs:[{v:'10',d:2},{v:'5',d:0}]};
 function drwPts(segs,box){let x=0,y=0;const P=[[0,0]];// длинные отрезки на рисунке укорачиваем, чтобы мелкие загибы были видны
-  segs.forEach(sg=>{const D=DIRS[sg.d]||DIRS[0],k=(D[1]&&D[2])?Math.SQRT1_2:1,v0=Math.max(0.3,num(sg.v)||1),v=v0<=12?v0:12+Math.sqrt(v0-12)*2.2;const s=+sg.a||0;
+  segs.forEach(sg=>{const U=segDir(sg),D=['',U[0],U[1]],k=1,v0=Math.max(0.3,num(sg.v)||1),v=v0<=12?v0:12+Math.sqrt(v0-12)*2.2;const s=+sg.a||0;
     if(s){const r=v/(Math.PI/2),t=Math.atan2(D[2],D[1]),cx=x-Math.sin(t)*s*r,cy=y+Math.cos(t)*s*r,te=t+s*Math.PI/2;x=cx+Math.sin(te)*s*r;y=cy-Math.cos(te)*s*r}else{x+=D[1]*k*v;y+=D[2]*k*v}P.push([x,y])});
   const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),w=Math.max(...xs)-Math.min(...xs)||1,h=Math.max(...ys)-Math.min(...ys)||1,[BW,BH,M]=box||[60,40,5];
   const sc=Math.min((BW-2*M)/w,(BH-2*M)/h),ox=(BW-w*sc)/2-Math.min(...xs)*sc,oy=(BH-h*sc)/2-Math.min(...ys)*sc;return P.map(([a,b])=>[Math.round((a*sc+ox)*10)/10,Math.round((b*sc+oy)*10)/10])}
-function drwPreview(){const P=drwPts(DRW.segs,[300,200,30]);let e='<defs><pattern id="dwgr" width="15" height="15" patternUnits="userSpaceOnUse"><path d="M15 0H0V15" fill="none" stroke="#94a3b8" stroke-opacity=".18" stroke-width=".6"/></pattern></defs><rect width="300" height="200" fill="url(#dwgr)"/><path d="M'+P[0].join(' ')+P.slice(1).map((p,i)=>{const s=+(DRW.segs[i]||{}).a||0;if(!s)return 'L'+p.join(' ');const q=P[i],r=Math.hypot(p[0]-q[0],p[1]-q[1])/Math.SQRT2;return 'A'+r.toFixed(1)+' '+r.toFixed(1)+' 0 0 '+(s>0?1:0)+' '+p.join(' ')}).join('')+'" fill="none" stroke="#2563eb" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>'+P.slice(1,-1).map(p=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="2.6" fill="#0f172a" stroke="#fff" stroke-width="1"/>').join('');
+function drawPad(){const P=DRW.dp||[],G=5;let e='<defs><pattern id="dpg" width="'+G+'" height="'+G+'" patternUnits="userSpaceOnUse"><path d="M'+G+' 0H0V'+G+'" fill="none" stroke="#94a3b8" stroke-opacity=".25" stroke-width=".4"/></pattern><pattern id="dpg10" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="#64748b" stroke-opacity=".35" stroke-width=".7"/></pattern></defs><rect width="300" height="200" fill="url(#dpg)"/><rect width="300" height="200" fill="url(#dpg10)"/>';
+  if(P.length>1)e+='<polyline points="'+P.map(q=>q.join(',')).join(' ')+'" fill="none" stroke="#2563eb" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
+  for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1])/G;e+='<text x="'+((a[0]+b[0])/2)+'" y="'+((a[1]+b[1])/2-5)+'" font-size="11" font-weight="800" text-anchor="middle" fill="#c2410c" stroke="#fff" stroke-width="3" paint-order="stroke">'+fmt(Math.round(L*10)/10)+'</text>'}
+  P.forEach((q,i)=>e+='<circle cx="'+q[0]+'" cy="'+q[1]+'" r="'+(i?3:4.5)+'" fill="'+(i?'#1e293b':'#16a34a')+'"/>');
+  return '<svg data-dpad viewBox="0 0 300 200" style="width:100%;background:#fff;border:2px solid #2563eb;border-radius:12px;touch-action:none;cursor:crosshair">'+e+'</svg><div style="font-size:12px;color:var(--mut);margin:4px 0">Нажимайте точки по порядку: 1 клетка = 1 см, большая клетка = 10 см.</div><div class="rw2"><button class="chip" data-dpundo>↶ Убрать точку</button><button class="chip" data-dpclr>🗑 Заново</button><button class="chip on" data-dpok>✅ Готово</button></div>'}
+function drwPreview(){if(DRW.draw)return drawPad();return drwPreview0()}
+function drwPreview0(){const P=drwPts(DRW.segs,[300,200,30]);let e='<defs><pattern id="dwgr" width="15" height="15" patternUnits="userSpaceOnUse"><path d="M15 0H0V15" fill="none" stroke="#94a3b8" stroke-opacity=".18" stroke-width=".6"/></pattern></defs><rect width="300" height="200" fill="url(#dwgr)"/><path d="M'+P[0].join(' ')+P.slice(1).map((p,i)=>{const s=+(DRW.segs[i]||{}).a||0;if(!s)return 'L'+p.join(' ');const q=P[i],r=Math.hypot(p[0]-q[0],p[1]-q[1])/Math.SQRT2;return 'A'+r.toFixed(1)+' '+r.toFixed(1)+' 0 0 '+(s>0?1:0)+' '+p.join(' ')}).join('')+'" fill="none" stroke="#2563eb" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>'+P.slice(1,-1).map(p=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="2.6" fill="#0f172a" stroke="#fff" stroke-width="1"/>').join('');
   e+='<circle cx="'+P[0][0]+'" cy="'+P[0][1]+'" r="5" fill="#16a34a"/>';
   const cx=P.reduce((a,p)=>a+p[0],0)/P.length,cy=P.reduce((a,p)=>a+p[1],0)/P.length,USED=[];
   DRW.segs.forEach((sg,i)=>{const a=P[i],b=P[i+1],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;let nx=-dy/L,ny=dx/L;if(nx*(mx-cx)+ny*(my-cy)<0){nx=-nx;ny=-ny}
@@ -3911,18 +3919,19 @@ function drwHtml(){const DN=['→ вправо','↘ вниз-вправо','↓
   return '<div class="dwgrid"><div class="dwleft"><label>Название<input id="dwName" value="'+esc(DRW.name)+'" placeholder="Например: Карниз 10 см"></label>'+
   '<div class="two"><label>Раздел<select id="dwCat">'+CATS.map((c,i)=>c?'<option value="'+i+'"'+(i==DRW.cat?' selected':'')+'>'+esc(c)+'</option>':'').join('')+'</select></label><label>Как считать<select id="dwUnit"><option value="m"'+(DRW.unit=='m'?' selected':'')+'>м × шт</option><option value="pcs"'+(DRW.unit=='pcs'?' selected':'')+'>штук</option></select></label></div>'+
   drwTplHtml()+
-  '<table class="dwtb" id="dwSegs"><tr><th>№</th><th>Длина, см</th><th>Куда идёт</th><th></th></tr>'+DRW.segs.map((sg,i)=>'<tr class="dwr" data-dws="'+i+'"><td><b>'+(i+1)+'</b></td><td><input data-dwv inputmode="decimal" value="'+esc(sg.v)+'" style="width:70px;text-align:center"></td><td><select data-dwsel>'+DIRS.map((d,j)=>'<option value="'+j+'"'+(sg.d==j?' selected':'')+'>'+DN[j]+'</option>').join('')+'</select><select data-dwarc style="margin-top:3px;font-size:13px">'+[[0,'— прямо'],[1,'↻ дуга по часовой'],[-1,'↺ дуга против часовой']].map(([v,t])=>'<option value="'+v+'"'+((+sg.a||0)==v?' selected':'')+'>'+t+'</option>').join('')+'</select></td><td><button class="chip" data-dwx>✕</button></td></tr>').join('')+'</table>'+
+  '<table class="dwtb" id="dwSegs"><tr><th>№</th><th>Длина, см</th><th>Куда идёт</th><th></th></tr>'+DRW.segs.map((sg,i)=>'<tr class="dwr" data-dws="'+i+'"><td><b>'+(i+1)+'</b></td><td><input data-dwv inputmode="decimal" value="'+esc(sg.v)+'" style="width:70px;text-align:center"></td><td><select data-dwsel>'+DIRS.map((d,j)=>'<option value="'+j+'"'+(sg.d==j?' selected':'')+'>'+DN[j]+'</option>').join('')+'<option value="8"'+(+sg.d==8?' selected':'')+'>∠ свой угол</option></select>'+(+sg.d==8?'<label style="display:flex;align-items:center;gap:4px;margin-top:3px;font-size:13px">угол <input data-dwg inputmode="decimal" value="'+esc(sg.g||'0')+'" style="width:64px;text-align:center">° <small style="color:var(--mut)">0 → · 90 ↑ · −90 ↓ · 180 ←</small></label>':'')+'<select data-dwarc style="margin-top:3px;font-size:13px">'+[[0,'— прямо'],[1,'↻ дуга по часовой'],[-1,'↺ дуга против часовой']].map(([v,t])=>'<option value="'+v+'"'+((+sg.a||0)==v?' selected':'')+'>'+t+'</option>').join('')+'</select></td><td><button class="chip" data-dwx>✕</button></td></tr>').join('')+'</table>'+
   '<div class="rw2" style="margin-top:6px"><button class="chip on" data-dwadd>+ Отрезок</button></div></div>'+
-  '<div class="dwright"><div id="dwPrev">'+drwPreview()+'</div><div style="font-size:12px;color:var(--mut);margin:4px 0 6px">Зелёная точка — начало. Каждая строка таблицы — один отрезок: длина в см и куда он идёт. Для закругления выберите «дуга» — длина считается по дуге (90°), направление — откуда дуга начинается. Чертёж меняется сразу.</div></div></div>'}
-function drwFromBase(it){const P=PTS[it.icon]||[],dv=DEFSEG[it.icon]||[];const segs=[];for(let i=0;i<P.length-1;i++){const dx=Math.sign(P[i+1][0]-P[i][0]),dy=Math.sign(P[i+1][1]-P[i][1]);let d=DIRS.findIndex(D=>D[1]==dx&&D[2]==dy);if(d<0)d=0;segs.push({v:dv.length==P.length-1&&dv[i]?String(dv[i]):'',d})}
+  '<div class="dwright"><div class="rw2" style="margin-bottom:6px"><button class="chip'+(DRW.draw?' on':'')+'" data-dwdraw>✍ Нарисовать пальцем (без размеров)</button></div><div id="dwPrev">'+drwPreview()+'</div><div style="font-size:12px;color:var(--mut);margin:4px 0 6px">Зелёная точка — начало. Каждая строка таблицы — один отрезок: длина в см и куда он идёт. Для закругления выберите «дуга» — длина считается по дуге (90°), направление — откуда дуга начинается. Чертёж меняется сразу.</div></div></div>'}
+function drwFromBase(it){const P=PTS[it.icon]||[],dv=DEFSEG[it.icon]||[];const segs=[];for(let i=0;i<P.length-1;i++){const ad=angDir(P[i+1][0]-P[i][0],P[i+1][1]-P[i][1]);segs.push({v:dv.length==P.length-1&&dv[i]?String(dv[i]):'',...ad})}
   drwOpen({cat:it.cat});DRW.name=it.name;DRW.unit=it.unit||'m';DRW.segs=segs.length?segs:DRW.segs;DRW.from=it.id;$('dwBox').innerHTML=drwHtml();$('skTitle').textContent='✏️ Изменить форму: '+it.name;toast('Впишите размеры и поменяйте форму. Старая деталь уберётся из каталога, новая встанет вместо неё.')}
 function drwOpen(o){DRW=o&&o.pts?{id:o.id,name:o.name,cat:o.cat,unit:o.unit,segs:o.segs.map(x=>({...x}))}:{id:'',name:'',cat:o&&o.cat!=null?o.cat:2,unit:'m',segs:[{v:'10',d:2},{v:'5',d:0}]};
   skOpen(DRW.id?'✏️ Изменить деталь':'✏️ Нарисовать свою деталь','<div id="dwBox">'+drwHtml()+'</div>',drwSave,'💾 Сохранить в каталог');$('mSk').classList.add('wide')}
 function drwRe(focusI){const b=$('dwBox');if(!b)return;DRW.name=$('dwName').value;DRW.cat=+$('dwCat').value;DRW.unit=$('dwUnit').value;b.innerHTML=drwHtml();if(focusI!=null){const n=b.querySelector('[data-dws="'+focusI+'"] [data-dwv]');if(n){n.focus();n.select()}}}
 document.addEventListener('input',e=>{const t=e.target;if(!t.closest('#dwBox'))return;const r=t.closest('[data-dws]');if(r&&t.hasAttribute('data-dwv')){DRW.segs[+r.dataset.dws].v=t.value.replace(',','.');$('dwPrev').innerHTML=drwPreview()}});
-document.addEventListener('change',e=>{const t=e.target;if(t.closest('#dwBox')&&t.hasAttribute('data-dwarc')){const r=t.closest('[data-dws]');const sg=DRW.segs[+r.dataset.dws];sg.a=+t.value;$('dwPrev').innerHTML=drwPreview();return}if(!t.closest('#dwBox')||!t.hasAttribute('data-dwsel'))return;const r=t.closest('[data-dws]');DRW.segs[+r.dataset.dws].d=+t.value;$('dwPrev').innerHTML=drwPreview()});
+document.addEventListener('change',e=>{const t=e.target;if(t.closest('#dwBox')&&t.hasAttribute('data-dwarc')){const r=t.closest('[data-dws]');const sg=DRW.segs[+r.dataset.dws];sg.a=+t.value;$('dwPrev').innerHTML=drwPreview();return}if(!t.closest('#dwBox')||!t.hasAttribute('data-dwsel'))return;const r=t.closest('[data-dws]');const sg=DRW.segs[+r.dataset.dws],od=+sg.d;if(+t.value==8&&od!=8){const u=segDir(sg);sg.g=String(Math.round(Math.atan2(-u[1],u[0])*180/Math.PI))}sg.d=+t.value;if((+t.value==8)!=(od==8))drwRe();else $('dwPrev').innerHTML=drwPreview()});
+document.addEventListener('input',e=>{const t=e.target;if(!t.closest('#dwBox')||!t.hasAttribute('data-dwg'))return;const r=t.closest('[data-dws]');DRW.segs[+r.dataset.dws].g=t.value.replace(',','.');$('dwPrev').innerHTML=drwPreview()});
 document.addEventListener('click',e=>{const t=e.target;if(!t.closest('#dwBox'))return;const r=t.closest('[data-dws]');
-  const tp=t.closest('[data-dwtpl]');if(tp){const it=allItems().find(i=>i.id==tp.dataset.dwtpl);if(it){const P=PTS[it.icon],dv=DEFSEG[it.icon]||[];DRW.segs=[];for(let i=0;i<P.length-1;i++){const dx=Math.sign(P[i+1][0]-P[i][0]),dy=Math.sign(P[i+1][1]-P[i][1]);let d=DIRS.findIndex(D=>D[1]==dx&&D[2]==dy);if(d<0)d=0;DRW.segs.push({v:dv[i]!=null?String(dv[i]):'',d})}
+  const tp=t.closest('[data-dwtpl]');if(tp){const it=allItems().find(i=>i.id==tp.dataset.dwtpl);if(it){const P=PTS[it.icon],dv=DEFSEG[it.icon]||[];DRW.segs=[];for(let i=0;i<P.length-1;i++){const ad=angDir(P[i+1][0]-P[i][0],P[i+1][1]-P[i][1]);DRW.segs.push({v:dv[i]!=null?String(dv[i]):'',...ad})}
     if(!$('dwName').value.trim())$('dwName').value=it.name;drwRe();toast('Шаблон: '+it.name+' — поменяйте размеры')}return}
   const d=t.closest('[data-dwd]');if(d&&r){DRW.segs[+r.dataset.dws].d=+d.dataset.dwd;drwRe();return}
   if(t.closest('[data-dwx]')&&r){if(DRW.segs.length>1)DRW.segs.splice(+r.dataset.dws,1);drwRe();return}
@@ -3930,7 +3939,7 @@ document.addEventListener('click',e=>{const t=e.target;if(!t.closest('#dwBox'))r
 function regOwn(){own.forEach(o=>{if(o.pts&&o.segs){PTS[o.icon]=o.pts;if(o.segs.some(x=>+x.a))ARC[o.icon]=o.segs.map(x=>+x.a||0);else delete ARC[o.icon];DEFSEG[o.icon]=o.segs.map(x=>num(x.v))}})}
 async function drwSave(){DRW.name=$('dwName').value.trim();DRW.cat=+$('dwCat').value;DRW.unit=$('dwUnit').value;
   if(!DRW.name){toast('Впишите название');$('dwName').focus();return}if(DRW.segs.some(x=>!(num(x.v)>0))){toast('У каждого отрезка нужна длина');return}
-  const id=DRW.id||('o'+Date.now()),o={id,icon:'d'+id,name:DRW.name,unit:DRW.unit,cat:DRW.cat,segs:DRW.segs.map(x=>(+x.a?{v:String(x.v),d:x.d,a:+x.a}:{v:String(x.v),d:x.d})),pts:drwPts(DRW.segs)};
+  const id=DRW.id||('o'+Date.now()),o={id,icon:'d'+id,name:DRW.name,unit:DRW.unit,cat:DRW.cat,segs:DRW.segs.map(x=>{const o={v:String(x.v),d:x.d};if(+x.a)o.a=+x.a;if(+x.d==8)o.g=String(x.g||'0');return o}),pts:drwPts(DRW.segs)};
   const i=own.findIndex(x=>x.id==id);if(i>=0)own[i]=o;else own.push(o);if(DRW.from){HIDE.add(DRW.from);DRW.from=''}regOwn();save();ownPush();renderCat();$('mSk').classList.remove('show');toast(DRW.id?'Деталь изменена':'Деталь добавлена в каталог')}
 // свои детали — общие для всех (руководитель сохраняет, остальные получают)
 async function ownPush(){if(!IS_OWNER||!DB)return;try{await DB.doc('sk_cfg/own').set({list:own.filter(o=>o.pts),hide:[...HIDE],pside:PSIDE,ts:Date.now()})}catch(_){}}
@@ -4911,7 +4920,7 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.closest('#ugBox'))r
   ugSave();clearTimeout(UG_T);UG_T=setTimeout(()=>{const p=$('ugPrev');if(p)p.innerHTML=ugSvg()},150)});
 document.addEventListener('change',e=>{if(e.target.id!='ugCat'||!e.target.value)return;const it=allItems().find(i=>i.id==e.target.value);if(!it)return;
   const O=own.find(o=>o.segs&&(o.id==it.id||'d'+o.id==it.icon));UG.name=it.name;
-  if(O){UG.segs=O.segs.map(g=>{const v=num(g.v)*10,A=+g.a||0;if(!A)return {v:Math.round(v*10)/10,a:(g.d*45)%360,h:0};const c=v*2*Math.SQRT2/Math.PI;return {v:Math.round(c*10)/10,a:((g.d+A)*45+360)%360,h:Math.round(-A*c*(1-Math.SQRT1_2)/Math.SQRT2*10)/10}});ugSave();ugRe();toast('Профиль взят из вашей детали, дуги тоже');return}
+  if(O){UG.segs=O.segs.map(g=>{const v=num(g.v)*10,A=+g.a||0;const ga=+g.d==8?((360-num(g.g))%360+360)%360:(g.d*45)%360;if(!A)return {v:Math.round(v*10)/10,a:ga,h:0};const c=v*2*Math.SQRT2/Math.PI;return {v:Math.round(c*10)/10,a:((g.d+A)*45+360)%360,h:Math.round(-A*c*(1-Math.SQRT1_2)/Math.SQRT2*10)/10}});ugSave();ugRe();toast('Профиль взят из вашей детали, дуги тоже');return}
   const P=PTS[it.icon],D=DEFSEG[it.icon];UG.segs=[];for(let i=0;i<P.length-1;i++){const dx=P[i+1][0]-P[i][0],dy=P[i+1][1]-P[i][1];UG.segs.push({v:Math.round(num(D[i])*100)/10,a:Math.round(((Math.atan2(dy,dx)*180/Math.PI)+360)%360),h:0})}
   ugSave();ugRe();toast('Профиль взят из каталога — проверьте размеры и дуги')});
 document.addEventListener('click',e=>{const t=e.target;if(!t.closest('#ugBox'))return;const r=t.closest('[data-ugs]');
@@ -6872,5 +6881,16 @@ try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',
 body:not(.catEd) .item .del{display:none}body.catEd .item{padding-top:30px}body.catEd .item .del{position:absolute!important;top:4px!important;bottom:auto!important;width:30px;height:30px;font-size:15px;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid #e2e8f0;border-radius:8px}body.catEd .item .del[data-editbi],body.catEd .item .del[data-editown]{right:40px!important}body.catEd .item .del.pside{left:4px!important;right:auto!important}.tedit{margin:0 0 8px}.tedit.on{background:#fef3c7;border-color:#f59e0b}
 html.pro #steps{display:none}
 </style><script>document.addEventListener('click',e=>{const im=e.target.closest('#tunRoom .room img');if(im)im.classList.toggle('big')});</script>
+<script>
+document.addEventListener('click',e=>{const t=e.target;if(!t.closest('#dwBox'))return;
+  if(t.closest('[data-dwdraw]')){DRW.draw=!DRW.draw;if(DRW.draw)DRW.dp=[];drwRe();return}
+  const pad=t.closest('[data-dpad]');if(pad){const r=pad.getBoundingClientRect(),G=5,x=Math.round((e.clientX-r.left)/r.width*300/G)*G,y=Math.round((e.clientY-r.top)/r.height*200/G)*G;DRW.dp=DRW.dp||[];const l=DRW.dp[DRW.dp.length-1];if(!l||l[0]!=x||l[1]!=y)DRW.dp.push([x,y]);$('dwPrev').innerHTML=drwPreview();return}
+  if(t.closest('[data-dpundo]')){(DRW.dp||[]).pop();$('dwPrev').innerHTML=drwPreview();return}
+  if(t.closest('[data-dpclr]')){DRW.dp=[];$('dwPrev').innerHTML=drwPreview();return}
+  if(t.closest('[data-dpok]')){const P=DRW.dp||[];if(P.length<2){toast('Нажмите хотя бы 2 точки');return}
+    DRW.segs=[];for(let i=0;i<P.length-1;i++){const dx=P[i+1][0]-P[i][0],dy=P[i+1][1]-P[i][1],L=Math.round(Math.hypot(dx,dy)/5*10)/10;let a=Math.atan2(-dy,dx)*180/Math.PI;const s45=Math.round(a/45)*45;if(Math.abs(a-s45)<=2)a=s45;a=Math.round(a);const ad=angDir(Math.cos(a*Math.PI/180),-Math.sin(a*Math.PI/180));DRW.segs.push({v:String(L),...ad})}
+    DRW.draw=false;drwRe();toast('Готово — проверьте размеры и углы в таблице');return}
+},true);
+</script>
 </body>
 </html>
