@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261215-2319">
+<meta name="sps-ver" content="20261215-2327">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -1620,7 +1620,7 @@ const BASE = [
 
 const UNIT = {m:'м × шт',pcs:'шт',kg:'кг',face:'м²'};
 // один заказ на кровлю и тунукабонд: строки заказа и шапка общие для обоих разделов
-const ST_SHARED=new Set(['rz_pside','rz_req','rz_sm2','rz_smi','rz_kr','rz_glr','rz_order','rz_head','rz_cur','rz_pre','rz_disc','rz_del','rz_prem','rz_curcol','rz_draw']);
+const ST_SHARED=new Set(['rz_zap','rz_pside','rz_req','rz_sm2','rz_smi','rz_kr','rz_glr','rz_order','rz_head','rz_cur','rz_pre','rz_disc','rz_del','rz_prem','rz_curcol','rz_draw']);
 const stKey=k=>(MODE=='tun'&&!ST_SHARED.has(k)?'tn_':'')+k;
 const store = {
   get(k,d){try{const v=localStorage.getItem(stKey(k));return v?JSON.parse(v):d}catch(e){return d}},
@@ -1712,7 +1712,7 @@ function stripsOf(icon){const pk=alikPick(icon);const sg=pk?(DEFSEG[pk.icon]||[]
 function alikSeg(ic){const o=ALIK.segs&&ALIK.segs[ic];if(o){const a=String(o).split(/[\s,;]+/).map(num).filter(v=>v>0);if(a.length)return a}return DEFSEG[ic]||[]}
 function alikFace(ic){const p=ALIK.pick&&ALIK.pick[ic];if(p=='none')return 0;const pk=alikPick(ic);const sg=pk?DEFSEG[pk.icon]:alikSeg(ic);return pk?Math.max(...(sg||[0]).map(num)):num((sg||[])[2])}
 function alikStep(){const A=ALIK;if(num(A.step)&&A.step!='0.57')return num(A.step);return 0.58}
-function alikPlan(){const A=ALIK,V1=A.v=='1',off=num(A.off)/100,st=alikStep(),zap=num(A.zap);const adM=A.addK!=null&&A.addK!==''?num(A.addK)/100:((num(A.lob)||100)+31)/1000,lo=(V1?(num(A.lo1)||8):(num(A.lo2)||(koshReach()+karnReach())))/100,useM=!A.off||A.off=='21';const R=A.rows.map(r=>{const w=num(r.w),l=num(r.l);if(!w||!l)return null;const kas=useM?Math.round((w-lo-adM)*1000)/1000:Math.round((w-off)*100)/100,n=num(r.n)||Math.max(1,Math.ceil(l/st-0.02)+(num(A.zk)||0));return {w,l,kas,n}}).filter(Boolean);
+function alikPlan(){const A=ALIK,V1=A.v=='1',off=num(A.off)/100,st=alikStep(),zap=num(A.zap);const adM=A.addK!=null&&A.addK!==''?num(A.addK)/100:((num(A.lob)||100)+31)/1000,lo=(V1?(num(A.lo1)||8):(num(A.lo2)||(koshReach()+karnReach())))/100,useM=!A.off||A.off=='21';const R=A.rows.map(r=>{const w=num(r.w),l=num(r.l);if(!w||!l)return null;const kas=useM?Math.round((w-lo-adM)*1000)/1000:Math.round((w-off)*100)/100,n=num(r.n)||Math.max(1,Math.round(l/st)+(num(A.zk)||0));return {w,l,kas,n}}).filter(Boolean);
   if(!R.length)return null;const SL=R.reduce((a,r)=>a+r.l,0),N=R.reduce((a,r)=>a+r.n,0),lb=num(A.lenB)||0.55;
   const P=[['alKosh','Кош',Math.round((SL+zap)*100)/100,A.cK]].concat(V1?[]:[['alKarn','Карниз',Math.round((SL+zap)*100)/100,A.cKr]]).concat([['alPlint','Плинтус',Math.round((SL+zap)*100)/100,A.cP]]).map(([ic,nm,m,col])=>({ic,nm,m,col,div:stripsOf(ic)}));
   const kas=[];const ad=A.addK!=null&&A.addK!==''?num(A.addK)/100:((num(A.lob)||100)+31)/1000;
@@ -1732,7 +1732,7 @@ function alikHtml(){const A=ALIK,g=alikPlan(),inp=(k,v,ph,w)=>'<input data-af="'
     g.pa.map((x,i)=>'<tr><td>'+x.nm+' <span class="who">'+esc(x.col)+'</span><div style="font-size:11px;color:var(--mut)">заготовка '+fmt(x.len)+' м (низ + лоб '+fmt(num(A.lob)||100)+' мм + загибы) · '+x.div+' из ширины</div><button class="chip" data-altray="'+i+'" style="margin-top:4px">📐 Развёртка для лазера</button></td><td><b>'+x.n+' шт</b><div style="font-size:11px;color:var(--mut)">рулона '+fmt(Math.round(x.n*x.len/x.div*10)/10)+' м</div></td></tr>').join('')+
     g.pb.map(x=>'<tr><td>'+x.nm+' <span class="who">'+esc(x.col)+'</span><div style="font-size:11px;color:var(--mut)">столько же, сколько кассет 1 · '+x.div+' из ширины</div></td><td><b>'+x.n+' шт</b><div style="font-size:11px;color:var(--mut)">рулона '+fmt(Math.round(x.n*x.len/x.div*10)/10)+' м</div></td></tr>').join('')+
 
-    '<tr><td colspan="2"><button class="chip on" data-altrayall>⬇️ DXF всех кассет 1 для лазера</button></td></tr>'+'<tr class="grp"><td colspan="2">Рулон: '+Object.entries(g.col).map(([c,m])=>esc(c)+' — <b>'+fmt(Math.round(m*10)/10)+' м</b>').join(' · ')+'</td></tr></table>'+autoNote(9)}
+    '<tr><td colspan="2"><button class="chip on" data-altrayall>⬇️ DXF всех кассет 1 для лазера</button></td></tr>'+'<tr class="grp"><td colspan="2">Рулон: '+Object.entries(g.col).map(([c,m])=>esc(c)+' — <b>'+fmt(Math.round(m*10)/10)+' м</b>').join(' · ')+(zapSPS()?'<br>с запасом SPS '+zapSPS()+'%: '+Object.entries(g.col).map(([c,m])=>esc(c)+' — <b>'+fmt(Math.ceil(m*(1+zapSPS()/100)))+' м</b>').join(' · '):'')+'</td></tr></table>'+autoNote(9)}
   if(g&&g.pa.some(x=>x.len>MAXSHEET))h+='<div class="skcalc" style="color:#b91c1c;font-weight:700">⚠ Кассета длиннее 4 м ('+g.pa.filter(x=>x.len>MAXSHEET).map(x=>fmt(x.len)+' м').join(', ')+') — гибочный станок 4 м её не согнёт. Разделите полосу на две.</div>';
   return h+'</div>'}
 function alikRerender(focusKey){document.querySelectorAll('[data-alik]').forEach(c=>{c.outerHTML=alikHtml()});if(focusKey){const n=document.querySelector('[data-alik] [data-af="'+focusKey+'"]');if(n){n.focus();try{n.setSelectionRange(n.value.length,n.value.length)}catch(_){}}}}
@@ -2057,6 +2057,7 @@ function sumRows(){
   const k3=Object.keys(S.kg); if(k3.length){ r.push(['g','Крепёж (вес)']); k3.forEach(k=>r.push([k,fmt(S.kg[k])+' кг'])) }
   return r;
 }
+function zapSPS(){const z=num(store.get('rz_zap','15'));return Math.max(0,Math.min(15,isNaN(z)?15:z))}
 function sumHtml(){
   const r=sumRows(); if(!r.length) return '';
   return '<h4>Общий расход материала</h4><table>'+r.map(x=>x[0]=='g'?'<tr class="grp"><td colspan="2">'+esc(x[1])+'</td></tr>':x[0]=='b'?'<tr class="big"><td>'+esc(x[1])+'</td><td>'+x[2]+'</td></tr>':'<tr><td>'+esc(x[0])+'</td><td>'+x[1]+'</td></tr>').join('')+'</table>'+cutListHtml();
@@ -2067,7 +2068,7 @@ function cutListHtml(){const L=order.map(l=>[l,cutPlan(l)]).filter(x=>x[1]&&!x[1
   const by={};L.forEach(([l,c])=>c.parts.forEach(p=>{by[p[1]]=(by[p[1]]||0)+p[0]}));const tot=L.reduce((a,x)=>a+x[1].n,0),tm=L.reduce((a,x)=>a+x[1].parts.reduce((b,p)=>b+p[0]*p[1],0),0);
   return '<h4 style="margin-top:12px">✂ 1.25 м</h4><table>'+L.map(([l,c])=>'<tr><td>'+esc(l.name)+' <span style="color:#64748b;font-size:13px">'+fmt(num(l.len))+' × '+fmt(num(l.qty))+' ÷ '+c.div+'</span></td><td><b>'+partsText(c)+'</b></td></tr>').join('')+
   '<tr class="grp"><td colspan="2">Σ</td></tr>'+Object.keys(by).sort((a,b)=>b-a).map(k=>'<tr><td>1.25 × '+fmt(+k)+' м</td><td><b>'+by[k]+'</b></td></tr>').join('')+
-  '<tr class="big"><td>Σ</td><td>'+tot+' · '+fmt(Math.round(tm*100)/100)+' м</td></tr></table>'}
+  '<tr class="big"><td>Σ</td><td>'+tot+' · '+fmt(Math.round(tm*100)/100)+' м</td></tr>'+(zapSPS()?'<tr class="big"><td>с запасом SPS '+zapSPS()+'%</td><td>'+fmt(Math.ceil(tm*(1+zapSPS()/100)))+' м</td></tr>':'')+'</table>'}
 function renderSum(){const h=sumHtml();$('sumBox').innerHTML=h;$('sumBox').hidden=!h}
 function razText(l){const r=razv(l);return 'Развёртка: <b>'+(r?fmt(r)+' см':'—')+'</b> · сгибов: '+Math.max(0,(l.seg||[]).length-1)}
 $('ordList').addEventListener('input',e=>{
@@ -5383,7 +5384,7 @@ function palmaHtml(){const A=PALMA,W=num(store.get('rz_dxfw','1250'))||1250;let 
     h+='<table class="rtab">'+P.map(p=>{const b=nestM({w:p.w,L:p.h,n:p.n},W);tot+=b?b.m:0;return '<tr><td>'+esc(p.nm)+'<div style="font-size:11px;color:var(--mut)">'+esc(p.col)+' · заготовка '+fmt(p.w)+' × '+fmt(p.h)+' мм</div>'+cutLine(p,W)+'</td><td><b>'+p.n+' шт</b><div style="font-size:11px;color:var(--mut)">'+(b?fmt(Math.round(b.m*100)/100)+' пог. м':'')+'</div></td></tr>'}).join('')+
       (()=>{const ag=palmaAlik(G);if(!ag)return '';return '<tr class="grp"><td colspan="2">Аликафон по периметру '+fmt(Math.round(ag.SL*100)/100)+' м</td></tr>'+ag.P.map(x=>'<tr><td>'+x.nm+' <span class="who">'+esc(x.col)+'</span></td><td><b>'+fmt(x.m)+' м</b></td></tr>').join('')+ag.pa.concat(ALIK.pick&&ALIK.pick.alPlB=='none'?[]:ag.pb).map(x=>'<tr><td>'+x.nm+' <span class="who">'+esc(x.col)+'</span><div style="font-size:11px;color:var(--mut)">заготовка '+fmt(x.len)+' м</div></td><td><b>'+x.n+' шт</b></td></tr>').join('')})()+
       palmaMeters(G).map(x=>{tot+=x.m/stripsOf(x.ic);return x}).map(x=>'<tr><td>'+x.nm+'<div style="font-size:11px;color:var(--mut)">периметр + '+fmt(num(ALIK.zap)||3)+' м запас · по 4 м · из листа '+stripsOf(x.ic)+' полос</div></td><td><b>'+fmt(x.m)+' м</b><div style="font-size:11px;color:var(--mut)">'+x.n+' шт × '+fmt(Math.ceil(x.m/x.n*100-1e-6)/100)+' м</div></td></tr>').join('')+
-      '<tr><td><b>Металл (рулон '+fmt(W/1000)+' м)</b><div style="font-size:11px;color:var(--mut)">с запасом мастера '+(num(PALMA.mz)||10)+'%: <b>'+fmt(Math.round(tot*(1+(num(PALMA.mz)||10)/100)))+' пог. м</b></div></td><td><b>'+fmt(Math.round(tot*100)/100)+' пог. м</b><div style="font-size:11px;color:var(--mut)">'+fmt(Math.round(P.filter(p=>p.k!="gold").reduce((a,p)=>a+p.w*p.h*p.n,0)/1e4)/100)+' м²</div></td></tr></table>'+
+      '<tr><td><b>Металл (рулон '+fmt(W/1000)+' м)</b><div style="font-size:11px;color:var(--mut)">с запасом мастера '+(num(PALMA.mz)||zapSPS())+'%: <b>'+fmt(Math.round(tot*(1+(num(PALMA.mz)||zapSPS())/100)))+' пог. м</b></div></td><td><b>'+fmt(Math.round(tot*100)/100)+' пог. м</b><div style="font-size:11px;color:var(--mut)">'+fmt(Math.round(P.filter(p=>p.k!="gold").reduce((a,p)=>a+p.w*p.h*p.n,0)/1e4)/100)+' м²</div></td></tr></table>'+
       '<div class="rw2" style="margin-top:8px"><button class="pri" data-pgo>+ В заказ</button><button class="chip on" data-pdxf>📐 DXF: план + детали</button><button class="chip" data-pprint>🖨 Печать расчёта</button></div>'+
       (A.frame=='kes'?'<div style="font-size:12px;color:var(--mut);margin-top:6px">По краю комнаты аликафон — добавьте его в «Аликафон шапка».</div>':'')}
   else if(palmaRects().length)h+='<div class="hint">Комната слишком маленькая для Палмы</div>';
