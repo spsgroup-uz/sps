@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261215-1625">
+<meta name="sps-ver" content="20261215-1627">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -6671,8 +6671,8 @@ function renderDbar(){const b=$('dbar');if(!b)return;const L=depList();if(L.leng
  b.innerHTML=(pro?'<button class="db-menu" data-dbback title="Назад" style="font-size:20px">←</button><button class="db-menu" data-dbmenu>☰</button><span class="db-brand">SPS Group</span>':'')+L.map(d=>'<button data-dep="'+d.id+'">'+depSvg(d.id)+d.n+'</button>').join('')+
   (pro?'<span class="db-sp"></span><input id="dbQ" class="db-q" placeholder="🔍 Клиент, телефон"><button class="db-sm" data-smopen>🧾 Смета</button><button class="db-new" data-dbnew>+ Заказ</button><button class="db-bell" data-dbbell>🔔'+(n?'<i>'+n+'</i>':'')+'</button>':'');dbarSync()}
 function dbarSync(){const b=$('dbar');if(!b)return;const cur=curTab=='dep'?DEP_CUR:(T2D[curTab]||'');b.querySelectorAll('[data-dep]').forEach(x=>x.classList.toggle('on',x.dataset.dep==cur));
- try{let st=$('dsteps');const pro=document.documentElement.classList.contains('pro');if(!pro){if(st)st.remove();return}if(!st){st=document.createElement('div');st.id='dsteps';b.after(st)}const S=[['cat','1 · Каталог'],['ord','2 · Заказ'+(order.length?' ('+order.length+')':'')],['cli','3 · Клиент и цена'],['log','Журнал'],['des','Дизайны']];const show=S.some(x=>x[0]==curTab);st.hidden=!show;if(show)st.innerHTML=S.map(x=>'<button data-dstep="'+x[0]+'" class="'+(curTab==x[0]?'on':'')+'">'+x[1]+'</button>').join('')+'<button data-smopen class="sm">🧾 Общая смета</button>'}catch(_){}}
-document.addEventListener('click',e=>{const s=e.target.closest('[data-dstep]');if(s){const d=document.querySelector('#drawer [data-dtab='+s.dataset.dstep+']')||document.querySelector('[data-dtab='+s.dataset.dstep+']');if(d)d.click()}});
+ try{let st=$('dsteps');const pro=document.documentElement.classList.contains('pro');if(!pro){if(st)st.remove();return}if(!st){st=document.createElement('div');st.id='dsteps';b.after(st)}const S=[['cat','1 · Каталог'],['ord','2 · Заказ'+(order.length?' ('+order.length+')':'')],['cli','3 · Клиент и цена'],['chk','4 · Проверка'],['log','Журнал'],['des','Дизайны']];const show=S.some(x=>x[0]==curTab);st.hidden=!show;if(show)st.innerHTML=S.map(x=>'<button data-dstep="'+x[0]+'" class="'+(curTab==x[0]?'on':'')+'">'+x[1]+'</button>').join('')+'<button data-smopen class="sm">🧾 Общая смета</button>'}catch(_){}}
+document.addEventListener('click',e=>{const s=e.target.closest('[data-dstep]');if(s&&s.dataset.dstep=='chk'){chkOpen();return}if(s){const d=document.querySelector('#drawer [data-dtab='+s.dataset.dstep+']')||document.querySelector('[data-dtab='+s.dataset.dstep+']');if(d)d.click()}});
 function depKpi(){const k=[];try{const d0=new Date(),t0=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()).getTime();const o=saved.filter(x=>x.ts>=t0);k.push(['Заказы сегодня',o.length,'']);if(IS_OWNER){const got=allPays().filter(p=>p.ts>=t0).reduce((a,p)=>a+p.sum,0);k.push(['Приход сегодня',money(got),usdS(got)]);const dt=clBase().filter(x=>x.debt>0).reduce((a,x)=>a+x.debt,0);k.push(['Долги клиентов',money(dt),usdS(dt)]);const sv=stockVal();k.push(['Склад',sv.usd?'$ '+money(sv.usd):money(sv.sum),''])}}catch(_){}return k}
 function depTodo(id){const t=[];try{if(id=='sale'){const d=clBase().filter(x=>x.debt>0);if(d.length)t.push(['ПРОДАЖИ','Клиенты с долгом',d.length,'[data-dtab=log]'])}if(id=='sk'&&IS_OWNER){let n=0;SK_ITEMS.filter(i=>i.kind=='coil').forEach(it=>{try{coilsOf(it.id).forEach(c=>{const a=coilAt(c.ref||c.id);if(a&&a.length)n++})}catch(_){}});if(n)t.push(['СКЛАД','Рулоны открыты на филиале',n,()=>depSk('trBox')])}if(id=='kas'&&IS_OWNER){const r=cashDay(new Date()).filter(r=>r.u&&r.cash-r.given>0);if(r.length)t.push(['КАССА','Сдать наличные',r.length,'[data-dtab=pl]'])}}catch(_){}return t}
 let DEP_FN=[];
@@ -6940,5 +6940,19 @@ window.addEventListener('keydown',e=>{if(!DRW.draw||!document.querySelector('[da
 .xt .xg td{background:#eef2ff;color:#3730a3;font-weight:800;text-align:left;padding:4px 8px;font-size:12px;height:auto}
 .xt .xt2 td{background:#f8fafc;font-weight:800;height:34px}.xt .xt2 td[data-xts]{text-align:right;padding-right:6px}
 @media(max-width:600px){.xt{min-width:500px;font-size:13px}.xt td input{font-size:14px}.xt col:first-child{width:22px!important}}html.dark .xt th,html.dark .xt .xt2 td{background:#1e293b;color:#cbd5e1}html.dark .xt td{border-color:#334155}html.dark .xt .xg td{background:#1e1b4b;color:#c7d2fe}
+</style><style>
+/* компактный заказ (Клиент и цена) */
+#cliList .card.cl.mc{padding:8px 10px;margin-bottom:6px;gap:2px 10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+#cliList .mc .mh{gap:6px;margin-bottom:2px}#cliList .mc .mh svg{width:34px;height:22px}#cliList .mc .mh img.ph{width:40px;height:26px}
+#cliList .mc .mh .nmi{font-size:15px;padding:1px 0}
+#cliList .mc .sz{grid-column:auto;padding:1px 0;gap:3px}
+#cliList .mc .sz input{height:30px;padding:2px 3px;font-size:15px;width:50px;border-radius:7px!important}
+#cliList .mc .sz .x{width:26px;height:26px;border-radius:7px}
+#cliList .mc .no{width:16px}
+#cliList .addsz{grid-column:auto;padding:3px 8px;font-size:13px;justify-self:start;align-self:center;border-radius:7px}
+#cliList .mc .tt{padding-top:3px;font-size:14px;margin-top:2px}
+#cliList .cl .rw input.pc{height:30px;padding:2px 6px}
+#cliList .mc .rw{font-size:13px}
+#cliList .sh{margin:8px 2px 4px}#cliList .mc .fpr{grid-column:auto!important;flex-wrap:nowrap}#cliList .mc [data-fps] span{display:none}#cliList .mc .tt{grid-column:1/-1}#cliList .mc .tt+.rw{grid-column:1/-1}
 </style></body>
 </html>
