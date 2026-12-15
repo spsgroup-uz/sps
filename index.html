@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261215-1210">
+<meta name="sps-ver" content="20261215-1616">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -2605,6 +2605,21 @@ function cliCard(l,i){
     '<div class="q2" data-q>'+(q?'= '+fmt(q)+' '+u:'')+'</div>'+
     (g||isSheet(l)||pcOf(l)||(famOf(l)=='tun'&&l.unit=='pcs')?'':'<div class="rw">цена за '+u+' <input class="pc" data-cf="price" inputmode="numeric" placeholder="0" value="'+(l.price!=null?v('price'):'')+'"><b class="sm" data-sm style="margin-left:auto;color:var(--ink)">'+(lineSum(l)?money(lineSum(l)):'—')+'</b></div>')+'</div>';
 }
+function xlRowSum(l){const sh=isSheet(l),p=num(sh?PRICES[l.itemId]:l.fp),m=meters(l);return p&&m?m*p:0}
+function xlTable(A,B){const rows=[];[[A,'Черепица и профнастил'],[B,'Доборные элементы']].forEach(([S,t])=>{if(!S.length)return;rows.push('<tr class="xg"><td colspan="9">'+t+'</td></tr>');
+  idsOf(S).forEach(id=>{const ii=S.filter(i=>order[i].itemId==id);ii.forEach((i,k)=>{const l=order[i],sh=isSheet(l),v=f=>esc(l[f]==null?'':l[f]);tileFix(l);if(isGroup(l)&&!num(l.qty))l.qty='1';
+    const pr=sh?esc(PRICES[id]==null?'':PRICES[id]):esc(l.fp||''),rs=xlRowSum(l);
+    rows.push('<tr data-ci="'+i+'"><td class="xn">'+(rows.filter(r=>r.startsWith('<tr data-ci')).length+1)+'</td><td class="xl">'+(k==0?'<input class="xnm" data-gname="'+esc(id)+'" value="'+esc(l.name)+'">':'<span class="xrep">'+esc(l.name)+'</span>')+'</td>'+
+     '<td><input data-cf="len" inputmode="decimal" value="'+v('len')+'"></td><td><input data-cf="qty" inputmode="decimal" value="'+v('qty')+'"></td>'+
+     '<td>'+(isGroup(l)?'<input data-cf="div" inputmode="decimal" placeholder="÷" title="делить на" value="'+(divOf(l)&&l.div!=null?v('div'):'')+'">':'<input data-cf="note" value="'+v('note')+'">')+'</td>'+
+     '<td class="xm" data-q data-xm>'+(meters(l)?fmt(Math.round(meters(l)*100)/100):'')+'</td>'+
+     '<td><input class="xp" '+(sh?'data-ip':'data-fp')+'="'+esc(id)+'" inputmode="numeric" placeholder="'+(sh?'0':'общ.')+'" value="'+pr+'"></td>'+
+     '<td class="xs" data-rs>'+(rs?money(rs):'')+'</td><td class="xa"><button data-adds="'+i+'" title="Ещё размер">＋</button><button class="x" data-crm title="Удалить">✕</button></td></tr>')})})});
+  const all=A.concat(B),tm=all.reduce((a,i)=>a+meters(order[i]),0),ts=all.reduce((a,i)=>a+xlRowSum(order[i]),0);
+  return '<div class="xwrap"><table class="xt"><colgroup><col style="width:30px"><col><col style="width:62px"><col style="width:50px"><col style="width:64px"><col style="width:56px"><col style="width:84px"><col style="width:96px"><col style="width:58px"></colgroup><tr><th>№</th><th>Деталь</th><th>Длина</th><th>Шт</th><th>Метка</th><th>м</th><th>Цена</th><th>Сумма</th><th></th></tr>'+rows.join('')+
+   '<tr class="xt2"><td></td><td class="xl">Итого</td><td></td><td></td><td></td><td data-xtm>'+fmt(Math.round(tm*100)/100)+'</td><td></td><td data-xts>'+(ts?money(ts):'')+'</td><td></td></tr></table></div>'}
+function xlUpd(){document.querySelectorAll('#cliList .xt tr[data-ci]').forEach(r=>{const l=order[+r.dataset.ci];if(!l)return;const m=meters(l),q=r.querySelector('[data-xm]'),s2=r.querySelector('[data-rs]');if(q)q.textContent=m?fmt(Math.round(m*100)/100):'';if(s2){const v=xlRowSum(l);s2.textContent=v?money(v):''}});
+  const ii=[...document.querySelectorAll('#cliList .xt tr[data-ci]')].map(r=>order[+r.dataset.ci]).filter(Boolean),a=$('cliList').querySelector('[data-xtm]'),b=$('cliList').querySelector('[data-xts]');if(a)a.textContent=fmt(Math.round(ii.reduce((x,l)=>x+meters(l),0)*100)/100);if(b){const t=ii.reduce((x,l)=>x+xlRowSum(l),0);b.textContent=t?money(t):''}}
 function sizeCard(id,ii,withTot){
   const l0=order[ii[0]],u='м';
   let h='<div class="card cl mc"'+(withTot?' data-it="'+esc(id)+'"':'')+'><div class="mh">'+(isPlain(l0)?'':svg(l0.icon))+'<input class="nmi" data-gname="'+esc(id)+'" value="'+esc(l0.name)+'"></div>';
@@ -2642,9 +2657,8 @@ function renderCli(){
   if(!order.length){$('cliList').innerHTML='<div class="card empty">Нажмите «+ Добавить строку» и выберите деталь.</div>'+jalCliHtml();renderCliTot();return}
   const idx=order.map((l,i)=>i), A=idx.filter(i=>isSheet(order[i])), B=idx.filter(i=>isGroup(order[i])), C=idx.filter(i=>!isSheet(order[i])&&!isGroup(order[i])&&order[i].unit!='face'), F=idx.filter(i=>order[i].unit=='face');
   let h='';
-  if(A.length){ h+='<div class="sh">Черепица и профнастил</div>'; idsOf(A).forEach(id=>{h+=sizeCard(id,A.filter(i=>order[i].itemId==id),true)}) }
+  if(A.length||B.length) h+=xlTable(A,B);
   const hasPc=order.some(l=>pcMat(l));
-  if(B.length){ h+='<div class="sh">Доборные элементы</div>'; idsOf(B).forEach(id=>{h+=sizeCard(id,B.filter(i=>order[i].itemId==id),false)}); }
   const gtotH=(B.length||hasPc)?'<div class="card cl gtot" id="gTot">'+grpTotHtml()+'</div>':'';
   if(B.length) h+=gtotH;
   if(F.length) h+='<div class="sh">Тунукабонд — кассеты</div>'+F.map(i=>cliCard(order[i],i)).join('');
@@ -2655,14 +2669,14 @@ function renderCli(){
   if(!$('cliDel').value) $('cliDel').value=store.get('rz_del','');
   renderCliTot();
 }
-function updItems(){document.querySelectorAll('[data-it]').forEach(c=>{const id=c.dataset.it,m=itemMeters(id),p=num(PRICES[id]);c.querySelector('[data-im]').textContent=fmt(m)+' м';c.querySelector('[data-is]').textContent=m*p?money(m*p):'—'})}
+function updItems(){try{xlUpd()}catch(_){}document.querySelectorAll('[data-it]').forEach(c=>{const id=c.dataset.it,m=itemMeters(id),p=num(PRICES[id]);c.querySelector('[data-im]').textContent=fmt(m)+' м';c.querySelector('[data-is]').textContent=m*p?money(m*p):'—'})}
 function updGrp(){updItems();const t=$('gTot');if(!t)return;$('gList').innerHTML=gListHtml();t.querySelector(':scope>b').textContent=fmt(grpMat())+' м';$('gForm').textContent=gFormula();$('gSum').textContent=grpSum()?money(grpSum()):'—'}
 $('cliList').addEventListener('input',e=>{
-  if(e.target.dataset.gname!=null){const id=e.target.dataset.gname;order.forEach(l=>{if(l.itemId==id)l.name=e.target.value});save();updGrp();return}
+  if(e.target.dataset.gname!=null){const id=e.target.dataset.gname;order.forEach(l=>{if(l.itemId==id)l.name=e.target.value});document.querySelectorAll('.xt tr[data-ci]').forEach(r=>{const l=order[+r.dataset.ci],x=r.querySelector('.xrep');if(x&&l&&l.itemId==id)x.textContent=e.target.value});save();updGrp();return}
   if(e.target.dataset.fp){const id=e.target.dataset.fp,v=e.target.value.replace(/\s/g,'');let ms=0;order.forEach(l=>{if(l.itemId==id&&l.unit=='m'&&!isSheet(l)){l.fp=v;ms+=meters(l)}});save&&save();
     const b=document.querySelector('[data-fps="'+id+'"]');if(b)b.innerHTML=num(v)?money(ms*num(v))+' сум':'<span style="font-weight:500;font-size:12px;color:var(--mut)">пусто → в расход материала</span>';
-    const g=$('gTot');if(g)g.innerHTML=grpTotHtml();renderCliTot();return}
-  if(e.target.dataset.ip){PRICES[e.target.dataset.ip]=e.target.value.replace(/\s/g,'');store.set('rz_prices',PRICES);updItems();renderCliTot();return}
+    document.querySelectorAll('[data-fp="'+id+'"]').forEach(x=>{if(x!=e.target)x.value=e.target.value});try{xlUpd()}catch(_){}const g=$('gTot');if(g)g.innerHTML=grpTotHtml();renderCliTot();return}
+  if(e.target.dataset.ip){PRICES[e.target.dataset.ip]=e.target.value.replace(/\s/g,'');document.querySelectorAll('[data-ip="'+e.target.dataset.ip+'"]').forEach(x=>{if(x!=e.target)x.value=e.target.value});store.set('rz_prices',PRICES);updItems();renderCliTot();return}
   if(e.target.id=='gServ'){GS=e.target.value.replace(/\s/g,'');store.set('rz_gs',GS);updGrp();renderCliTot();return}
   if(e.target.id=='gPrice'){GP=e.target.value.replace(/\s/g,'');store.set('rz_gp',GP);updGrp();renderCliTot();return}
   const f=e.target.dataset.cf; if(!f)return; const c=e.target.closest('[data-ci]'),l=order[+c.dataset.ci];
@@ -2671,7 +2685,7 @@ $('cliList').addEventListener('input',e=>{
   if(l.unit=='pcs'&&(f=='pc'||f=='div'||f=='qty')){const pq=c.querySelector('[data-pcq]');if(pq)pq.textContent=pcqText(l)}
   if(f=='pc'){PERPC[l.itemId]=l.pc;store.set('rz_perpc',PERPC);const had=!!$('gTot');if(!had&&pcMat(l)){renderCli();return}}
   if(f=='div'){DIVS[l.itemId]=l.div;store.set('rz_divs',DIVS);l.note=num(l.div)>1?fmt(num(l.div))+'б':''}
-  save(); const [q,u]=qBase(l); c.querySelector('[data-q]').textContent=l.unit=='m'?eqText(l):(q?'= '+fmt(q)+' '+u:'');  const sm=c.querySelector('[data-sm]'); if(sm) sm.textContent=lineSum(l)?money(lineSum(l)):'—'; updGrp(); if($('pTot'))$('pTot').innerHTML=pTotHtml();
+  save(); const [q,u]=qBase(l); if(!c.closest('.xt'))c.querySelector('[data-q]').textContent=l.unit=='m'?eqText(l):(q?'= '+fmt(q)+' '+u:'');  const sm=c.querySelector('[data-sm]'); if(sm) sm.textContent=lineSum(l)?money(lineSum(l)):'—'; updGrp(); if($('pTot'))$('pTot').innerHTML=pTotHtml();
   renderCliTot();
 });
 $('cliRoom').addEventListener('click',e=>{const rg=e.target.closest('[data-rgo]');if(rg)roomAdd(+rg.dataset.rgo)});
@@ -6912,5 +6926,18 @@ window.addEventListener('keydown',e=>{if(!DRW.draw||!document.querySelector('[da
   if(e.key=='Enter'){e.preventDefault();e.stopImmediatePropagation()}if(e.key=='Enter'&&l&&l.value.trim()){const P=DRW.dp||[];const m=l.value.replace(',','.').match(/^\s*([\d.]+)\s*(?:<\s*(-?[\d.]+))?/);if(!m)return;const L=+m[1];if(!P.length){DRW.dp=[[0,0]]}const a0=DRW.dp[DRW.dp.length-1];let ang;if(m[2]!=null)ang=+m[2];else if(DRW.dc){ang=dpSnap(a0,DRW.dc,DRW.dfree).a}else ang=0;const t=ang*Math.PI/180;dpAdd([a0[0]+Math.cos(t)*L,a0[1]-Math.sin(t)*L]);l.value='';dpRe();return}
 },true);
 </script>
-</body>
+<style>
+.xwrap{overflow-x:auto;margin:4px 0 10px;border:1px solid var(--line,#cbd5e1);border-radius:10px;background:var(--card,#fff)}
+.xt{width:100%;min-width:600px;border-collapse:collapse;table-layout:fixed;font-size:14px}
+.xt th{background:#f1f5f9;color:#475569;font-size:12px;font-weight:700;padding:5px 4px;border:1px solid #e2e8f0;position:sticky;top:0}
+.xt td{border:1px solid #e2e8f0;padding:0;height:34px;text-align:center}
+.xt td input{width:100%;height:33px;border:0;background:transparent;text-align:center;font-size:15px;font-weight:600;padding:0 4px;border-radius:0;box-shadow:none}
+.xt td input:focus{outline:2px solid #2563eb;outline-offset:-2px;background:#eff6ff}
+.xt td.xl{text-align:left;padding:0 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.xt td.xl input{text-align:left;padding:0;font-weight:700}
+.xt .xrep{color:#94a3b8}.xt .xn{color:#94a3b8;font-size:12px}.xt .xm{font-weight:700}.xt .xs{font-weight:800;text-align:right;padding-right:6px}
+.xt .xa{white-space:nowrap}.xt .xa button{border:0;background:transparent;font-size:15px;padding:4px 5px;cursor:pointer;color:#2563eb}.xt .xa .x{color:#dc2626}
+.xt .xg td{background:#eef2ff;color:#3730a3;font-weight:800;text-align:left;padding:4px 8px;font-size:12px;height:auto}
+.xt .xt2 td{background:#f8fafc;font-weight:800;height:34px}.xt .xt2 td[data-xts]{text-align:right;padding-right:6px}
+@media(max-width:600px){.xt{min-width:500px;font-size:13px}.xt td input{font-size:14px}.xt col:first-child{width:22px!important}}html.dark .xt th,html.dark .xt .xt2 td{background:#1e293b;color:#cbd5e1}html.dark .xt td{border-color:#334155}html.dark .xt .xg td{background:#1e1b4b;color:#c7d2fe}
+</style></body>
 </html>
