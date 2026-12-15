@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261215-2301">
+<meta name="sps-ver" content="20261215-2304">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -999,7 +999,7 @@ html.pro #dbar .db-sm{background:#0f766e!important;border-color:#0f766e!importan
     <button class="card godes" data-godes>📐 Дизайны: Скат, Дила, Палма, Аликафон — расчёт по размерам клиента <b>›</b></button>
     <div class="card roominfo" id="cliRoomInfo" hidden></div>
     <div id="cliList"></div>
-    <div class="addrow"><button id="cAdd" class="pri">+ Добавить строку</button><button id="cFree">+ Своя строка</button></div>
+    <div class="addrow"><button id="cAdd" class="pri">+ Добавить строку</button><button id="cFree">+ Своя строка</button><button id="cTan" type="button">🌧 Тан (лоток)</button></div>
     <div class="card sumc"><div><span>Сумма</span><b id="cliSub">0</b></div>
       <div class="hdr" style="grid-template-columns:1fr 1fr;margin-top:8px">
         <label>Скидка, сум<input id="cliDisc" inputmode="numeric" placeholder="0"></label>
@@ -7071,6 +7071,16 @@ function desReal(){const d=+CLI_DES;const R=r3CeilFaces(d);if(!R){toast('Впи�
  real3dOpen({kind:'ceil',title:'Потолок '+fmt(R.L/1000)+' × '+fmt(R.W/1000)+' м — вид из комнаты',faces:R.F,led:R.LED.map(p=>[p[0]/1000,-0.04-0.012,-p[1]/1000])})}
 document.addEventListener('click',e=>{if(e.target.closest('[data-desreal]'))desReal()});
 
+</script>
+<script>
+function tanCalc(L){L=num(L);if(!L)return null;return {L,w:31.2,hom:Math.ceil(L/0.75-1e-9)+3,vor:Math.max(1,Math.ceil(L/6-1e-9))}}
+function tanRes(){const t=tanCalc(($('tanL')||{}).value);const b=$('tanR');if(!b)return;b.innerHTML=t?'<div>Тан (лоток), полоса <b>31,2 см</b> (лист ÷ 4): <b>'+fmt(t.L)+' м</b></div><div>Хомут: '+fmt(t.L)+' ÷ 0,75 = '+fmt(Math.round(t.L/0.75*10)/10)+' → + 3 запас = <b>'+t.hom+' шт</b></div><div>Воронка (1 на ~6 м): <b>'+t.vor+' шт</b></div>':'<div style="color:var(--mut)">Впишите длину</div>'}
+function tanOpen(){skOpen('🌧 Тан (лоток-водослив)','<label>Длина тана, м<input id="tanL" inputmode="decimal" placeholder="35" style="font-size:18px"></label><label>Хомутов, шт<input id="tanH" inputmode="numeric" placeholder="сам"></label><label>Воронок, шт<input id="tanV" inputmode="numeric" placeholder="сам"></label><div id="tanR" style="line-height:1.7;margin-top:6px"></div><div style="font-size:12px;color:var(--mut);margin-top:6px">Правило мастера: хомут = длина ÷ 0,75 + 3 запас; воронка — одна на 6 м.</div>',()=>{
+  const t=tanCalc($('tanL').value);if(!t){toast('Впишите длину');return false}const h=num($('tanH').value)||t.hom,v=num($('tanV').value)||t.vor;
+  order.push({uid:Date.now()+Math.random(),itemId:'free:Тан (лоток) 31,2 см',icon:'own',name:'Тан (лоток), полоса 31,2 см',unit:'m',len:String(t.L),qty:'1',note:''});
+  const add=(ic,n)=>{const it=allItems().find(i=>i.icon==ic);if(it)order.push({uid:Date.now()+Math.random(),itemId:it.id,icon:it.icon,name:it.name,unit:it.unit,len:'',qty:String(n),note:''})};add('homut',h);add('voronka',v);
+  save();try{renderCli()}catch(_){}badge();renderOrd();toast('Тан добавлен: '+fmt(t.L)+' м, хомут '+h+', воронка '+v)},'В заказ');setTimeout(()=>{const i=$('tanL');if(i){i.focus();i.addEventListener('input',tanRes)}tanRes()},50)}
+document.addEventListener('click',e=>{if(e.target.closest('#cTan'))tanOpen()});
 </script>
 </body>
 </html>
