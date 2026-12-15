@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261215-1627">
+<meta name="sps-ver" content="20261215-1629">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -6954,5 +6954,10 @@ window.addEventListener('keydown',e=>{if(!DRW.draw||!document.querySelector('[da
 #cliList .cl .rw input.pc{height:30px;padding:2px 6px}
 #cliList .mc .rw{font-size:13px}
 #cliList .sh{margin:8px 2px 4px}#cliList .mc .fpr{grid-column:auto!important;flex-wrap:nowrap}#cliList .mc [data-fps] span{display:none}#cliList .mc .tt{grid-column:1/-1}#cliList .mc .tt+.rw{grid-column:1/-1}
+</style><style>
+@media(min-width:700px){#shvFull{inset:6vh auto auto 50%;transform:translateX(-50%);width:min(760px,92vw);height:86vh;border-radius:16px;overflow:hidden;box-shadow:0 0 0 100vmax rgba(15,23,42,.55),0 20px 60px rgba(0,0,0,.4)}}
+#shvFull .shf-bar{padding:6px 10px;gap:6px}#shvFull .shf-bar b{font-size:13px}#shvFull .shf-bar button{min-width:34px;height:32px;font-size:16px;border-radius:8px}
+#shvFull .chk{font-size:12px;padding:4px 9px}
+#shvFull .chk-go{padding:6px 10px calc(6px + env(safe-area-inset-bottom))}#shvFull .chk-go button{padding:10px;font-size:15px;border-radius:10px}
 </style></body>
 </html>
