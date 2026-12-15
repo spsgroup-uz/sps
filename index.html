@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261215-2349">
+<meta name="sps-ver" content="20261216-0007">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -1702,7 +1702,7 @@ function itemHtml(i){
 let ALIK=store.get('rz_alik',null)||{v:'2',rows:[{w:'',l:''}],off:'21',step:'0.57',zap:'3',lenB:'0.55',cK:'9003',cKr:'9005',cP:'9005',cA:'9003',cB:'9005'};
 function alikSave(){store.set('rz_alik',ALIK);autoRoom(9)}
 // сколько места по ширине занимает кош: 2 (ступенька) + проекция косой 7 (≈5) + низ 7 = 14 см
-function koshReach(){const k=DEFSEG.alKosh;return Math.round(num(k[1])+num(k[3])*Math.SQRT1_2+num(k[4]))}
+function koshReach(){const k=DEFSEG.alKosh;return Math.round(k.length<=6?num(k[1])+num(k[3]):num(k[1])+num(k[3])*Math.SQRT1_2+num(k[4]))}
 // карниз по ширине: проекция косой 6 (≈4) + низ 6 = 10, кассета заходит 3 см → 7
 function karnReach(){const k=DEFSEG.alKarn,kb=num(ALIK&&ALIK.kb)||num(k[5]);return Math.round(num(k[4])*Math.SQRT1_2+kb-3)}
 const PLV={'1':[5,3.5],'2':[6,5],'3':[5.5,4]};
@@ -4155,9 +4155,10 @@ function rgSvg(g){const H=Math.min(g.pl,1400),sc=H<g.pl,P=rgPoly(g.W,H,g.xs),f=M
   return '<svg viewBox="'+(-pad)+' '+(-pad)+' '+(g.W+2*pad)+' '+(H+2*pad)+'" style="width:100%;max-height:50vh;background:#fff;border-radius:12px"><polygon points="'+P.map(([x,y])=>s(x)+','+s(H-y)).join(' ')+'" fill="#e0f2fe" stroke="#0f172a" stroke-width="'+f/3+'"/>'+
    g.xs.map(x=>'<line x1="'+s(x+.25)+'" y1="0" x2="'+s(x+.25)+'" y2="'+s(H)+'" stroke="#94a3b8" stroke-dasharray="'+f*1.5+' '+f+'" stroke-width="'+f/4+'"/>').join('')+
    segs.filter(x=>x[2]).map(([x0,w,l])=>t(x0+w/2,H/2,l)).join('')+t(g.W/2,-pad/2.5,'Заготовка '+s(g.W)+' × '+g.pl+' мм'+(sc?' (рисунок укорочен)':''))+'</svg>'}
+function rgMaster(g){const L=g.L/1000,n=g.n,big=Math.round(L/0.525)*n,pr=(Math.round(L/0.58)+1)*n;return '<div class="wks" style="margin-top:6px;background:#f0fdf4">🧑‍🔧 <b>Как мастер (кусками поперёк, как Аликафон):</b><br>• только большая деталь — шаг 52,5 см: <b>'+big+' шт</b><br>• с маленькой деталью (другой цвет) — пары по 58 см + 1 запас: <b>'+pr+' / '+pr+'</b></div>'}
 function rgHtml(){const fl=(k,t)=>'<label>'+t+'<input data-rg="'+k+'" inputmode="decimal" value="'+esc(String(RG[k]))+'"></label>',g=rgCalc();
   return '<div class="wks">Клиент даёт три размера: лоб, площадка, второй лоб (как П). Программа сама делает развёртку и DXF.</div><div class="skf" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">'+fl('a','Лоб 1, мм')+fl('p','Площадка, мм')+fl('b','Лоб 2, мм')+fl('z1','Загиб у лба 1')+fl('z2','Загиб у лба 2')+fl('len','Длина балки, м')+fl('n','Кол-во, шт')+'<label style="grid-column:span 2">Название<input data-rg="name" value="'+esc(RG.name||'')+'" placeholder="Ригель"></label></div>'+
-   (g?'<div style="margin-top:8px">'+rgSvg(g)+'</div><div class="wks" style="margin-top:6px">Заготовка <b>'+fmt(g.W)+' × '+fmt(g.pl)+' мм</b>'+(g.k>1?' — балка длиннее 4 м, режем на <b>'+g.k+' части</b> по '+fmt(g.pl)+' мм':'')+' · всего '+(g.k*g.n)+' шт · металл '+fmt(Math.round(g.m2*100)/100)+' м²</div>'+(g.W>1250?'<div class="wks" style="color:#b91c1c;font-weight:700">⚠ Ширина заготовки '+fmt(g.W)+' мм больше рулона 1250 — нужен шов</div>':''):'<div class="empty">Впишите размеры</div>')}
+   (g?'<div style="margin-top:8px">'+rgSvg(g)+'</div><div class="wks" style="margin-top:6px">Заготовка <b>'+fmt(g.W)+' × '+fmt(g.pl)+' мм</b>'+(g.k>1?' — балка длиннее 4 м, режем на <b>'+g.k+' части</b> по '+fmt(g.pl)+' мм':'')+' · всего '+(g.k*g.n)+' шт · металл '+fmt(Math.round(g.m2*100)/100)+' м²</div>'+rgMaster(g)+(g.W>1250?'<div class="wks" style="color:#b91c1c;font-weight:700">⚠ Ширина заготовки '+fmt(g.W)+' мм больше рулона 1250 — нужен шов</div>':''):'<div class="empty">Впишите размеры</div>')}
 // ===== Купол из ромбов (чешуя по спиралям) → DXF =====
 let KP=Object.assign({D:'10490',H:'5245',d:'1200',N:'48',v:'1',fu:'20',fl:'20',ov:'20',zr:'60',bot:'full',tz:'2500',top:'r',name:'Купол'},store.get('rz_kp',{}));
 // форма заготовки как в чертеже Рахима (111.dxf): ромб = линии гиба; сверху загиб fu, снизу загиб fl + «хвост» с замком
