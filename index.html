@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261216-0917">
+<meta name="sps-ver" content="20261216-1135">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -2496,6 +2496,13 @@ function chkOpen(){if(!order.length){toast('Заказ пуст — сначал
 document.addEventListener('click',e=>{const f=e.target.closest('#shvFull');if(!f)return;const c=e.target.closest('[data-chk]');if(c){CHK[c.dataset.chk]=!CHK[c.dataset.chk];chkOpen();return}
   if(e.target.closest('[data-chkedit]')){f.remove();document.body.style.overflow='';$('tOrd').click();return}
   if(e.target.closest('[data-chkprint]')){if(!CHK.o&&!CHK.l&&!CHK.c){toast('Отметьте хотя бы один лист');return}f.remove();document.body.style.overflow='';$('prOrd').checked=CHK.o;$('prList').checked=CHK.l;$('prCli').checked=CHK.c;$('prGo').onclick()}});
+function openSaved(o,then){
+    const go=()=>{order=JSON.parse(JSON.stringify(o.lines||[]));
+      DRAW=o.drawing||'';store.set('rz_draw',DRAW); if(o.room){ROOM=JSON.parse(JSON.stringify(o.room));roomSave()}
+      const k=o.cli||{}; $('cliPre').value=k.pre||'';PRE_M=k.preM||'';store.set('rz_prem',PRE_M);pmRender();$('cliDisc').value=k.disc||'';$('cliDel').value=k.del||'';store.set('rz_pre',$('cliPre').value);store.set('rz_disc',$('cliDisc').value);store.set('rz_del',$('cliDel').value);
+      if(k.gp!=null){GP=k.gp;store.set('rz_gp',GP)} if(k.gs!=null){GS=k.gs;store.set('rz_gs',GS)} if(k.prices){Object.assign(PRICES,k.prices);store.set('rz_prices',PRICES)}$('hClient').value=o.client||'';$('hPhone').value=o.phone||'';$('hColor').value=o.color||'';$('hDate').value=o.date||'';$('hNote').value=o.note||'';
+      curId=o.id;ordCur=o._col;store.set('rz_cur',curId);store.set('rz_curcol',ordCur);save();renderPick();renderCat();renderOrd();badge();const tt=o.total?'cli':'ord';if(tt=='cli')renderCli();tab(tt);toast('Заказ открыт — можно изменить и сохранить');if(then)setTimeout(then,200)};
+    if(order.length&&curId!=o.id) ask('Открыть этот заказ?','Текущий несохранённый заказ на экране будет заменён.',go); else go();}
 function shvFull(o){let f=$('shvFull');if(!f){f=document.createElement('div');f.id='shvFull';document.body.appendChild(f)}
   f.innerHTML='<div class="shf-bar"><b>'+esc((o.date||'')+' · '+(o.client||''))+'</b><button data-shz="-1">−</button><button data-shz="1">+</button><button data-shx>✕</button></div><div class="shf-in">'+savedSheets(o).replace(/class="shvw"/g,'class="shvw shf"')+'</div>';
   document.body.style.overflow='hidden';SHV_K=1;shvZoom(0)}
@@ -3121,12 +3128,7 @@ $('logList').addEventListener('click',e=>{
   if(e.target.closest('.shvbox')||e.target.closest('[data-shf]')){shvFull(o);return}
   if(e.target.closest('[data-shv]')){SHV_OPEN=SHV_OPEN==o.id?null:o.id;renderLog();if(SHV_OPEN){const n=document.querySelector('#logList [data-o="'+o.id+'"]');if(n)n.scrollIntoView({behavior:'smooth',block:'start'})}return}
   if(e.target.closest('[data-open]')||!e.target.closest('button')){
-    const go=()=>{order=JSON.parse(JSON.stringify(o.lines||[]));
-      DRAW=o.drawing||'';store.set('rz_draw',DRAW); if(o.room){ROOM=JSON.parse(JSON.stringify(o.room));roomSave()}
-      const k=o.cli||{}; $('cliPre').value=k.pre||'';PRE_M=k.preM||'';store.set('rz_prem',PRE_M);pmRender();$('cliDisc').value=k.disc||'';$('cliDel').value=k.del||'';store.set('rz_pre',$('cliPre').value);store.set('rz_disc',$('cliDisc').value);store.set('rz_del',$('cliDel').value);
-      if(k.gp!=null){GP=k.gp;store.set('rz_gp',GP)} if(k.gs!=null){GS=k.gs;store.set('rz_gs',GS)} if(k.prices){Object.assign(PRICES,k.prices);store.set('rz_prices',PRICES)}$('hClient').value=o.client||'';$('hPhone').value=o.phone||'';$('hColor').value=o.color||'';$('hDate').value=o.date||'';$('hNote').value=o.note||'';
-      curId=o.id;ordCur=o._col;store.set('rz_cur',curId);store.set('rz_curcol',ordCur);save();renderPick();renderCat();renderOrd();badge();const tt=o.total?'cli':'ord';if(tt=='cli')renderCli();tab(tt);toast('Заказ открыт — можно изменить и сохранить')};
-    if(order.length&&curId!=o.id) ask('Открыть этот заказ?','Текущий несохранённый заказ на экране будет заменён.',go); else go();
+    openSaved(o);
   }
   if(e.target.closest('[data-del]')) ask('Удалить заказ из журнала?',(o.date||'')+' · '+(o.client||''),async()=>{try{await DB.doc(o._col+'/'+o.id).delete();audit('del','Удалён заказ: '+(o.client||'без имени')+' '+(o.date||''),'сумма '+money(num(o.total)));DB.doc('prod/'+o.id).delete().catch(()=>{});for(const m of SK_MOVES.filter(m=>m.order==o.id&&m.type=='order')){try{await DB.doc(m._col+'/'+m.id).delete()}catch(_){}}if(curId==o.id){curId=null;store.set('rz_cur',null)}toast('Удалено')}catch(err){toast('Не удалось удалить')}});
 });
@@ -4545,9 +4547,9 @@ document.addEventListener('click',e=>{const k=e.target.closest('[data-vro]');if(
  if(mv){vrMove(o.id,vrCol(o)+ +mv.dataset.vrmv);return}vrInfo(o)});
 function vrInfo(o){const c=vrCol(o);skOpen(esc(o.client||'Заказ'),'<div class="skcalc">'+esc(o.date||'')+(o.phone?' · '+esc(o.phone):'')+(o.color?' · '+esc(o.color):'')+'<br>Сумма: <b>'+money(o.total||0)+'</b>'+(o.total?' · оплачено '+money(oPaid(o))+(oDebt(o)>0?' · <b style="color:#dc2626">долг '+money(oDebt(o))+'</b>':''):'')+'<br>Этап: <b>'+VR_COL[c][0]+'</b> · строк '+(o.lines||[]).length+'</div>'+
  '<div class="pu-m">Перенести в:</div><div class="vr-mv">'+VR_COL.map((x,i)=>'<button class="chip'+(i==c?' on':'')+'" data-vrto="'+i+'" data-vrid="'+o.id+'">'+x[0]+'</button>').join('')+'</div>'+
- '<div class="vr-mv" style="margin-top:10px"><button class="chip" data-vropen="'+o.id+'">📄 Открыть заказ</button>'+(o.total&&oDebt(o)>0?'<button class="chip" data-vrpay="'+o.id+'">💵 Оплата</button>':'')+'<button class="chip" data-vrst="'+o.id+'">📲 Статус клиенту</button></div>',()=>$('mSk').classList.remove('show'),'Закрыть')}
+ '<div class="vr-mv" style="margin-top:10px"><button class="chip" data-vropen="'+o.id+'">📄 Открыть заказ</button><button class="chip" data-vrsee="'+o.id+'">👁 Посмотреть лист</button><button class="chip" data-vrprn="'+o.id+'">🖨 Печать</button>'+(o.total&&oDebt(o)>0?'<button class="chip" data-vrpay="'+o.id+'">💵 Оплата</button>':'')+'<button class="chip" data-vrst="'+o.id+'">📲 Статус клиенту</button></div>',()=>$('mSk').classList.remove('show'),'Закрыть')}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-vrto]');if(t){$('mSk').classList.remove('show');vrMove(t.dataset.vrid,+t.dataset.vrto);return}
- const op=e.target.closest('[data-vropen]');if(op){const o=saved.find(x=>x.id==op.dataset.vropen);$('mSk').classList.remove('show');panClose($('vrPan'));try{$('logQ').value=o.client||'';tab('log');renderLog();setTimeout(()=>{const r=document.querySelector('#logList [data-o="'+o.id+'"]');if(r)r.click();else toast('Заказ в журнале — проверьте фильтр периода')},150)}catch(_){}return}
+ const op=e.target.closest('[data-vropen],[data-vrprn],[data-vrsee]');if(op){const id=op.dataset.vropen||op.dataset.vrprn||op.dataset.vrsee,o=saved.find(x=>x.id==id);if(!o){toast('Заказ не найден');return}$('mSk').classList.remove('show');if(op.dataset.vrsee){try{shvFull(o)}catch(er){toast('Не получилось показать лист')}return}try{panClose($('vrPan'))}catch(_){}openSaved(o,op.dataset.vrprn?()=>$('bPrint').onclick():null);return}
  const py=e.target.closest('[data-vrpay]');if(py){const o=saved.find(x=>x.id==py.dataset.vrpay);if(o)payForm(o);return}
  const st=e.target.closest('[data-vrst]');if(st){const o=saved.find(x=>x.id==st.dataset.vrst);if(o)puSend(o)}});
 document.addEventListener('dragstart',e=>{const k=e.target.closest&&e.target.closest('[data-vro]');if(k){e.dataTransfer.setData('text/plain',k.dataset.vro);k.classList.add('drag')}});
