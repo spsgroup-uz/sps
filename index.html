@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261216-0015">
+<meta name="sps-ver" content="20261216-0917">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -896,7 +896,8 @@ html.pro #dbar .db-sm{background:#0f766e!important;border-color:#0f766e!importan
 #vDep .dpt .r b{font-size:15px;white-space:nowrap}
 #vDep .dpt .ok{padding:10px 0;color:var(--mut);font-size:13px;border-top:1px solid var(--line)}
 @media(min-width:900px){#mSk.wide .dpad{min-height:420px}}
-header{padding-top:calc(12px + env(safe-area-inset-top,0px))!important}html.apk header{padding-top:calc(12px + max(env(safe-area-inset-top,0px),34px))!important}</style>
+header{padding-top:calc(12px + env(safe-area-inset-top,0px))!important}html.apk header{padding-top:calc(12px + max(env(safe-area-inset-top,0px),34px))!important}
+@media(max-width:700px){header h1{margin:0 0 4px!important;gap:6px!important}header .logo{height:32px!important}header .brand{font-size:20px!important}header h1 .sub{display:none!important}.usdb{margin:2px auto!important;padding:3px 8px!important;font-size:12px!important}.usdb small,.usdb small.bs{font-size:10px!important}header .modesw{margin-top:4px!important}header .modesw a{padding:4px 14px!important;font-size:14px!important}#menuBtn{width:36px!important;height:36px!important;font-size:19px!important}}</style>
 </head>
 <body class="worker"><script>try{if(!localStorage.getItem('rz_th2')){localStorage.setItem('rz_th2','1');localStorage.setItem('rz_theme','light')}if(localStorage.getItem('rz_theme')=='dark')document.documentElement.classList.add('dark')}catch(_){}</script><button class="thtog" id="thTog" title="Светлая / тёмная тема">🌙</button>
 <header>
@@ -1235,14 +1236,21 @@ const b64of=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(St
 const RECAPTCHA_SITE_KEY='6LdqqzAuAAAAADI0AyATQ17nPTAXs7FLjDOfbtaS';const RECAPTCHA_ENT=true;let APPCHK=null;
 let AIAPP=null;async function aiApp(){if(AIAPP)return AIAPP;const A=await import('https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js');AIAPP=A.initializeApp(firebaseConfig,'ai');return AIAPP}
 async function appCheckOn(){if(APPCHK||!RECAPTCHA_SITE_KEY)return;const ap=await aiApp();const M=await import('https://www.gstatic.com/firebasejs/12.19.0/firebase-app-check.js');APPCHK=M.initializeAppCheck(ap,{provider:RECAPTCHA_ENT?new M.ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY):new M.ReCaptchaV3Provider(RECAPTCHA_SITE_KEY),isTokenAutoRefreshEnabled:true})}
-const aiSample={async json(prompt,opt){await appCheckOn();if(!RECAPTCHA_SITE_KEY)throw new Error('app-check: нет ключа reCAPTCHA');const {getAI,getGenerativeModel,GoogleAIBackend}=await import('https://www.gstatic.com/firebasejs/12.19.0/firebase-ai.js');
-  const ai=getAI(await aiApp(),{backend:new GoogleAIBackend()});const parts=[{text:String(prompt)}];
+// Платный Gemini (Vertex AI на тарифе Blaze) — без дневного лимита; если в Firebase не включён — бесплатный Google AI
+async function aiBackends(mod){const {getAI,VertexAIBackend,GoogleAIBackend}=mod,app=await aiApp(),L=[];
+  if(!window.__VX_OFF&&VertexAIBackend){try{L.push(['vx',getAI(app,{backend:new VertexAIBackend('global')})])}catch(e){}}
+  L.push(['g',getAI(app,{backend:new GoogleAIBackend()})]);return L}
+const VX_OFF_RE=/vertex|aiplatform|firebasevertexai|has not been used|API.{0,20}(disabled|not enabled)|SERVICE_DISABLED|PERMISSION_DENIED|\[403|billing/i;
+const aiSample={async json(prompt,opt){await appCheckOn();if(!RECAPTCHA_SITE_KEY)throw new Error('app-check: нет ключа reCAPTCHA');const mod=await import('https://www.gstatic.com/firebasejs/12.19.0/firebase-ai.js');const {getGenerativeModel}=mod;
+  const parts=[{text:String(prompt)}];
   for(const b of (opt&&opt.images)||[])parts.push({inlineData:{data:await b64of(b),mimeType:b.type||'image/jpeg'}});
   let last=null;const order=opt&&opt.models?[...opt.models,...AI_MODELS.filter(x=>!opt.models.includes(x))]:window.__AI_MODEL?[window.__AI_MODEL,...AI_MODELS.filter(x=>x!==window.__AI_MODEL)]:AI_MODELS;
-  const dead=new Set();for(let round=0;round<3;round++){if(round)await new Promise(r=>setTimeout(r,2500*round));
+  for(const [bk,ai] of await aiBackends(mod)){
+  const dead=new Set();for(let round=0;round<(bk=='vx'?1:3);round++){if(round)await new Promise(r=>setTimeout(r,2500*round));
   for(const m of order){if(dead.has(m))continue;try{const model=getGenerativeModel(ai,{model:m,generationConfig:{responseMimeType:'application/json',temperature:0.1,...(/2\.5/.test(m)?{thinkingConfig:{thinkingBudget:0}}:{})}});
-      const r=await Promise.race([model.generateContent({contents:[{role:'user',parts}]}),new Promise((_,no)=>setTimeout(()=>no(new Error('[503] timeout high demand')),25000))]);let t=r.response.text().trim().replace(/^```(?:json)?\s*/,'').replace(/```\s*$/,'');if(!(opt&&opt.models))window.__AI_MODEL=m;return JSON.parse(t)}
-    catch(e){last=e;const s=String(e&&e.message||e);if(/\[429|quota|RESOURCE_EXHAUSTED|not found|404|is not supported|unknown model/i.test(s))dead.add(m);if(/not found|404|is not supported|unknown model|\[50[03]|\[429|high demand|overloaded|unavailable|RESOURCE_EXHAUSTED/i.test(s))continue;throw e}}}
+      const r=await Promise.race([model.generateContent({contents:[{role:'user',parts}]}),new Promise((_,no)=>setTimeout(()=>no(new Error('[503] timeout high demand')),25000))]);let t=r.response.text().trim().replace(/^```(?:json)?\s*/,'').replace(/```\s*$/,'');if(!(opt&&opt.models))window.__AI_MODEL=m;window.__AI_BK=bk;return JSON.parse(t)}
+    catch(e){last=e;const s=String(e&&e.message||e);if(bk=='vx'){if(VX_OFF_RE.test(s)){window.__VX_OFF=1;break}continue}if(/\[429|quota|RESOURCE_EXHAUSTED|not found|404|is not supported|unknown model/i.test(s))dead.add(m);if(/not found|404|is not supported|unknown model|\[50[03]|\[429|high demand|overloaded|unavailable|RESOURCE_EXHAUSTED/i.test(s))continue;throw e}}
+  if(bk=='vx')break}}
   throw last},
   // живой голос Джарвиса: Gemini TTS → PCM 24 кГц → проигрывание
   async speak(text,voice,style){await appCheckOn();const {getAI,getGenerativeModel,GoogleAIBackend}=await import('https://www.gstatic.com/firebasejs/12.19.0/firebase-ai.js');
@@ -1254,13 +1262,12 @@ const aiSample={async json(prompt,opt){await appCheckOn();if(!RECAPTCHA_SITE_KEY
       return {data:p.inlineData.data,mime:p.inlineData.mimeType||'audio/pcm;rate=24000'}}catch(e){last=e;continue}}
     throw last},
   // ответ с поиском Google (свежие новости, курсы, цены, погода)
-  async web(prompt){await appCheckOn();const {getAI,getGenerativeModel,GoogleAIBackend}=await import('https://www.gstatic.com/firebasejs/12.19.0/firebase-ai.js');
-    const ai=getAI(await aiApp(),{backend:new GoogleAIBackend()});let last=null;
-    for(const m of ['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-flash-latest']){try{
+  async web(prompt){await appCheckOn();const mod=await import('https://www.gstatic.com/firebasejs/12.19.0/firebase-ai.js');const {getGenerativeModel}=mod;let last=null;
+    for(const [bk,ai] of await aiBackends(mod))for(const m of ['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-flash-latest']){if(bk=='vx'&&window.__VX_OFF)break;try{
       const model=getGenerativeModel(ai,{model:m,tools:[{googleSearch:{}}]});const r=await model.generateContent(prompt);
       const c=(r.response.candidates||[])[0]||{},g=c.groundingMetadata||{};
       return {text:r.response.text(),rendered:(g.searchEntryPoint&&g.searchEntryPoint.renderedContent)||'',sources:(g.groundingChunks||[]).map(x=>x.web).filter(Boolean).map(w=>({uri:w.uri,title:w.title}))}}
-      catch(e){last=e;const t=String(e&&e.message||e);if(/not found|404|\[50[03]|\[429|high demand|overloaded|unavailable/i.test(t))continue;throw e}}
+      catch(e){last=e;const t=String(e&&e.message||e);if(bk=='vx'){if(VX_OFF_RE.test(t))window.__VX_OFF=1;continue}if(/not found|404|\[50[03]|\[429|high demand|overloaded|unavailable/i.test(t))continue;throw e}}
     throw last},
   async text(prompt,opt){const r=await this.json(prompt+'\nОтветь JSON: {"text":"..."}',opt);return r&&r.text||''}};
 window.__aiSample=aiSample;
