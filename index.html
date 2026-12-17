@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261217-0949">
+<meta name="sps-ver" content="20261217-0951">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -4168,35 +4168,35 @@ function rgSvg(g){const H=Math.min(g.pl,1400),sc=H<g.pl,P=rgPoly(g.W,H,g.xs),f=M
 function rgMaster(g){const L=g.L/1000,n=g.n,big=Math.round(L/0.525)*n,pr=(Math.round(L/0.58)+1)*n;return '<div class="wks" style="margin-top:6px;background:#f0fdf4">🧑‍🔧 <b>Как мастер (кусками поперёк, как Аликафон):</b><br>• только большая деталь — шаг 52,5 см: <b>'+big+' шт</b><br>• с маленькой деталью (другой цвет) — пары по 58 см + 1 запас: <b>'+pr+' / '+pr+'</b></div>'}
 // ===== Ригель «как мастер»: кусками поперёк балки, как Аликафон (большая + маленькая) =====
 function rgMCalc(){const a=num(RG.a),p=num(RG.p),b=num(RG.b),z1=num(RG.z1),z2=num(RG.z2),L=num(RG.len),n=Math.max(1,Math.round(num(RG.n)||1));if(!(a>0&&p>0&&L>0))return null;
-  const D=z1+a+p+b+z2,pair=RG.kind!=='big',WB=num(RG.wb)||624,WS=num(RG.ws)||125,f=num(RG.fl)||45,nb=pair?(Math.round(L/0.58)+1)*n:Math.round(L/0.525)*n,ns=pair?nb:0;
-  const ys=[z1,z1+a,z1+a+p,z1+a+p+b].filter((y,i)=>(i==0?z1>0:i==3?z2>0&&b>0:true));
-  return {D,pair,WB,WS,f,nb,ns,ys,z1,z2,n,L,m:(nb*WB+ns*WS)/1000*D/1250}}
-function rgMPoly(W,D,ys,f,e1,e2){const P=[],v=Math.min(f,W/2-5);
-  P.push([v,0],[W-v,0]);if(e1>0)P.push([W-v,e1],[W,e1]);else P.push([W,0]);
-  ys.filter(y=>y>e1+1&&y<D-e2-1).forEach(y=>P.push([W,y-v],[W-v,y],[W,y+v]));
-  if(e2>0)P.push([W,D-e2],[W-v,D-e2],[W-v,D]);else P.push([W,D]);
-  P.push([v,D]);if(e2>0)P.push([v,D-e2],[0,D-e2]);else P.push([0,D]);
-  ys.filter(y=>y>e1+1&&y<D-e2-1).slice().reverse().forEach(y=>P.push([0,y+v],[v,y],[0,y-v]));
-  if(e1>0)P.push([0,e1],[v,e1]);else P.push([0,0]);return P}
-function rgMSvg(g){const gap=80,PB=rgMPoly(g.WB,g.D,g.ys,g.f,g.z1,g.z2),PS=g.pair?rgMPoly(g.WS,g.D,g.ys,Math.min(g.f,g.WS/2-5),g.z1,g.z2):null,W=g.WB+(PS?gap+g.WS:0),fz=g.D/30,s=v=>Math.round(v*10)/10;
+  const f=15,pair=RG.kind!=='big',WB=num(RG.wb)||625,WS=num(RG.ws)||125,nb=pair?(Math.round(L/0.58)+1)*n:Math.round(L/0.525)*n,ns=pair?nb:0;
+  const sb=[b,p,a].filter(x=>x>0),ss=[b?b-f:0,p-2*f,a-f].filter(x=>x>0),D=z1+sb.reduce((x,y)=>x+y,0)+z2,DS=z1+ss.reduce((x,y)=>x+y,0)+z2;
+  const bends=S=>{let y=z1;return S.slice(0,-1).map(v=>y+=v)};
+  return {D,DS,pair,WB,WS,f,nb,ns,sb,ss,ys:bends(sb),yss:bends(ss),z1,z2,n,L,m:(nb*WB*D+ns*WS*DS)/1e6/1.25}}
+// форма 1:1 по regel.dxf Рахима: борт 15, зона 30 (большая) / 15 (маленькая), вырез на гибе, прорезь 0,5×5 у ушка
+function rgMPoly(W,D,ys,big,e1,e2){const f=15,z=big?30:15,c=f+z+.5,Lf=[[c,0]];
+  if(e1>0)Lf.push([c,e1],[f+.5,e1],[f+.5,e1+5],[f,e1+5],[f,e1],[0,e1]);else Lf.push([0,0]);
+  ys.forEach(y=>{if(big)Lf.push([0,y-30],[f,y-30],[f+z,y-1],[f+z,y],[f,y],[f,y+30],[0,y+30]);else Lf.push([0,y-15],[f,y-15],[f+z,y-.2],[f+z,y+.2],[f,y+15],[0,y+15])});
+  if(e2>0)Lf.push([0,D-e2],[f,D-e2],[f,D-e2-5],[f+.5,D-e2-5],[f+.5,D-e2],[c,D-e2],[c,D]);else Lf.push([0,D]);
+  const Rt=Lf.slice().reverse().map(([x,y])=>[W-x,y]);return Lf.concat(Rt)}
+function rgMSvg(g){const gap=80,PB=rgMPoly(g.WB,g.D,g.ys,1,g.z1,g.z2),PS=g.pair?rgMPoly(g.WS,g.DS,g.yss,0,g.z1,g.z2):null,W=g.WB+(PS?gap+g.WS:0),fz=g.D/30,s=v=>Math.round(v*10)/10;
   const poly=(P,dx)=>'<polygon points="'+P.map(([x,y])=>s(x+dx)+','+s(y)).join(' ')+'" fill="#e0f2fe" stroke="#0f172a" stroke-width="'+fz/6+'"/>';
   const bl=(dx,w)=>g.ys.map(y=>'<line x1="'+s(dx)+'" y1="'+s(y)+'" x2="'+s(dx+w)+'" y2="'+s(y)+'" stroke="#94a3b8" stroke-dasharray="'+fz+' '+fz/1.5+'" stroke-width="'+fz/8+'"/>').join('');
   const t=(x,y,v)=>'<text x="'+s(x)+'" y="'+s(y)+'" font-size="'+fz+'" fill="#2563eb" text-anchor="middle">'+v+'</text>';
   return '<svg viewBox="-40 '+(-fz*2.2)+' '+(W+80)+' '+(g.D+fz*3)+'" style="width:100%;max-height:55vh;background:#fff;border-radius:12px">'+poly(PB,0)+bl(0,g.WB)+t(g.WB/2,-fz*.6,'Большая '+g.WB+'×'+g.D+' · '+g.nb+' шт')+
-   (PS?poly(PS,g.WB+gap)+bl(g.WB+gap,g.WS)+t(g.WB+gap+g.WS/2,-fz*.6,'Мал. · '+g.ns):'')+
-   [[num(RG.z1),num(RG.a),'лоб '+RG.a],[num(RG.z1)+num(RG.a),num(RG.p),'низ '+RG.p],[num(RG.z1)+num(RG.a)+num(RG.p),num(RG.b),'лоб '+RG.b]].map(([y0,h,l])=>t(g.WB/2,y0+h/2+fz/3,l)).join('')+'</svg>'}
+   (PS?poly(PS,g.WB+gap)+g.yss.map(y=>'<line x1="'+s(g.WB+gap)+'" y1="'+s(y)+'" x2="'+s(g.WB+gap+g.WS)+'" y2="'+s(y)+'" stroke="#94a3b8" stroke-dasharray="'+fz+' '+fz/1.5+'" stroke-width="'+fz/8+'"/>').join('')+t(g.WB+gap+g.WS/2,-fz*.6,'Мал. '+g.DS+' · '+g.ns):'')+
+   (()=>{let y=g.z1;return g.sb.map((h,i)=>{const l=['лоб '+RG.b,'низ '+RG.p,'лоб '+RG.a][i],r=t(g.WB/2,y+h/2+fz/3,l);y+=h;return r}).join('')})()+'</svg>'}
 function rgMDxf(){const g=rgMCalc();if(!g){toast('Впишите размеры');return}const o=['0','SECTION','2','HEADER','9','$INSUNITS','70','4','0','ENDSEC','0','SECTION','2','ENTITIES'];
   const add=(P,dx)=>P.forEach((a,j)=>{const c=P[(j+1)%P.length];o.push('0','LINE','8','0','10',(a[0]+dx).toFixed(3),'20',a[1].toFixed(3),'30','0','11',(c[0]+dx).toFixed(3),'21',c[1].toFixed(3),'31','0')});
   const txt=(x,y,v)=>o.push('0','TEXT','8','TEXT','10',x.toFixed(1),'20',y.toFixed(1),'30','0','40','40','1',v);
-  add(rgMPoly(g.WB,g.D,g.ys,g.f,g.z1,g.z2),0);txt(0,g.D+60,'BIG '+g.WB+'x'+g.D+' - '+g.nb+' sht');
-  if(g.pair){const dx=g.WB+100;add(rgMPoly(g.WS,g.D,g.ys,Math.min(g.f,g.WS/2-5),g.z1,g.z2),dx);txt(dx,g.D+60,'SMALL '+g.WS+'x'+g.D+' - '+g.ns+' sht')}
+  add(rgMPoly(g.WB,g.D,g.ys,1,g.z1,g.z2),0);txt(0,g.D+60,'BIG '+g.WB+'x'+g.D+' - '+g.nb+' sht');
+  if(g.pair){const dx=g.WB+100;add(rgMPoly(g.WS,g.DS,g.yss,0,g.z1,g.z2),dx);txt(dx,g.DS+60,'SMALL '+g.WS+'x'+g.DS+' - '+g.ns+' sht')}
   o.push('0','ENDSEC','0','EOF');
   const h0=readHead(),name=lat((RG.name||'Rigel')+'_'+RG.a+'-'+RG.p+'-'+RG.b+'_'+g.nb+(g.pair?'-'+g.ns:'')+'sht_'+(h0.hClient||'')).replace(/[\\/:*?"<>|\s]+/g,'_');
   (async()=>{try{if(!dl){try{dl=await window.claude.use('downloads')}catch(_){}}if(!dl){toast('Скачивание недоступно');return}await dl.save({filename:name+'.dxf',data:new Blob([o.join('\r\n')+'\r\n'],{type:'application/dxf'})});toast('DXF ригеля готов: '+g.nb+(g.pair?' + '+g.ns:'')+' шт')}catch(e){if(!(e&&e.code=='declined'))toast('Ошибка: '+(e&&e.message||e))}})()}
 function rgMHtml(){const fl=(k,t,ph)=>'<label>'+t+'<input data-rg="'+k+'" inputmode="decimal" value="'+esc(String(RG[k]==null?'':RG[k]))+'"'+(ph?' placeholder="'+ph+'"':'')+'></label>',g=rgMCalc();
-  return '<div class="skf" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">'+fl('a','Лоб 1, мм')+fl('p','Низ, мм')+fl('b','Лоб 2, мм')+fl('z1','Ушко 1, мм')+fl('z2','Ушко 2, мм')+fl('len','Длина балки, м')+fl('n','Кол-во балок')+fl('wb','Ширина большой, мм','624')+fl('ws','Ширина маленькой, мм','125')+'</div>'+
+  return '<div class="skf" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">'+fl('a','Лоб 1, мм')+fl('p','Низ, мм')+fl('b','Лоб 2, мм')+fl('z1','Ушко 1, мм')+fl('z2','Ушко 2, мм')+fl('len','Длина балки, м')+fl('n','Кол-во балок')+fl('wb','Ширина большой, мм','625')+fl('ws','Ширина маленькой, мм','125')+'</div>'+
    '<div class="vr-mv" style="margin-top:6px"><button class="chip'+(RG.kind!=='big'?' on':'')+'" data-rgk="pair">Большая + маленькая (другой цвет) · шаг 58</button><button class="chip'+(RG.kind==='big'?' on':'')+'" data-rgk="big">Только большая · шаг 52,5</button></div>'+
-   (g?'<div style="margin-top:8px">'+rgMSvg(g)+'</div><div class="wks" style="margin-top:6px;background:#f0fdf4">🧑‍🔧 Развёртка <b>'+g.D+' мм</b> · большая <b>'+g.nb+' шт</b>'+(g.pair?' + маленькая <b>'+g.ns+' шт</b>':'')+' · металл ≈ <b>'+fmt(Math.round(g.m*10)/10)+' м</b> рулона 1,25<br>На линиях гиба — V-вырезы по бокам, на концах — ушки.</div>':'<div class="empty">Впишите размеры</div>')}
+   (g?'<div style="margin-top:8px">'+rgMSvg(g)+'</div><div class="wks" style="margin-top:6px;background:#f0fdf4">🧑‍🔧 Большая <b>'+g.WB+' × '+g.D+'</b> · <b>'+g.nb+' шт</b>'+(g.pair?' + маленькая <b>'+g.WS+' × '+g.DS+'</b> · <b>'+g.ns+' шт</b>':'')+' · металл ≈ <b>'+fmt(Math.round(g.m*10)/10)+' м</b> рулона 1,25<br>На линиях гиба — V-вырезы по бокам, на концах — ушки.</div>':'<div class="empty">Впишите размеры</div>')}
 document.addEventListener('click',e=>{const k=e.target.closest('[data-rgk]'),m=e.target.closest('[data-rgmode]');if(!k&&!m)return;if(k)RG.kind=k.dataset.rgk;if(m)RG.mode=m.dataset.rgmode;store.set('rz_rg',RG);const b=$('rgBox');if(b)b.innerHTML=rgHtml()});
 function rgHtml(){const sw='<div class="vr-mv" style="margin-bottom:6px"><button class="chip'+(RG.mode!=='s'?' on':'')+'" data-rgmode="m">🧑‍🔧 Кусками, как мастер</button><button class="chip'+(RG.mode==='s'?' on':'')+'" data-rgmode="s">Полосой вдоль балки</button></div>';if(RG.mode!=='s')return sw+rgMHtml();return sw+rgHtmlS()}
 function rgHtmlS(){const fl=(k,t)=>'<label>'+t+'<input data-rg="'+k+'" inputmode="decimal" value="'+esc(String(RG[k]))+'"></label>',g=rgCalc();
