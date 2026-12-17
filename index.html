@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261217-1039">
+<meta name="sps-ver" content="20261217-1043">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -4596,7 +4596,7 @@ document.addEventListener('dragend',e=>{const k=e.target.closest&&e.target.close
 document.addEventListener('dragover',e=>{const c=e.target.closest&&e.target.closest('[data-vrc]');if(c){e.preventDefault();document.querySelectorAll('.vr-c.ov').forEach(x=>x!==c&&x.classList.remove('ov'));c.classList.add('ov')}});
 document.addEventListener('drop',e=>{const c=e.target.closest&&e.target.closest('[data-vrc]');if(!c)return;e.preventDefault();c.classList.remove('ov');const id=e.dataTransfer.getData('text/plain');if(id)vrMove(id,+c.dataset.vrc)});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-pua]');if(a){const f=PU_FN[+a.dataset.pua];if(f)try{f()}catch(er){toast('Ошибка: '+er.message)}return}if(e.target.closest('[data-puv]'))voiceOrder();if(e.target.closest('[data-put]')){const v=($('puText')||{}).value||'';if(v.trim())aiOrderText(v.trim())}});
-document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='dbQ'){const q=e.target.value.trim();try{$('logQ').value=q;$('fPer').value=$('fPer').querySelector('option[value=all]')?'all':$('fPer').value}catch(_){}tab('log');renderLog();return}if(e.key=='Enter'&&e.target.id=='puText'&&e.target.value.trim())aiOrderText(e.target.value.trim())});
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='dbQ'){const q=e.target.value.trim();e.target.value='';gsOpen(q);return}if(e.key=='Enter'&&e.target.id=='puText'&&e.target.value.trim())aiOrderText(e.target.value.trim())});
 // --- статус клиенту (Telegram/WhatsApp через «Поделиться») ---
 function puStatusText(o){const s=['принят','в работе — лазер/резка','в работе — резка','в работе — гибка','ГОТОВ, можно забирать','отгружен'][puStage(o)];const debt=Math.max(0,(o.total||0)-oPaid(o));return 'SPS Group: здравствуйте'+(o.client?', '+o.client:'')+'! Ваш заказ от '+(o.date||new Date(o.ts).toLocaleDateString('ru-RU'))+' — '+s+'.'+(debt>0?' К оплате: '+money(debt)+' сум.':'')+' Спасибо!'}
 async function puSend(o){const t=puStatusText(o);try{if(navigator.share){await navigator.share({text:t});return}}catch(e){if(e&&e.name=='AbortError')return}window.open('https://t.me/share/url?url='+encodeURIComponent(' ')+'&text='+encodeURIComponent(t),'_blank')}
@@ -4884,6 +4884,7 @@ function gsRun(){const box=$('gsRes');if(!box)return;const q0=$('gsQ').value,q=g
     if(K)H+='<div style="margin-top:8px;font-weight:700">Склад и рулоны</div>'+K}}catch(_){}
   box.innerHTML=H||'<div class="empty">Ничего не найдено</div>'}
 function gsOpen(q){skOpen('🔎 Поиск: клиенты и заказы','<input id="gsQ" placeholder="Клиент, телефон, № рулона, цвет, деталь…" style="font-size:17px;width:100%" autocomplete="off"><div id="gsRes" style="margin-top:6px;max-height:75vh;overflow:auto"></div>',()=>$('mSk').classList.remove('show'),'Закрыть');$('mSk').classList.add('wide');const i=$('gsQ');if(q)i.value=q;i.oninput=()=>{clearTimeout(window.__gsT);window.__gsT=setTimeout(gsRun,200)};gsRun();setTimeout(()=>i.focus(),60)}
+document.addEventListener('input',e=>{if(e.target&&e.target.id=='dbQ'&&e.target.value.trim().length>=2){const q=e.target.value;e.target.value='';e.target.blur();gsOpen(q)}});
 document.addEventListener('click',e=>{if(e.target.closest('#gsBtn'))gsOpen();const c=e.target.closest('[data-gscoil]');if(c){$('mSk').classList.remove('show');try{coilCard(c.dataset.gscoil)}catch(_){toast('Не удалось открыть рулон')}}});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&(e.key=='f'||e.key=='а')&&!e.shiftKey){e.preventDefault();gsOpen()}});
 
