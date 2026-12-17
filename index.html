@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261217-1209">
+<meta name="sps-ver" content="20261217-1215">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -2497,6 +2497,7 @@ function chkOpen(){if(!order.length){toast('Заказ пуст — сначал
 document.addEventListener('click',e=>{const f=e.target.closest('#shvFull');if(!f)return;const c=e.target.closest('[data-chk]');if(c){CHK[c.dataset.chk]=!CHK[c.dataset.chk];chkOpen();return}
   if(e.target.closest('[data-chkedit]')){f.remove();document.body.style.overflow='';$('tOrd').click();return}
   if(e.target.closest('[data-chkprint]')){if(!CHK.o&&!CHK.l&&!CHK.c){toast('Отметьте хотя бы один лист');return}f.remove();document.body.style.overflow='';$('prOrd').checked=CHK.o;$('prList').checked=CHK.l;$('prCli').checked=CHK.c;$('prGo').onclick()}});
+function delSaved(o){ask('Удалить заказ из журнала?',(o.date||'')+' · '+(o.client||''),async()=>{try{await DB.doc(o._col+'/'+o.id).delete();audit('del','Удалён заказ: '+(o.client||'без имени')+' '+(o.date||''),'сумма '+money(num(o.total)));DB.doc('prod/'+o.id).delete().catch(()=>{});for(const m of SK_MOVES.filter(m=>m.order==o.id&&m.type=='order')){try{await DB.doc(m._col+'/'+m.id).delete()}catch(_){}}if(curId==o.id){curId=null;store.set('rz_cur',null)}toast('Удалено');try{renderLog()}catch(_){}try{if($('gsRes'))gsRun()}catch(_){}}catch(err){toast('Не удалось удалить')}});}
 function openSaved(o,then){
     const go=()=>{order=JSON.parse(JSON.stringify(o.lines||[]));
       DRAW=o.drawing||'';store.set('rz_draw',DRAW); if(o.room){ROOM=JSON.parse(JSON.stringify(o.room));roomSave()}
@@ -3132,7 +3133,7 @@ $('logList').addEventListener('click',e=>{
   if(e.target.closest('[data-open]')||!e.target.closest('button')){
     openSaved(o);
   }
-  if(e.target.closest('[data-del]')) ask('Удалить заказ из журнала?',(o.date||'')+' · '+(o.client||''),async()=>{try{await DB.doc(o._col+'/'+o.id).delete();audit('del','Удалён заказ: '+(o.client||'без имени')+' '+(o.date||''),'сумма '+money(num(o.total)));DB.doc('prod/'+o.id).delete().catch(()=>{});for(const m of SK_MOVES.filter(m=>m.order==o.id&&m.type=='order')){try{await DB.doc(m._col+'/'+m.id).delete()}catch(_){}}if(curId==o.id){curId=null;store.set('rz_cur',null)}toast('Удалено')}catch(err){toast('Не удалось удалить')}});
+  if(e.target.closest('[data-del]')) delSaved(o);
 });
 
 // ---------- стрелки и Enter для перехода между полями ----------
@@ -4587,9 +4588,10 @@ document.addEventListener('click',e=>{const k=e.target.closest('[data-vro]');if(
  if(mv){vrMove(o.id,vrCol(o)+ +mv.dataset.vrmv);return}vrInfo(o)});
 function vrInfo(o){const c=vrCol(o);skOpen(esc(o.client||'Заказ'),'<div class="skcalc">'+esc(o.date||'')+(o.phone?' · '+esc(o.phone):'')+(o.color?' · '+esc(o.color):'')+'<br>Сумма: <b>'+money(o.total||0)+'</b>'+(o.total?' · оплачено '+money(oPaid(o))+(oDebt(o)>0?' · <b style="color:#dc2626">долг '+money(oDebt(o))+'</b>':''):'')+'<br>Этап: <b>'+VR_COL[c][0]+'</b> · строк '+(o.lines||[]).length+'</div>'+
  '<div class="pu-m">Перенести в:</div><div class="vr-mv">'+VR_COL.map((x,i)=>'<button class="chip'+(i==c?' on':'')+'" data-vrto="'+i+'" data-vrid="'+o.id+'">'+x[0]+'</button>').join('')+'</div>'+
- '<div class="vr-mv" style="margin-top:10px"><button class="chip" data-vropen="'+o.id+'">📄 Открыть заказ</button><button class="chip" data-vrsee="'+o.id+'">👁 Посмотреть лист</button><button class="chip" data-vrprn="'+o.id+'">🖨 Печать</button>'+(o.total&&oDebt(o)>0?'<button class="chip" data-vrpay="'+o.id+'">💵 Оплата</button>':'')+'<button class="chip" data-vrst="'+o.id+'">📲 Статус клиенту</button></div>',()=>$('mSk').classList.remove('show'),'Закрыть');$('mSk').classList.add('mid')}
+ '<div class="vr-mv" style="margin-top:10px"><button class="chip" data-vropen="'+o.id+'">📄 Открыть заказ</button><button class="chip" data-vrsee="'+o.id+'">👁 Посмотреть лист</button><button class="chip" data-vrprn="'+o.id+'">🖨 Печать</button>'+(o.total&&oDebt(o)>0?'<button class="chip" data-vrpay="'+o.id+'">💵 Оплата</button>':'')+'<button class="chip" data-vrst="'+o.id+'">📲 Статус клиенту</button>'+(IS_OWNER?'<button class="chip" data-vrdel="'+o.id+'" style="color:#dc2626">🗑 Удалить</button>':'')+'</div>',()=>$('mSk').classList.remove('show'),'Закрыть');$('mSk').classList.add('mid')}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-vrto]');if(t){$('mSk').classList.remove('show');vrMove(t.dataset.vrid,+t.dataset.vrto);return}
  const op=e.target.closest('[data-vropen],[data-vrprn],[data-vrsee]');if(op){const id=op.dataset.vropen||op.dataset.vrprn||op.dataset.vrsee,o=saved.find(x=>x.id==id);if(!o){toast('Заказ не найден');return}$('mSk').classList.remove('show');if(op.dataset.vrsee){try{shvFull(o)}catch(er){toast('Не получилось показать лист')}return}try{panClose($('vrPan'))}catch(_){}openSaved(o,op.dataset.vrprn?()=>$('bPrint').onclick():null);return}
+ const dl0=e.target.closest('[data-vrdel]');if(dl0){const o=saved.find(x=>x.id==dl0.dataset.vrdel);if(o){$('mSk').classList.remove('show');delSaved(o)}return}
  const py=e.target.closest('[data-vrpay]');if(py){const o=saved.find(x=>x.id==py.dataset.vrpay);if(o)payForm(o);return}
  const st=e.target.closest('[data-vrst]');if(st){const o=saved.find(x=>x.id==st.dataset.vrst);if(o)puSend(o)}});
 document.addEventListener('dragstart',e=>{const k=e.target.closest&&e.target.closest('[data-vro]');if(k){e.dataTransfer.setData('text/plain',k.dataset.vro);k.classList.add('drag')}});
@@ -4866,7 +4868,7 @@ function rgDxf(){const g=rgCalc();if(!g){toast('Впишите размеры');
 function gsN(v){return String(v||'').toLowerCase().replace(/ё/g,'е').replace(/[ʻʼ'`‘’]/g,'').replace(/\s+/g,' ').trim()}
 function gsOrdHtml(o){const st=(typeof FLOW!='undefined'&&typeof oSf=='function'&&(FLOW[oSf(o)]||[])[1])||'',d=oDebt(o);
   return '<div class="gso"><b>'+esc(o.date||'')+'</b> · '+((o.mode||'roof')=='tun'?'тунукабонд':'кровля')+(o.color?' · '+esc(o.color):'')+(o.total?' · '+money(o.total)+(d>0?' · <b style="color:#dc2626">долг '+money(d)+'</b>':' · <span style="color:#16a34a">оплачен ✓</span>'):'')+(st?' · <span class="who">'+esc(st)+'</span>':'')+(o._by&&typeof uName=='function'?' · 👤 '+esc(uName(o._by)):'')+
-   '<span style="flex:1"></span><button class="chip" data-vropen="'+esc(o.id)+'">📄 Открыть</button><button class="chip" data-vrsee="'+esc(o.id)+'">👁 Лист</button><button class="chip" data-vrprn="'+esc(o.id)+'">🖨 Печать</button>'+(d>0?'<button class="chip" data-vrpay="'+esc(o.id)+'">💵 Оплата</button>':'')+'</div>'}
+   '<span style="flex:1"></span><button class="chip" data-vropen="'+esc(o.id)+'">📄 Открыть</button><button class="chip" data-vrsee="'+esc(o.id)+'">👁 Лист</button><button class="chip" data-vrprn="'+esc(o.id)+'">🖨 Печать</button>'+(d>0?'<button class="chip" data-vrpay="'+esc(o.id)+'">💵 Оплата</button>':'')+(IS_OWNER?'<button class="chip" data-vrdel="'+esc(o.id)+'" style="color:#dc2626">🗑</button>':'')+'</div>'}
 function gsRun(){const box=$('gsRes');if(!box)return;const q0=$('gsQ').value,q=gsN(q0),qd=q0.replace(/\D/g,'');if(q.length<2&&qd.length<3){box.innerHTML='<div class="empty">Начните писать имя, телефон или что-то из заказа</div>';return}
   const hitO=o=>gsN(o.client).includes(q)||(qd.length>=3&&String(o.phone||'').replace(/\D/g,'').includes(qd))||gsN(o.note).includes(q)||gsN(o.color).includes(q)||(o.date||'').includes(q0.trim())||(o.lines||[]).some(l=>gsN(l.name).includes(q));
   let H='',seen=new Set();
