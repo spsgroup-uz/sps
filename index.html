@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261217-1215">
+<meta name="sps-ver" content="20261217-1217">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -1100,7 +1100,7 @@ header{padding-top:calc(12px + env(safe-area-inset-top,0px))!important}html.apk 
     <div class="card">
       <input class="search" id="logQ" placeholder="🔎 Поиск: клиент, телефон, цвет…" style="margin:0 0 10px">
       <div class="lgf">
-        <label>Период<select id="fPer"><option value="m0">Этот месяц</option><option value="m1">Прошлый месяц</option><option value="y">Этот год</option><option value="all">Всё время</option></select></label>
+        <label>Период<select id="fPer"><option value="m0">Этот месяц</option><option value="m1">Прошлый месяц</option><option value="y">Этот год</option><option value="all">Всё время</option></select></label><label>Раздел<select id="fMode"><option value="all">Кровля + Тунукабонд</option><option value="cur">Только текущий раздел</option></select></label>
         <label>Цвет<select id="fCol"><option value="">Все цвета</option></select></label>
         <label class="own-only">Кто<select id="fUsr"><option value="*">Все</option></select></label>
       </div>
@@ -2497,7 +2497,7 @@ function chkOpen(){if(!order.length){toast('Заказ пуст — сначал
 document.addEventListener('click',e=>{const f=e.target.closest('#shvFull');if(!f)return;const c=e.target.closest('[data-chk]');if(c){CHK[c.dataset.chk]=!CHK[c.dataset.chk];chkOpen();return}
   if(e.target.closest('[data-chkedit]')){f.remove();document.body.style.overflow='';$('tOrd').click();return}
   if(e.target.closest('[data-chkprint]')){if(!CHK.o&&!CHK.l&&!CHK.c){toast('Отметьте хотя бы один лист');return}f.remove();document.body.style.overflow='';$('prOrd').checked=CHK.o;$('prList').checked=CHK.l;$('prCli').checked=CHK.c;$('prGo').onclick()}});
-function delSaved(o){ask('Удалить заказ из журнала?',(o.date||'')+' · '+(o.client||''),async()=>{try{await DB.doc(o._col+'/'+o.id).delete();audit('del','Удалён заказ: '+(o.client||'без имени')+' '+(o.date||''),'сумма '+money(num(o.total)));DB.doc('prod/'+o.id).delete().catch(()=>{});for(const m of SK_MOVES.filter(m=>m.order==o.id&&m.type=='order')){try{await DB.doc(m._col+'/'+m.id).delete()}catch(_){}}if(curId==o.id){curId=null;store.set('rz_cur',null)}toast('Удалено');try{renderLog()}catch(_){}try{if($('gsRes'))gsRun()}catch(_){}}catch(err){toast('Не удалось удалить')}});}
+function delSaved(o){if(!IS_OWNER){toast('Удалять заказы может только руководитель');return}ask('Удалить заказ из журнала?',(o.date||'')+' · '+(o.client||''),async()=>{try{await DB.doc(o._col+'/'+o.id).delete();audit('del','Удалён заказ: '+(o.client||'без имени')+' '+(o.date||''),'сумма '+money(num(o.total)));DB.doc('prod/'+o.id).delete().catch(()=>{});for(const m of SK_MOVES.filter(m=>m.order==o.id&&m.type=='order')){try{await DB.doc(m._col+'/'+m.id).delete()}catch(_){}}if(curId==o.id){curId=null;store.set('rz_cur',null)}toast('Удалено');try{renderLog()}catch(_){}try{if($('gsRes'))gsRun()}catch(_){}}catch(err){toast('Не удалось удалить')}});}
 function openSaved(o,then){
     const go=()=>{order=JSON.parse(JSON.stringify(o.lines||[]));
       DRAW=o.drawing||'';store.set('rz_draw',DRAW); if(o.room){ROOM=JSON.parse(JSON.stringify(o.room));roomSave()}
@@ -3038,7 +3038,7 @@ document.addEventListener('click',async e=>{const d=e.target.closest('[data-cd]'
 document.addEventListener('click',e=>{const b=e.target.closest('[data-payper]');if(!b)return;PAY_PER=b.dataset.payper;renderPayBox()});
 function oPaid(o){return num(String((o.cli||{}).pre||'').replace(/\s/g,''))+(o.pays||[]).reduce((a,p)=>a+num(p.sum),0)}
 function oDebt(o){return Math.max(0,Math.round((o.total||0)-oPaid(o)))}
-function modeIs(o){const m=o.mode||'roof';return m==MODE||m=='mix'}
+function modeIs(o){if((typeof store!='undefined'&&store.get('rz_logmode','all'))=='all')return true;const m=o.mode||'roof';return m==MODE||m=='mix'}
 function debtHtml(){const L=saved.filter(o=>modeIs(o)&&oDebt(o)>0).sort((a,b)=>b.ts-a.ts);const tot=L.reduce((a,o)=>a+oDebt(o),0);
   if(!L.length) return '<div class="dt"><span>💰 Долги клиентов</span><b class="okc">нет ✓</b></div>';
   return '<div class="dt"><span>💰 Долги клиентов ('+L.length+')</span><b>'+money(tot)+' сум</b></div>'+L.map(o=>'<div class="dr" data-o="'+o.id+'"><div><b>'+esc(o.client||'без имени')+'</b>'+(o.phone?' · '+esc(o.phone):'')+'<br><span>'+esc(o.date||'')+' · заказ '+money(o.total)+' · оплачено '+money(oPaid(o))+'</span>'+(o.remTs?'<br><span style="color:#0284c7">📩 напомнили '+new Date(o.remTs).toLocaleDateString('ru-RU')+'</span>':'')+'</div><div class="dv">'+money(oDebt(o))+'</div><button class="pay" data-rem="'+o.id+'" style="background:#0284c7">📩</button><button class="pay" data-pay="'+o.id+'">+ Оплата</button></div>').join('')}
@@ -3120,7 +3120,7 @@ function renderLog(){
   setTimeout(()=>document.querySelectorAll('#logList .shvbox').forEach(shvFit),0);
   $('logList').innerHTML=list.map(o=>'<div class="card lo" data-o="'+o.id+'"><div class="b"><b>'+esc(o.date||'')+' · '+esc(o.client||'без имени')+'</b>'+(o.paper?' <span class="who" style="background:#fef3c7;color:#92400e">📝 с бумаги</span>':'')+(IS_OWNER&&o._by?'<span class="who">👤 '+esc(((TW.list||[]).find(x=>x.uid==o._by)||{}).name||uName(o._by))+'</span>':'')+(o.id==curId?' <span class="cur">● открыт</span>':'')+(o.inLine===false?' <span class="who" style="background:#fef3c7;color:#92400e">⏳ Ожидание</span>':'')+
     '<div>'+esc(o.color||'')+(o.phone?' · '+esc(o.phone):'')+'</div><div>Строк: '+(o.lines||[]).length+(o.total?' · <b style="color:var(--ink)">'+money(o.total)+' сум</b>':'')+(o.sum&&o.sum.area?' · металл '+fmt(o.sum.area)+' м²':'')+'</div>'+(o.total?(oDebt(o)>0?'<div class="dbt">долг '+money(oDebt(o))+' сум</div>':'<div class="pd">оплачено ✓</div>'):'')+'</div>'+
-    (o.total&&oDebt(o)>0?'<button class="pay" data-pay="'+o.id+'">+ Оплата</button><button class="pay" data-rem="'+o.id+'" style="background:#0284c7">📩 Напомнить</button>':'')+'<button class="pay" data-zak="'+o.id+'" style="background:#7c3aed">🔗 Клиенту</button>'+(o.inLine===false?'<div class="stw" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="font-size:13px;color:#92400e">Цех заказ ещё не видит</span><button class="pay" data-line="'+o.id+'" style="background:#16a34a">🚀 В линию</button></div>':'<div class="stw">'+stHtml(o)+'</div>')+'<button data-shv>'+(SHV_OPEN==o.id?'▲ Лист':'📄 Лист')+'</button>'+(SHV_OPEN==o.id?'<button data-shf>⛶ Весь экран</button>':'')+'<button data-open>Открыть</button><button class="x" data-del>✕</button>'+(SHV_OPEN==o.id?'<div class="shvbox">'+savedSheets(o)+'</div>':'')+'</div>').join('')||(DB?'':'');
+    (o.total&&oDebt(o)>0?'<button class="pay" data-pay="'+o.id+'">+ Оплата</button><button class="pay" data-rem="'+o.id+'" style="background:#0284c7">📩 Напомнить</button>':'')+'<button class="pay" data-zak="'+o.id+'" style="background:#7c3aed">🔗 Клиенту</button>'+(o.inLine===false?'<div class="stw" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="font-size:13px;color:#92400e">Цех заказ ещё не видит</span><button class="pay" data-line="'+o.id+'" style="background:#16a34a">🚀 В линию</button></div>':'<div class="stw">'+stHtml(o)+'</div>')+'<button data-shv>'+(SHV_OPEN==o.id?'▲ Лист':'📄 Лист')+'</button>'+(SHV_OPEN==o.id?'<button data-shf>⛶ Весь экран</button>':'')+'<button data-open>Открыть</button>'+(IS_OWNER?'<button class="x" data-del>✕</button>':'')+(SHV_OPEN==o.id?'<div class="shvbox">'+savedSheets(o)+'</div>':'')+'</div>').join('')||(DB?'':'');
 }
 $('fPer').onchange=renderLog; $('fCol').onchange=renderLog; $('fUsr').onchange=renderLog;
 {let qT=null;$('logQ').addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(renderLog,200)})}
@@ -7170,6 +7170,7 @@ function tanOpen(){skOpen('🌧 Тан (лоток-водослив)','<label>Д
   const add=(ic,n)=>{const it=allItems().find(i=>i.icon==ic);if(it)order.push({uid:Date.now()+Math.random(),itemId:it.id,icon:it.icon,name:it.name,unit:it.unit,len:'',qty:String(n),note:''})};add('homut',h);add('voronka',v);
   save();try{renderCli()}catch(_){}badge();renderOrd();toast('Тан добавлен: '+fmt(t.L)+' м, хомут '+h+', воронка '+v)},'В заказ');setTimeout(()=>{const i=$('tanL');if(i){i.focus();i.addEventListener('input',tanRes)}tanRes()},50)}
 document.addEventListener('click',e=>{if(e.target.closest('#cTan'))tanOpen()});
+document.addEventListener('DOMContentLoaded',()=>{});(function(){const f=$('fMode');if(!f)return;f.value=store.get('rz_logmode','all');f.onchange=()=>{store.set('rz_logmode',f.value);try{renderLog()}catch(_){}}})();
 </script>
 </body>
 </html>
