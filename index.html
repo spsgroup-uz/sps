@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261217-1043">
+<meta name="sps-ver" content="20261217-1114">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -4884,6 +4884,11 @@ function gsRun(){const box=$('gsRes');if(!box)return;const q0=$('gsQ').value,q=g
     if(K)H+='<div style="margin-top:8px;font-weight:700">Склад и рулоны</div>'+K}}catch(_){}
   box.innerHTML=H||'<div class="empty">Ничего не найдено</div>'}
 function gsOpen(q){skOpen('🔎 Поиск: клиенты и заказы','<input id="gsQ" placeholder="Клиент, телефон, № рулона, цвет, деталь…" style="font-size:17px;width:100%" autocomplete="off"><div id="gsRes" style="margin-top:6px;max-height:75vh;overflow:auto"></div>',()=>$('mSk').classList.remove('show'),'Закрыть');$('mSk').classList.add('wide');const i=$('gsQ');if(q)i.value=q;i.oninput=()=>{clearTimeout(window.__gsT);window.__gsT=setTimeout(gsRun,200)};gsRun();setTimeout(()=>i.focus(),60)}
+// +998 сам подставляется в телефон (код Узбекистана)
+document.addEventListener('focusin',e=>{const i=e.target;if(!i||i.tagName!='INPUT'||i.getAttribute('inputmode')!='tel'||i.value.trim())return;i.value='+998 ';try{i.setSelectionRange(i.value.length,i.value.length)}catch(_){}});
+document.addEventListener('focusout',e=>{const i=e.target;if(!i||i.tagName!='INPUT'||i.getAttribute('inputmode')!='tel')return;const v=i.value.trim(),d=v.replace(/\D/g,'');let nv=null;
+  if(v=='+998'||d=='998')nv='';else if(/^\d{9}$/.test(v.replace(/[\s()-]/g,'')))nv='+998 '+v.trim();else if(/^998\d{9}$/.test(d)&&!v.startsWith('+'))nv='+'+v;
+  if(nv!=null&&nv!==i.value){i.value=nv;i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}))}});
 document.addEventListener('input',e=>{if(e.target&&e.target.id=='dbQ'&&e.target.value.trim().length>=2){const q=e.target.value;e.target.value='';e.target.blur();gsOpen(q)}});
 document.addEventListener('click',e=>{if(e.target.closest('#gsBtn'))gsOpen();const c=e.target.closest('[data-gscoil]');if(c){$('mSk').classList.remove('show');try{coilCard(c.dataset.gscoil)}catch(_){toast('Не удалось открыть рулон')}}});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&(e.key=='f'||e.key=='а')&&!e.shiftKey){e.preventDefault();gsOpen()}});
