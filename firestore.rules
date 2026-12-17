@@ -20,9 +20,10 @@ service cloud.firestore {
     // Цех: общая доска этапов заказов — все сотрудники читают и отмечают этапы
     match /prod/{d}     { allow read, write: if staff(); }
     match /audit/{d}    { allow create: if staff() && request.resource.data.by == request.auth.uid; }
-    // Корзина: удалённые заказы. Сотрудник кладёт свой удалённый заказ, видит и возвращает только свои; руководитель — все
+    // Корзина: удалённые заказы. Сотрудник кладёт свой удалённый заказ, видит и возвращает только свои, очистить корзину НЕ может; удаляет из корзины только руководитель
     match /trash/{d}    { allow create: if staff() && request.resource.data.delBy == request.auth.uid;
-                          allow read, delete: if staff() && resource.data.delBy == request.auth.uid; }
+                          allow read: if staff() && resource.data.delBy == request.auth.uid;
+                          allow update: if staff() && resource.data.delBy == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['back','backTs','backBy']); }
 
     // Местоположение персонала из приложения Android (пишет сам работник, читает руководитель)
     match /loc/{d}   { allow create: if staff() && request.resource.data.uid == request.auth.uid; }

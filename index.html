@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261217-1221">
+<meta name="sps-ver" content="20261217-1223">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -4868,14 +4868,14 @@ function rgDxf(){const g=rgCalc();if(!g){toast('Впишите размеры');
 // ===== Корзина: удалённые заказы (архив, можно найти и вернуть) =====
 let BIN=[];
 async function binOpen(){skOpen('🗑 Корзина — удалённые заказы','<input id="binQ" placeholder="Поиск: клиент, телефон, кто удалил…" style="width:100%;font-size:16px" autocomplete="off"><div id="binL" style="margin-top:6px;max-height:70vh;overflow:auto"><div class="empty">Загружаю…</div></div>',()=>$('mSk').classList.remove('show'),'Закрыть');$('mSk').classList.add('wide');
-  try{const q=IS_OWNER?DB.collection('trash').orderBy('delTs','desc').limit(500):DB.collection('trash').where('delBy','==',UID).limit(300);const sn=await q.get();BIN=sn.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(b.delTs||0)-(a.delTs||0))}catch(e){BIN=[];$('binL').innerHTML='<div class="empty">Корзина недоступна: '+esc(e&&e.message||e)+'</div>';return}
+  try{const q=IS_OWNER?DB.collection('trash').orderBy('delTs','desc').limit(500):DB.collection('trash').where('delBy','==',UID).limit(300);const sn=await q.get();BIN=sn.docs.map(d=>({...d.data(),id:d.id})).filter(o=>!o.back).sort((a,b)=>(b.delTs||0)-(a.delTs||0))}catch(e){BIN=[];$('binL').innerHTML='<div class="empty">Корзина недоступна: '+esc(e&&e.message||e)+'</div>';return}
   $('binQ').oninput=binRender;binRender()}
 function binRender(){const L=$('binL');if(!L)return;const q=gsN($('binQ').value),qd=$('binQ').value.replace(/\D/g,'');
   const R=BIN.filter(o=>!q||gsN(o.client).includes(q)||gsN(o.delName).includes(q)||gsN(o.color).includes(q)||(qd.length>=3&&String(o.phone||'').replace(/\D/g,'').includes(qd)));
   L.innerHTML=R.length?R.map(o=>'<div class="gsr"><b>'+esc(o.client||'без имени')+'</b>'+(o.phone?' · '+esc(o.phone):'')+'<div class="m">заказ от '+esc(o.date||'')+(o.total?' · '+money(o.total):'')+((o.mode||'roof')=='tun'?' · тунукабонд':' · кровля')+' · строк '+((o.lines||[]).length)+'</div><div class="gso">🗑 удалил <b>'+esc(o.delName||'—')+'</b> · '+new Date(o.delTs||0).toLocaleString('ru-RU')+'<span style="flex:1"></span><button class="chip" data-binsee="'+esc(o.id)+'">👁 Лист</button><button class="chip" data-binback="'+esc(o.id)+'">♻️ Вернуть</button></div></div>').join(''):'<div class="empty">'+(BIN.length?'Ничего не найдено':'Корзина пуста')+'</div>'}
 document.addEventListener('click',async e=>{const s=e.target.closest('[data-binsee]'),b=e.target.closest('[data-binback]');if(!s&&!b)return;const o=BIN.find(x=>x.id==(s||b).dataset[s?'binsee':'binback']);if(!o)return;
   if(s){try{shvFull(Object.assign({},o,{_col:o.col}))}catch(_){toast('Не удалось показать')}return}
-  ask('Вернуть заказ из корзины?',(o.date||'')+' · '+(o.client||''),async()=>{try{const c=JSON.parse(JSON.stringify(o));const col=c.col||ordCol();['id','col','oby','delBy','delName','delTs'].forEach(k=>delete c[k]);if(UNI&&!IS_OWNER)c.by=UID;await DB.doc(col+'/'+o.id).set(c);await DB.doc('trash/'+o.id).delete().catch(()=>{});audit('restore','Возвращён заказ из корзины: '+(o.client||'без имени'),'сумма '+money(num(o.total)));BIN=BIN.filter(x=>x.id!=o.id);binRender();toast('Заказ вернулся в журнал')}catch(err){toast('Не удалось вернуть: '+(err&&err.message||err))}})});
+  ask('Вернуть заказ из корзины?',(o.date||'')+' · '+(o.client||''),async()=>{try{const c=JSON.parse(JSON.stringify(o));const col=c.col||ordCol();['id','col','oby','delBy','delName','delTs'].forEach(k=>delete c[k]);if(UNI&&!IS_OWNER)c.by=UID;await DB.doc(col+'/'+o.id).set(c);await DB.doc('trash/'+o.id).update({back:true,backTs:Date.now(),backBy:UID||''}).catch(()=>{});audit('restore','Возвращён заказ из корзины: '+(o.client||'без имени'),'сумма '+money(num(o.total)));BIN=BIN.filter(x=>x.id!=o.id);binRender();toast('Заказ вернулся в журнал')}catch(err){toast('Не удалось вернуть: '+(err&&err.message||err))}})});
 
 // ===== Глобальный поиск: имя / телефон / заметка → вся информация =====
 function gsN(v){return String(v||'').toLowerCase().replace(/ё/g,'е').replace(/[ʻʼ'`‘’]/g,'').replace(/\s+/g,' ').trim()}
