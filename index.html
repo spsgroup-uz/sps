@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261217-1010">
+<meta name="sps-ver" content="20261217-1019">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -6637,11 +6637,11 @@ document.addEventListener('click',e=>{const c=e.target.closest('[data-cl]');if(!
   if(e.target.closest('[data-clold]')){const x=fx();if(x)paperForm({name:x.name,phone:x.phone,old:true});return}
   const g=e.target.closest('[data-clgive]');if(g){tab('tab');setTimeout(()=>{try{document.querySelector('[data-tseg=mst]').click();setTimeout(()=>{const b=document.querySelector('[data-mst="'+g.dataset.clgive+'"] [data-mgive]');if(b)b.click()},200)}catch(_){}},100);return}},true);
 function debtList(){return clBase().filter(x=>x.debt>0).sort((a,b)=>b.debt-a.debt)}
-$('clCopy').onclick=async()=>{const L=debtList();const t='SPS Group — ДОЛЖНИКИ на '+today()+'\n\n'+L.map((x,i)=>(i+1)+'. '+(x.name||'без имени')+(x.phone?' ('+x.phone+')':'')+' — '+money(x.debt)+' сум, '+daysAgo(x.oldDebt)+' дн.').join('\n')+'\n\nИтого: '+money(L.reduce((a,x)=>a+x.debt,0))+' сум';
+$('clCopy').onclick=async()=>{const L=debtList();const t='SPS Group — ДОЛЖНИКИ на '+today()+'\n\n'+L.map((x,i)=>(i+1)+'. '+(x.name||'без имени')+(x.phone?' ('+x.phone+')':'')+' — '+money(x.debt)+' сум, должен с '+(x.oldDebt?new Date(x.oldDebt).toLocaleDateString('ru-RU'):'?')+' ('+daysAgo(x.oldDebt)+' дн.)').join('\n')+'\n\nИтого: '+money(L.reduce((a,x)=>a+x.debt,0))+' сум';
   try{await navigator.clipboard.writeText(t);toast('Скопировано')}catch(_){toast('Не удалось скопировать')}};
-$('clPdf').onclick=async()=>{const L=debtList();$('sheet').innerHTML='<div class="pbrand"><img src="'+LOGO_B+'" alt=""><span>SPS Group</span></div><h2>ДОЛЖНИКИ на '+today()+'</h2><table class="rep"><tr class="grp"><td>№</td><td>Клиент</td><td>Телефон</td><td>Заказов</td><td>Сумма</td><td>Оплачено</td><td>Долг</td><td>Дней</td></tr>'+
-  L.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(x.name||'без имени')+'</b></td><td>'+esc(x.phone||'')+'</td><td>'+x.orders.length+'</td><td>'+money(x.total)+'</td><td>'+money(x.paid)+'</td><td style="color:#dc2626"><b>'+money(x.debt)+'</b></td><td>'+daysAgo(x.oldDebt)+'</td></tr>').join('')+
-  '<tr class="ptot"><td colspan="6">ИТОГО</td><td><b>'+money(L.reduce((a,x)=>a+x.debt,0))+'</b></td><td></td></tr></table>';
+$('clPdf').onclick=async()=>{const L=debtList();$('sheet').innerHTML='<div class="pbrand"><img src="'+LOGO_B+'" alt=""><span>SPS Group</span></div><h2>ДОЛЖНИКИ на '+today()+'</h2><table class="rep"><tr class="grp"><td>№</td><td>Клиент</td><td>Телефон</td><td>Заказов</td><td>Сумма</td><td>Оплачено</td><td>Долг</td><td>С какого числа</td><td>Дней</td></tr>'+
+  L.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(x.name||'без имени')+'</b></td><td>'+esc(x.phone||'')+'</td><td>'+x.orders.length+'</td><td>'+money(x.total)+'</td><td>'+money(x.paid)+'</td><td style="color:#dc2626"><b>'+money(x.debt)+'</b></td><td>'+(x.oldDebt?new Date(x.oldDebt).toLocaleDateString('ru-RU'):'')+'</td><td>'+daysAgo(x.oldDebt)+'</td></tr>').join('')+
+  '<tr class="ptot"><td colspan="6">ИТОГО</td><td><b>'+money(L.reduce((a,x)=>a+x.debt,0))+'</b></td><td></td><td></td></tr></table>';
   try{const {jsPDF}=window.jspdf;const pdf=new jsPDF('p','mm','a4');onePage(pdf,await snap(),true);const blob=pdf.output('blob');
     if(!dl){try{dl=await window.claude.use('downloads')}catch(_){}} if(dl){await dl.save({filename:'Должники_'+today().replace(/\./g,'-')+'.pdf',data:blob});toast('PDF готов')} else toast('Печать недоступна в этом окне')}catch(e){if(!(e&&e.code=='declined'))toast('Ошибка: '+(e&&e.message||e))}};
 // ---------- копия всех данных и перенос на свой сайт ----------
