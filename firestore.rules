@@ -5,6 +5,7 @@ service cloud.firestore {
     function owner() { return signedIn() && request.auth.token.email == 'raxim6233@gmail.com'; }
     function staff() { return signedIn() && exists(/databases/$(database)/documents/people/$(request.auth.uid)); }
     function me(u) { return signedIn() && request.auth.uid == u; }
+    function role(x) { return staff() && (get(/databases/$(database)/documents/sk_cfg/roles).data.get(request.auth.uid, '') == x || get(/databases/$(database)/documents/sk_cfg/roles).data.get(request.auth.uid + '@r2', '') == x); }
     function buh() { return staff() && get(/databases/$(database)/documents/sk_cfg/roles).data.get(request.auth.uid, '') == 'buh'; }
 
     // Руководитель и бухгалтер видят и меняют всё
@@ -16,8 +17,43 @@ service cloud.firestore {
     match /sk_pub/{d}   { allow read: if staff(); }
     match /pub/{d}      { allow read: if staff(); }
 
+    // Цех: общая доска этапов заказов — все сотрудники читают и отмечают этапы
+    match /prod/{d}     { allow read, write: if staff(); }
+    match /audit/{d}    { allow create: if staff() && request.resource.data.by == request.auth.uid; }
+
+    // Местоположение персонала из приложения Android (пишет сам работник, читает руководитель)
+    match /loc/{d}   { allow create: if staff() && request.resource.data.uid == request.auth.uid; }
+    match /locev/{d} { allow create: if staff() && request.resource.data.uid == request.auth.uid; }
+
+    // База клиентов: руководитель и продавцы видят, добавляют и меняют (удаляет только руководитель)
+    match /clients/{d}  { allow read, create, update: if staff(); }
+
+    // CRM: заявки и звонки — руководитель и продавцы
+    match /crm/{d}      { allow read, create, update: if staff(); }
+    // Публичная страница заказа для клиента: только чтение одного документа по секретной ссылке
+    match /zak/{d}      { allow get: if true; allow create, update: if staff(); }
+
+    // Журнал ошибок: любой вошедший пишет запись о сбое (не больше 2 КБ), читает и чистит только руководитель
+    match /errlog/{d}   { allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.size() < 12 && request.resource.data.msg.size() < 400; }
+
+    // Касса: приход и расход. Пишет кассир (или другой сотрудник) от своего имени; видит он сам и продавец клиента; руководитель — всё
+    match /kpay/{d}     { allow create: if staff() && request.resource.data.by == request.auth.uid;
+                          allow read: if staff() && (resource.data.by == request.auth.uid || resource.data.seller == request.auth.uid);
+                          allow update: if staff() && resource.data.by == request.auth.uid && request.resource.data.by == request.auth.uid; }
+
+    // ЕДИНАЯ БАЗА: все заказы в одном месте. Продавец пишет и видит свои (by = он сам), кассир видит все и записывает оплаты
+    match /orders/{d}   { allow create: if staff() && request.resource.data.by == request.auth.uid;
+                          allow read: if staff() && (resource.data.by == request.auth.uid || role('cash'));
+                          allow update: if staff() && ((resource.data.by == request.auth.uid && request.resource.data.by == request.auth.uid) || role('cash'));
+                          allow delete: if staff() && resource.data.by == request.auth.uid; }
+    // ЕДИНАЯ БАЗА: склад. Каждый пишет свои движения; начальник склада видит всё
+    match /sk_moves/{d} { allow create: if staff() && request.resource.data.by == request.auth.uid;
+                          allow read: if staff() && (resource.data.by == request.auth.uid || role('sklad'));
+                          allow update: if staff() && resource.data.by == request.auth.uid && request.resource.data.by == request.auth.uid;
+                          allow delete: if staff() && resource.data.by == request.auth.uid; }
+
     // Свои данные сотрудника: только он сам (и руководитель)
-    match /people/{u}          { allow read: if me(u); }
+    match /people/{u}          { allow read: if staff(); }
     match /staff/{u}           { allow read, write: if me(u) && staff(); }
     match /uo/{u}/{rest=**}    { allow read, write: if me(u) && staff(); }
     match /um/{u}/{rest=**}    { allow read, write: if me(u) && staff(); }
