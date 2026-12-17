@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261217-1114">
+<meta name="sps-ver" content="20261217-1209">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -1275,7 +1275,7 @@ window.__aiSample=aiSample;
 const auth=getAuth(app);window.__fbToken=async(force)=>auth.currentUser?await auth.currentUser.getIdToken(!!force):null;
 // одноразовая очистка локального кэша после неудачного обновления версии Firebase (данные в облаке не трогаются)
 try{if(!localStorage.getItem('sps_fsfix1')){await new Promise(ok=>{let d=false;const fin=()=>{if(!d){d=true;ok()}};try{const r=indexedDB.deleteDatabase('firestore/[DEFAULT]/'+firebaseConfig.projectId+'/main');r.onsuccess=r.onerror=r.onblocked=fin}catch(_){fin()}setTimeout(fin,2000)});localStorage.setItem('sps_fsfix1','1')}}catch(_){}
-let fs;try{fs=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){fs=initializeFirestore(app,{})}
+let fs;try{fs=initializeFirestore(app,{experimentalAutoDetectLongPolling:true,localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){fs=initializeFirestore(app,{experimentalAutoDetectLongPolling:true})}
 await setPersistence(auth,browserLocalPersistence).catch(()=>{});
 
 // ---------- обёртка Firestore под интерфейс программы ----------
@@ -2806,6 +2806,7 @@ function pubBal(){if(!IS_OWNER||!DB)return;setTimeout(()=>{try{pubCoils()}catch(
   const startOrd=()=>{const oq2=UNI&&!IS_OWNER?(uniSeeAll()?DB.collection(oc).limit(3000):DB.collection(oc).where('by','==',UID).limit(1000)):oq;oq2.onSnapshot(snap=>{
     OWN_ORD=snap.docs.map(d=>({...d.data(),id:d.id,_col:oc,_by:UNI?(d.data().by||''):(IS_OWNER?'':UID)})).sort((a,b)=>(b.ts||0)-(a.ts||0));
     if(!snap.metadata.fromCache){logLoaded=true;clearTimeout(t);logMsg('')}
+    else if(!window.__ordChk){window.__ordChk=1;(UNI&&!IS_OWNER?DB.collection(oc).where('by','==',UID).limit(1):DB.collection(oc).orderBy('ts','desc').limit(1)).get().then(s2=>{if(s2&&s2.metadata&&!s2.metadata.fromCache){logLoaded=true;clearTimeout(t);logMsg('')}}).catch(()=>{}).finally(()=>setTimeout(()=>{window.__ordChk=0},15000))}
     mergeOrders();
   },e=>{clearTimeout(t);logMsg('Журнал недоступен: '+(e&&e.message||e))})};
   if(UNI&&!IS_OWNER){if(window.__rolesLoaded)startOrd();else window.__startOrd=startOrd}else startOrd();
