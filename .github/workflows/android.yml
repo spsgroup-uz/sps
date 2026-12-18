@@ -49,6 +49,9 @@ jobs:
             cp "$R/mipmap-$n/ic_launcher.png" "$R/mipmap-$n/ic_launcher_round.png"
             rm -f "$R/mipmap-$n/ic_launcher_foreground.png"
           done
+      - name: Fixed signing key (обновления ставятся поверх)
+        env: { KS: "${{ secrets.SPS_DEBUG_KEYSTORE }}" }
+        run: if [ -n "$KS" ]; then mkdir -p ~/.android && echo "$KS" | base64 -d > ~/.android/debug.keystore && echo KEY_OK; else echo NO_KEY; fi
       - name: Build APK
         working-directory: app/android
         run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
