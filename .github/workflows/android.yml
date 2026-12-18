@@ -38,7 +38,7 @@ jobs:
         working-directory: app
         run: |
           M=android/app/src/main/AndroidManifest.xml
-          for p in ACCESS_COARSE_LOCATION ACCESS_FINE_LOCATION FOREGROUND_SERVICE FOREGROUND_SERVICE_LOCATION POST_NOTIFICATIONS WAKE_LOCK; do
+          for p in ACCESS_COARSE_LOCATION ACCESS_FINE_LOCATION FOREGROUND_SERVICE FOREGROUND_SERVICE_LOCATION POST_NOTIFICATIONS WAKE_LOCK RECORD_AUDIO MODIFY_AUDIO_SETTINGS; do
             grep -q "android.permission.$p\"" "$M" || sed -i "s#</manifest>#    <uses-permission android:name=\"android.permission.$p\" />\n</manifest>#" "$M"
           done
           R=android/app/src/main/res
