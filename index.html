@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261218-1341">
+<meta name="sps-ver" content="20261218-1536">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -980,7 +980,7 @@ header{padding-top:calc(12px + env(safe-area-inset-top,0px))!important}html.apk 
       <label>Телефон<input id="hPhone" inputmode="tel" placeholder="+998…"></label>
       <label style="grid-column:1/-1">Толщина / цвет<input id="hColor" value="0.40  RAL 7021 Чёрно-серый"></label>
       <div class="pick"><div class="pl">Толщина, мм</div><div id="thBox"></div><div class="pl">Цвет — обычный (глянец)</div><div id="colBox" class="cols"></div><div class="pl" style="margin-top:12px"><b style="color:var(--ink)">Цвет — ХАПЁР</b></div><div id="hapBox" class="cols"></div></div>
-      <label>Дата<input id="hDate"></label>
+      <label>Дата<span style="display:flex;gap:4px"><input id="hDate" style="flex:1;min-width:0"><button type="button" data-today="hDate" style="padding:4px 8px;font-size:12px;white-space:nowrap">📅 Сегодня</button></span></label>
     </div>
     <button class="card godes" data-ai="ord">📷 Заказ по фото тетради — ИИ сам заполнит строки <b>›</b></button>
     <div id="ordList"></div>
@@ -995,7 +995,7 @@ header{padding-top:calc(12px + env(safe-area-inset-top,0px))!important}html.apk 
       <label>Телефон<input id="cPhone" inputmode="tel" placeholder="+998…"></label>
       <label style="grid-column:1/-1;position:relative">Толщина / цвет<input id="cColor" style="padding-right:44px"><b id="cColorDd" style="position:absolute;right:12px;bottom:11px;font-size:20px;color:var(--mut);cursor:pointer" hidden>▾</b></label>
       <details id="cliCoils" class="coilsel" style="grid-column:1/-1" hidden></details>
-      <label>Дата<input id="cDate"></label>
+      <label>Дата<span style="display:flex;gap:4px"><input id="cDate" style="flex:1;min-width:0"><button type="button" data-today="cDate" style="padding:4px 8px;font-size:12px;white-space:nowrap">📅 Сегодня</button></span></label>
     </div>
     <details class="card cliroom" id="cliRoomBox" open><summary>📐 Размеры клиента → расчёт деталей</summary><div class="rw2" id="cliDes" style="margin:8px 0"></div><div id="cliRoom"></div></details>
     <button class="card godes" data-ai="ord">📷 Заказ по фото тетради — ИИ сам заполнит строки <b>›</b></button>
@@ -1863,7 +1863,7 @@ function roomSave(){store.set('rz_room2',ROOM);autoRoom(7)}
 function autoRoom(ci){if(MODE!='tun')return;clearTimeout(window['__ar'+ci]);window['__ar'+ci]=setTimeout(()=>{{const f=document.activeElement;if(f&&f.matches&&f.matches('[data-alik] input,[data-room] input')){autoRoom(ci);return}}const ae=document.activeElement,k=ae&&ae.dataset?(ae.dataset.rf||ae.dataset.af):'';const has=ci==9?alikPlan():roomPlan(ci);if(!has||has.err)return;roomAdd(ci,true);document.querySelectorAll('[data-anote="'+ci+'"]').forEach(x=>x.outerHTML=autoNote(ci));if($('cliDes')&&curTab=='cli'){const ri=$('cliRoomInfo');if(ri){const t=roomInfo();ri.hidden=!t;ri.textContent='📐 '+t}}
   const n=k&&document.querySelector((ci==9?'[data-alik] [data-af="':'[data-room="'+ci+'"] [data-rf="')+k+'"]');if(n){n.focus();try{n.setSelectionRange(n.value.length,n.value.length)}catch(_){}}},900)}
 function roomInfo(){if(MODE!='tun')return '';const parts=[];if(order.some(l=>l.auto==9)){const g=alikPlan();if(g)parts.push('Аликафон шапка — полосы: '+g.R.map(r=>fmt(r.w)+'×'+fmt(r.l)).join('; ')+' м · длина '+fmt(Math.round(g.SL*100)/100)+' м · кассет '+g.N+' шт')}
-  const s7=roomInfo7();if(s7&&(order.some(l=>l.auto==7)||!parts.length))parts.unshift(s7);return parts.join(' | ')}
+  const s7=roomInfo7();if(s7&&order.some(l=>l.auto==7))parts.unshift(s7);return parts.join(' | ')}
 function roomInfo7(){const c=ROOM[7];if(!c||!num(c.L)||!num(c.W))return '';return 'Помещение: '+fmt(num(c.L))+' × '+fmt(num(c.W))+' м = '+fmt(Math.round(num(c.L)*num(c.W)*100)/100)+' м² · '+CATS[7]}
 document.addEventListener('input',e=>{const card=e.target.closest('[data-room]');if(!card||!e.target.dataset.rf)return;const c=roomCfg(+card.dataset.room);c[e.target.dataset.rf]=e.target.value;store.set('rz_room2',ROOM)});
 document.addEventListener('change',e=>{const card=e.target.closest('[data-room]');if(!card||!e.target.dataset.rf)return;const ci=+card.dataset.room,c=roomCfg(ci);
@@ -2120,7 +2120,7 @@ const HF=['hClient','hPhone','hColor','hDate','hNote'];
 function readHead(){if(window.__RH)return window.__RH;const o={};HF.forEach(k=>o[k]=$(k).value);return o}
 function today(){const d=new Date();return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear()}
 if(head) HF.forEach(k=>{if(head[k]!=null)$(k).value=head[k]});
-if(!$('hDate').value) $('hDate').value=today();
+if(!$('hDate').value) $('hDate').value=today();document.addEventListener('click',e=>{const b=e.target.closest('[data-today]');if(!b)return;const v=today();['hDate','cDate'].forEach(i=>{const x=$(i);if(x){x.value=v;x.dispatchEvent(new Event('input',{bubbles:true}));x.dispatchEvent(new Event('change',{bubbles:true}))}});try{toast('Дата: '+v)}catch(_){}});
 HF.forEach(k=>$(k).addEventListener('input',save));
 
 // ---------- вкладки ----------
@@ -2602,6 +2602,10 @@ function pcqText(l){const m=pcMat(l);return m?fmt(num(l.qty))+' шт × '+fmt(pc
 function pcMat(l){const p=pcOf(l);return p?Math.round(num(l.qty)*p/(num(l.div)||1)*100)/100:0}
 function grpMat(f){f=f||MODE;const L=order.filter(l=>famOf(l)==f);return L.filter(l=>isGroup(l)&&!ownP(l)).reduce((a,l)=>a+lmat(l),0)+L.reduce((a,l)=>a+pcMat(l),0)}
 let GP2_OVR=null;function grpOtherPrice(){return GP2_OVR!=null?num(GP2_OVR):num(store.other('rz_gp',''))+num(store.other('rz_gs',''))}
+function matRows(){const o=MODE=='tun'?'roof':'tun',m1=grpMat(),m2=grpMat(o),r=[];const op=store.other('rz_gp',''),os=store.other('rz_gs','');
+const tr=(m,pl,sum)=>'<tr><td></td><td colspan="2"><b>Расход материала: '+fmt(m)+' м</b></td><td class="money">'+(sum?pl+' /м':'')+'</td><td class="money"><b>'+(sum?money(sum):'')+'</b></td></tr>';
+if(m1||!m2)r.push(tr(m1,money(num(GP))+' + '+money(num(GS)),m1*(num(GP)+num(GS))));
+if(m2)r.push(tr(m2,GP2_OVR!=null?money(num(GP2_OVR)):money(num(op))+' + '+money(num(os)),m2*grpOtherPrice()));return r.join('')}
 function grpSum(){const o=MODE=='tun'?'roof':'tun';return grpMat()*(num(GP)+num(GS))+grpMat(o)*grpOtherPrice()}
 function eqText(l){const q=meters(l);if(!q)return '';return isGroup(l)&&divOf(l)!=1?fmt(q)+' → '+fmt(lmat(l))+' м':'= '+fmt(q)+' м'}
 function linePrice(l){ if(ownP(l)) return num(l.fp); if(isGroup(l)||pcOf(l)||(famOf(l)=='tun'&&l.unit=='pcs')) return 0; if(isSheet(l)) return num(PRICES[l.itemId]); if(l.price==null&&PRICES[l.itemId]!=null) l.price=PRICES[l.itemId]; return num(l.price) }
@@ -2734,7 +2738,7 @@ function cliText(){
   const h=readHead();let t='SPS Group\nЗАКАЗ КЛИЕНТА  '+h.hDate+'\n'+(h.hClient?'Клиент: '+h.hClient+'\n':'')+(h.hPhone?'Тел: '+h.hPhone+'\n':'')+(h.hColor?'Цвет: '+h.hColor+'\n':'')+(roomInfo()?roomInfo()+'\n':'')+'\n';
   let n=0; const pr=l=>{n++;t+=n+'. '+l.name+' — '+qText(l)+(isGroup(l)&&divOf(l)!=1?' ÷ '+fmt(divOf(l))+' = '+fmt(lmat(l))+' м':'')+((!isGroup(l)||ownP(l))&&!isSheet(l)&&linePrice(l)?' × '+money(linePrice(l))+' = '+money(lineSum(l))+' сум':'')+'\n'};
   sheetIds().forEach(id=>{const L=order.filter(l=>l.itemId==id);L.forEach(pr);const m=itemMeters(id),p=num(PRICES[id]);t+='Всего: '+fmt(m)+' м'+(p?' × '+money(p)+' = '+money(m*p)+' сум':'')+'\n\n'});
-  const B=order.filter(isGroup); if(B.length){t+='\nДоборные элементы:\n';B.forEach(pr);t+='Расход материала: '+fmt(grpMat())+' м'+(grpSum()?' × ('+money(num(GP))+' + '+money(num(GS))+') = '+money(grpSum())+' сум':'')+'\n\n'}
+  const B=order.filter(isGroup); if(B.length){t+='\nДоборные элементы:\n';B.forEach(pr);t+='Расход материала: '+fmt(grpMat()+grpMat(MODE=='tun'?'roof':'tun'))+' м'+(grpSum()?' × ('+money(num(GP))+' + '+money(num(GS))+') = '+money(grpSum())+' сум':'')+'\n\n'}
   order.filter(l=>!isSheet(l)&&!isGroup(l)).forEach(pr);
   if(nv('cliDisc')||nv('cliDel')){t+='\nСумма: '+money(itemsTotal())+' сум';if(nv('cliDisc'))t+='\nСкидка: −'+money(nv('cliDisc'))+' сум';if(nv('cliDel'))t+='\nДоставка: +'+money(nv('cliDel'))+' сум'}
   t+='\nИТОГО: '+money(cliTotal())+' сум';
@@ -2746,7 +2750,7 @@ function buildCliSheet(){
   let n=0; const row=l=>{n++;const [q,u]=qBase(l),g=isGroup(l);return '<tr><td class="c">'+n+'</td><td>'+esc(l.name)+(!g&&l.note?' ('+esc(l.note)+')':'')+'</td><td>'+qText(l)+(g&&divOf(l)!=1?' ÷ '+fmt(divOf(l))+' = <b>'+fmt(lmat(l))+' м</b>':'')+'</td><td class="money">'+((!g||ownP(l))&&!isSheet(l)&&linePrice(l)?money(linePrice(l))+' /'+u:'')+'</td><td class="money"><b>'+((!g||ownP(l))&&!isSheet(l)&&lineSum(l)?money(lineSum(l)):'')+'</b></td></tr>'};
   const B=order.filter(isGroup);
   const rows=sheetIds().map(id=>{const L=order.filter(l=>l.itemId==id),m=itemMeters(id),p=num(PRICES[id]);return L.map(row).join('')+'<tr><td></td><td colspan="2"><b>Всего '+esc(L[0].name)+': '+fmt(m)+' м</b></td><td class="money">'+(p?money(p)+' /м':'')+'</td><td class="money"><b>'+(p?money(m*p):'')+'</b></td></tr>'}).join('')+
-    (B.length?'<tr><td colspan="5" style="background:#eee;font-weight:bold">Доборные элементы</td></tr>'+B.map(row).join('')+'<tr><td></td><td colspan="2"><b>'+(MODE=='tun'?'Расход материала':'Расход материала (доборные)')+': '+fmt(grpMat())+' м</b></td><td class="money">'+(grpSum()?money(num(GP))+' + '+money(num(GS))+' /м':'')+'</td><td class="money"><b>'+(grpSum()?money(grpSum()):'')+'</b></td></tr>':'')+
+    (B.length?'<tr><td colspan="5" style="background:#eee;font-weight:bold">Доборные элементы</td></tr>'+B.map(row).join('')+matRows():'')+
     order.filter(l=>!isSheet(l)&&!isGroup(l)).map(row).join('');
   $('sheet').innerHTML='<div class="pbrand"><img src="'+LOGO_B+'" alt=""><span>SPS Group</span></div><h2>ЗАКАЗ КЛИЕНТА</h2><div class="meta"><div>Дата: <b>'+esc(h.hDate)+'</b></div><div>Толщина / цвет: <b>'+esc(h.hColor)+'</b></div>'+
     '<div>Клиент: <b>'+esc(h.hClient)+'</b></div><div>Телефон: <b>'+esc(h.hPhone)+'</b></div>'+(roomInfo()?'<div style="grid-column:1/-1"><b>'+esc(roomInfo())+'</b></div>':'')+'</div>'+
