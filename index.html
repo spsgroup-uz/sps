@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261218-1536">
+<meta name="sps-ver" content="20261218-2157">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -1775,6 +1775,72 @@ function alikAdd(quiet){const g=alikPlan();if(!g){if(!quiet)toast('Впишит�
   g.pa.forEach(x=>push('alPlA',x.nm,x.len,x.n,x.div,x.col));
   if(!(ALIK.pick&&ALIK.pick.alPlB=='none'))g.pb.forEach(x=>push('alPlB',x.nm,x.len,x.n,x.div,x.col));
   save();renderCat();renderOrd();badge();if(curTab=='cli')renderCli();if(!quiet)toast('Добавлено в заказ: '+n+' строк')}
+// ---------- форма помещения: прямоугольник / Г (6 размеров) / Т (8) / П (8) ----------
+const SHP={rect:{t:'▭ Прямо',d:'RU',tp:[6,4]},g:{t:'Г-образная',d:'RULULD',tp:[6,2,3,2,3,4]},t:{t:'Т-образная',d:'RURULDRD',tp:[2,3,2,2,6,2,2,3]},p:{t:'П-образная',d:'RURDRULD',tp:[2,3,2,3,2,5,6,5]}};
+const SHL='абвгдежз',SHD={R:'→',U:'↑',L:'←',D:'↓'};
+function shpSt(key){const o=key=='skat'?roomCfg(7):key=='dila'?DILA:PALMA;if(!o.shp)o.shp={k:'rect',v:[]};return o.shp}
+function shpPts(k,v){const S=SHP[k];if(!S)return null;let x=0,y=0;const P=[[0,0]];const d=k=='rect'?'RULD':S.d;
+  for(let i=0;i<d.length;i++){const a=k=='rect'?num(v[i%2]):num(v[i]);if(!(a>0))return null;const c=d[i];x+=c=='R'?a:c=='L'?-a:0;y+=c=='U'?a:c=='D'?-a:0;P.push([x,y])}
+  const gap=Math.hypot(x,y);P.pop();return {P,gap}}
+function shpArea(P){let s=0;P.forEach((p,i)=>{const q=P[(i+1)%P.length];s+=p[0]*q[1]-q[0]*p[1]});return s/2}
+function shpPer(P){return P.reduce((a,p,i)=>{const q=P[(i+1)%P.length];return a+Math.hypot(q[0]-p[0],q[1]-p[1])},0)}
+// сдвиг контура внутрь на t (прямые углы, обход против часовой)
+function shpOff(P,t){const n=P.length,N=P.map((p,i)=>{const q=P[(i+1)%n],L=Math.hypot(q[0]-p[0],q[1]-p[1])||1;return [-(q[1]-p[1])/L,(q[0]-p[0])/L]});
+  return P.map((p,i)=>{const a=N[(i-1+n)%n],b=N[i];return [p[0]+t*(a[0]+b[0]),p[1]+t*(a[1]+b[1])]})}
+function shpOk(P){const n=P.length;for(let i=0;i<n;i++){const p=P[i],q=P[(i+1)%n];const dx=q[0]-p[0],dy=q[1]-p[1];if(Math.abs(dx)>1e-9&&Math.abs(dy)>1e-9)return false;if(Math.hypot(dx,dy)<1e-6)return false}return shpArea(P)>0}
+// разбить контур на прямоугольники (горизонтальные полосы, одинаковые соседние склеиваются)
+function shpRects(P){const ys=[...new Set(P.map(p=>Math.round(p[1]*1000)/1000))].sort((a,b)=>a-b),out=[];let prev=[];
+  for(let j=0;j<ys.length-1;j++){const ym=(ys[j]+ys[j+1])/2,xs=[];P.forEach((p,i)=>{const q=P[(i+1)%P.length];if(Math.abs(p[0]-q[0])<1e-9&&(p[1]-ym)*(q[1]-ym)<0)xs.push(p[0])});xs.sort((a,b)=>a-b);
+    const cur=[];for(let i=0;i+1<xs.length;i+=2){const x0=xs[i],x1=xs[i+1];const m=prev.find(r=>Math.abs(r.x-x0)<1e-6&&Math.abs(r.x+r.l-x1)<1e-6);if(m){m.w+=ys[j+1]-ys[j];cur.push(m)}else{const r={x:x0,y:ys[j],l:x1-x0,w:ys[j+1]-ys[j]};out.push(r);cur.push(r)}}prev=cur}
+  return out}
+function shpGeo(key){const s=shpSt(key);if(s.k=='rect')return null;const r=shpPts(s.k,s.v);if(!r)return {err:'Впишите все '+SHP[s.k].d.length+' размеров'};
+  if(r.gap>0.015)return {err:'Размеры не сходятся (разница '+fmt(Math.round(r.gap*100)/100)+' м) — проверьте стороны'};
+  if(!shpOk(r.P))return {err:'Проверьте размеры: контур получается неправильный'};
+  const P=r.P;return {k:s.k,P,A:shpArea(P),per:shpPer(P),R:shpRects(P)}}
+function shpSvg(k,v,extra,big){let r=shpPts(k,v);let tpl=false;if(!r||r.gap>0.015||!shpOk(r.P)){r=shpPts(k,SHP[k].tp);tpl=true}const P=r.P;
+  const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),S=Math.max(x1-x0,y1-y0),pad=S*0.16,Y=y=>y1+y0-y;
+  let e='<polygon points="'+P.map(p=>p[0]+','+Y(p[1])).join(' ')+'" fill="#eef2ff" stroke="#1e1b4b" stroke-width="'+(S/90)+'"/>'+(extra?extra(Y,S):'');
+  const d=k=='rect'?'RU':SHP[k].d;
+  for(let i=0;i<d.length;i++){const p=P[i],q=P[(i+1)%P.length],mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2,c=d[i],ox=c=='U'?1:c=='D'?-1:0,oy=c=='R'?-1:c=='L'?1:0;
+    const val=k=='rect'?v[i]:v[i];e+='<text x="'+(mx+ox*pad*0.45)+'" y="'+Y(my+oy*pad*0.45)+'" font-size="'+(S/(big?16:11))+'" text-anchor="middle" dominant-baseline="middle" font-family="Arial" font-weight="700" fill="#b45309">'+SHL[i]+(num(val)&&!tpl?' '+fmt(num(val)):'')+'</text>'}
+  return '<svg viewBox="'+(x0-pad)+' '+(y0-pad)+' '+(x1-x0+2*pad)+' '+(y1-y0+2*pad)+'" style="width:100%;max-width:'+(big?560:260)+'px;max-height:'+(big?360:200)+'px;display:block;margin:0 auto" xmlns="http://www.w3.org/2000/svg">'+e+'</svg>'}
+function shapeUI(key){const s=shpSt(key);let h='<div data-shbox="'+key+'"><div class="rw2" style="gap:6px;flex-wrap:wrap;margin:4px 0"><b style="font-size:13px">Помещение:</b>'+Object.keys(SHP).map(k=>'<button type="button" class="chip'+(s.k==k?' on':'')+'" data-shk="'+key+'" data-shkind="'+k+'">'+SHP[k].t+'</button>').join('')+'</div>';
+  if(s.k!='rect'){const d=SHP[s.k].d;h+='<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start"><div style="flex:1 1 220px;min-width:180px">'+shpSvg(s.k,s.v)+'</div><div style="flex:1 1 220px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px">'+
+    d.split('').map((c,i)=>'<label style="font-size:13px;display:flex;align-items:center;gap:4px"><b style="color:#b45309;width:30px">'+SHL[i]+' '+SHD[c]+'</b><input data-shv="'+key+':'+i+'" inputmode="decimal" value="'+esc(s.v[i]||'')+'" placeholder="м" style="width:100%;min-width:0"></label>').join('')+'</div></div>';
+    const G=shpGeo(key);h+='<div style="font-size:12.5px;margin:4px 0;color:'+(G&&G.err?'#b91c1c':'var(--mut)')+'">'+(G?G.err?'⚠️ '+G.err:'Площадь <b>'+fmt(Math.round(G.A*100)/100)+' м²</b> · периметр <b>'+fmt(Math.round(G.per*100)/100)+' м</b> · частей '+G.R.length:'')+'<br>Обходите стены по стрелкам от левого нижнего угла.</div>'}
+  return h+'</div>'}
+function shpApply(key){const G=shpGeo(key);
+  if(key=='skat'){roomSave();ROOM_DIRTY[7]='1';setTimeout(roomFlush,0)}
+  else if(key=='dila'){if(G&&!G.err)DILA.rooms=G.R.map(r=>({l:String(Math.round(r.l*1000)/1000),w:String(Math.round(r.w*1000)/1000)}));dilaSave();dilaRerender()}
+  else if(key=='palma'){if(G&&!G.err)PALMA.rooms=G.R.map(r=>({l:String(Math.round(r.l*1000)/1000),w:String(Math.round(r.w*1000)/1000),x:String(Math.round(r.x*1000)/1000),y:String(Math.round(r.y*1000)/1000)}));palmaSave();palmaRerender()}
+  document.querySelectorAll('#skForm [data-shbox="'+key+'"]').forEach(b=>{b.outerHTML=shapeUI(key)});const lw=$('saLW');if(lw)lw.style.display=shpSt(key).k=='rect'?'':'none'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-shkind]');if(!b)return;const key=b.dataset.shk,s=shpSt(key),k=b.dataset.shkind;if(s.k==k)return;s.k=k;s.v=[];shpApply(key);
+  setTimeout(()=>{const f=document.querySelector('[data-shv="'+key+':0"]');if(f)f.focus()},60)});
+document.addEventListener('input',e=>{const t=e.target.closest('[data-shv]');if(!t)return;const [key,i]=t.dataset.shv.split(':');shpSt(key).v[+i]=t.value;if(key=='skat')store.set('rz_room2',ROOM);else if(key=='dila')dilaSave();else palmaSave()});
+let SHP_DIRTY={};document.addEventListener('change',e=>{const t=e.target.closest('[data-shv]');if(t)SHP_DIRTY[t.dataset.shv.split(':')[0]]=1});
+document.addEventListener('focusout',()=>setTimeout(()=>{const ae=document.activeElement;if(ae&&ae.matches&&ae.matches('[data-shv]'))return;Object.keys(SHP_DIRTY).forEach(k=>{delete SHP_DIRTY[k];shpApply(k)})},40));
+// Скат по контуру (Г / Т / П): одна рамка по всему контуру, общее поле (как Низомака)
+function skatShape(ci){const c=roomCfg(ci),G=shpGeo('skat');if(!G)return null;if(G.err)return {err:G.err};
+  const f=num(c.f),s=num(c.s),d=num(c.d),mx=num(c.mx)||2700,fi=num(c.fi),cell=num(c.cell)||800,dz=num(c.dz),sr=num(c.sr)||s;
+  const P0=G.P.map(p=>[p[0]*1000,p[1]*1000]),Pf=shpOff(P0,f),Pq=shpOff(P0,f+d+2*s),Pk=shpOff(P0,f+d+2*s+fi);
+  if(![Pf,Pq,Pk].every(shpOk))return {err:'Помещение слишком узкое для этого дизайна'};
+  const m=x=>Math.round(x/10)/100,corners=Pf.length;let sq=corners,gaps=0;const LG={};
+  Pf.forEach((p,i)=>{const q=Pf[(i+1)%Pf.length],span=Math.hypot(q[0]-p[0],q[1]-p[1]);let k=1,lx=0;for(k=1;k<200;k++){lx=(span-(k+1)*d-(2*k+2)*sr)/k;if(lx<=mx)break}
+    if(lx<=0){lx=0;return}sq+=k-1;gaps+=2*k;const key=Math.round(lx+dz);LG[key]=(LG[key]||0)+k});
+  const cells=Math.max(1,Math.round(shpArea(Pk)/(cell*cell))),KB=Math.ceil(cells*(num(c.kk)||1)*(1+num(c.kz)/100)-1e-9),per0=shpPer(P0),perF=shpPer(Pf)-corners/2*(2*d+4*s);
+  const parts=[
+    ['stKarn','Стенной карниз',m(per0+num(c.zk)),'м','периметр стен '+fmt(m(per0))+' м + '+fmt(num(c.zk)/1000)+' м запас'],
+    ['polStyk','Полустыковка',m(per0+num(c.zp)),'м','периметр стен + '+fmt(num(c.zp)/1000)+' м запас'],
+    ['styk','Стыковка',m(perF),'м','линия между рядом Дил и рамкой по всему контуру'],
+    ['styk','Стыковка штучная '+fmt(d/10)+' см',gaps,'шт','между Дилами в рядах',{len:d/1000}],
+    ['srKarn','Карниз средний',m(perF),'м','рядом со стыковкой, со стороны поля'],
+    ['plint','Плинтус',m(shpPer(Pk)),'м','вокруг поля кубиков'],
+    ['dila','Дила '+fmt((d+dz)/10)+' × '+fmt((d+dz)/10),sq,'шт','квадраты: '+corners+' в углах + между длинными',{len:(d+dz)/1000,m:true}]];
+  Object.keys(LG).sort((a,b)=>b-a).forEach(L=>parts.push(['dilaL','Дила длинная '+fmt(L/10)+' см',LG[L],'шт','в рядах вдоль стен ('+fmt(Math.round(L-dz)/10)+' + '+fmt(dz/10)+' см нахлёст)',{len:L/1000,m:true}]));
+  parts.push(['kubik','Скат кубик',KB,'шт','поле '+fmt(Math.round(shpArea(Pk)/1e4)/100)+' м² ≈ '+cells+' клеток × '+fmt(num(c.kk))+' + '+fmt(num(c.kz))+'% запас'],['nayza','Найза',Math.ceil(2*KB/10)*10,'шт','2 на каждый скат кубик, вверх до десятка']);
+  return {shape:true,G,P0,Pf,Pq,Pk,cells,parts}}
+function skatShapeSvg(g,big){const s=shpSt('skat');return shpSvg(s.k,s.v,(Y,S)=>[g.Pf,g.Pq,g.Pk].map((P,i)=>'<polygon points="'+P.map(p=>p[0]/1000+','+Y(p[1]/1000)).join(' ')+'" fill="'+(i==2?'#c7d2fe':'none')+'" stroke="'+(i==0?'#b45309':'#475569')+'" stroke-width="'+(S/(i==2?260:180))+'"/>').join(''),big)}
+function planAny(ci){if(ci==7){const c=roomCfg(7);if(c.shp&&c.shp.k!='rect')return skatShape(7)}return roomPlan(ci)}
 // ---------- расчёт по размерам помещения ----------
 const ROOMCATS=[7,9];
 const RPAR=[['kk','скат кубиков на 1 клетку',2],['kz','запас кубиков, %',3],['zk','запас стенного карниза, мм',3000],['zp','запас полустыковки, мм',3000],['f','рамка у стены',100],['s','стыковка',100],['sr','зазор между Дилами в ряду',108.6],['dz','нахлёст Дилы, мм',30],['d','Дила квадрат',485],['mx','Дила длинная не больше',2700],['fi','рамка поля',150],['cell','клетка ската',800],['nL','длинных в ряду (пусто = сам)',''],['lxo','длина длинной в ряду (пусто = сам)',''],['lyo','длина боковой (пусто = сам)',''],['co','клеток по длине (пусто = сам)',''],['ro','клеток по ширине (пусто = сам)','']];
@@ -1830,9 +1896,9 @@ function roomPlan(ci){const c=roomCfg(ci),L=num(c.L)*1000,W=num(c.W)*1000;if(!L|
     ['kubik','Скат кубик',KB,'шт',cols+' × '+rows+' клеток × '+fmt(num(c.kk))+' + '+fmt(num(c.kz))+'% запас'],
     ['nayza','Найза',Math.ceil(2*KB/10)*10,'шт','2 на каждый скат кубик, вверх до десятка']];
   return {L,W,n,lx,ly,fw,fh,sw,sh,cols,rows,cx:sw/cols,cy:sh/rows,parts}}
-function roomHtml(ci){if(ci==9)return alikHtml();const c=roomCfg(ci),g=roomPlan(ci);
+function roomHtml(ci){if(ci==9)return alikHtml();const c=roomCfg(ci),g=planAny(ci),shp=c.shp&&c.shp.k!='rect';
   let h='<div class="card room" data-room="'+ci+'"><div class="rt">📐 '+esc(CATS[ci])+': расчёт по помещению</div>'+(ci==7&&typeof SKAT_IMG!='undefined'?'<div style="display:flex;justify-content:center;gap:8px;margin:4px 0 8px"><img src="'+SKAT_IMG+'" style="width:auto;max-width:49%;height:240px;object-fit:contain;border-radius:10px"><img src="'+SKAT_IMG2+'" style="width:auto;max-width:49%;height:240px;object-fit:contain;border-radius:10px"></div><img hidden src="'+SKAT_IMG+'" alt="фото" style="display:block;width:auto;max-width:100%;margin-left:auto;margin-right:auto;max-height:340px;object-fit:contain;border-radius:10px;margin:4px auto 8px;cursor:zoom-in" onclick="this.style.maxHeight=this.style.maxHeight?\'\':\'340px\'">':'')+
-    '<div class="rw2">длина <input data-rf="L" inputmode="decimal" placeholder="21" value="'+esc(c.L)+'"> × ширина <input data-rf="W" inputmode="decimal" placeholder="5" value="'+esc(c.W)+'"> м</div>'+
+    shapeUI('skat')+(shp?'':'<div class="rw2">длина <input data-rf="L" inputmode="decimal" placeholder="21" value="'+esc(c.L)+'"> × ширина <input data-rf="W" inputmode="decimal" placeholder="5" value="'+esc(c.W)+'"> м</div>')+
     '<div class="drw">'+(DRAW?'<img src="'+DRAW+'" alt="чертёж" class="drwimg">':'')+
       '<label class="drwbtn">📎 '+(DRAW?'Заменить чертёж':'Загрузить чертёж')+'<input type="file" accept="image/*" data-drwfile class="fileHid"></label>'+
       (DRAW?'<button class="drwai" data-drwai="'+ci+'">🤖 Рассчитать по чертежу</button><button class="drwx" data-drwx>✕</button>':'')+
@@ -1840,7 +1906,7 @@ function roomHtml(ci){if(ci==9)return alikHtml();const c=roomCfg(ci),g=roomPlan(
     '<details class="rpar"><summary>Размеры дизайна (мм)</summary>'+RPAR.map(p=>'<label>'+p[1]+' <input data-rf="'+p[0]+'" inputmode="decimal" value="'+esc(c[p[0]])+'"></label>').join('')+'</details>';
   if(g&&g.err) h+='<div class="hint">'+g.err+'</div>';
   else if(g){
-    h+='<div class="geo">Ряды сверху и снизу: <b>'+(g.n+1)+' квадратов + '+g.n+' длинных по '+fmt(Math.round(g.lx)/10)+' см</b><br>По бокам: длинная <b>'+fmt(Math.round(g.ly)/10)+' см</b><br>Поле ската: '+fmt(Math.round(g.fw)/10)+' × '+fmt(Math.round(g.fh)/10)+' см, клеток <b>'+g.cols+' × '+g.rows+'</b> по '+fmt(Math.round(g.cx)/10)+' × '+fmt(Math.round(g.cy)/10)+' см</div>';
+    if(g.shape)h+='<div style="margin:6px 0;border:1px solid var(--line);border-radius:10px;padding:6px">'+skatShapeSvg(g)+'<div style="font-size:12px;color:var(--mut);text-align:center">Оранжевая — рамка, серая — ряд Дил, синее — поле кубиков ('+g.cells+' клеток)</div></div>';else h+='<div class="geo">Ряды сверху и снизу: <b>'+(g.n+1)+' квадратов + '+g.n+' длинных по '+fmt(Math.round(g.lx)/10)+' см</b><br>По бокам: длинная <b>'+fmt(Math.round(g.ly)/10)+' см</b><br>Поле ската: '+fmt(Math.round(g.fw)/10)+' × '+fmt(Math.round(g.fh)/10)+' см, клеток <b>'+g.cols+' × '+g.rows+'</b> по '+fmt(Math.round(g.cx)/10)+' × '+fmt(Math.round(g.cy)/10)+' см</div>';
     h+='<table class="rtab">'+g.parts.map(p=>'<tr><td>'+esc(p[1])+'<div style="font-size:11px;color:var(--mut)">'+p[4]+'</div></td><td><b>'+(p[5]&&p[5].len?fmt(Math.round(p[5].len*p[2]*100)/100)+' м':fmt(p[2])+' '+p[3])+'</b>'+(p[5]&&p[5].len?'<div style="font-size:11px;color:var(--mut)">'+fmt(p[2])+' шт × '+fmt(p[5].len)+' м</div>':'')+'</td></tr>').join('')+'</table>'+
       autoNote(ci);
   }
@@ -1854,17 +1920,17 @@ function sizeAsk(ci){CLI_DES=ci;try{store.set('rz_cdes',ci)}catch(_){}
     $('saAdd').onclick=()=>{const n=document.querySelectorAll('#saRows [data-sar]').length;$('saRows').insertAdjacentHTML('beforeend',row({},n));const x=$('saRows').lastElementChild.querySelector('[data-sw]');if(x)x.focus()};
     $('skForm').querySelectorAll('[data-sav]').forEach(b=>b.onclick=()=>{ALIK.v=b.dataset.sav;ALIK.off=ALIK.v=='1'?String(koshReach()):String(koshReach()+karnReach());$('skForm').querySelectorAll('[data-sav]').forEach(x=>x.classList.toggle('on',x==b))});
     const f=$('saRows').querySelector('[data-sw]');if(f)setTimeout(()=>f.focus(),50);return}
-  const c=roomCfg(7);skOpen('Размеры клиента: Дизайн Скат','<div style="font-size:13px;color:var(--mut)">Впишите размеры помещения. Все детали посчитаются сами.</div><div class="two"><label>Длина, м<input id="saL" inputmode="decimal" value="'+esc(c.L||'')+'" placeholder="21"></label><label>Ширина, м<input id="saW" inputmode="decimal" value="'+esc(c.W||'')+'" placeholder="5"></label></div>',
-    ()=>{const L=skVal('saL'),W=skVal('saW');if(!num(L)||!num(W)){toast('Впишите длину и ширину');return}c.L=L;c.W=W;['nL','lxo','lyo','co','ro'].forEach(k=>c[k]='');store.set('rz_room2',ROOM);$('mSk').classList.remove('show');roomAdd(7,true);toast('Посчитано: все детали Ската в заказе')});
+  const c=roomCfg(7);skOpen('Размеры клиента: Дизайн Скат','<div style="font-size:13px;color:var(--mut)">Впишите размеры помещения. Все детали посчитаются сами.</div>'+shapeUI('skat')+'<div class="two" id="saLW"'+(c.shp&&c.shp.k!='rect'?' style="display:none"':'')+'><label>Длина, м<input id="saL" inputmode="decimal" value="'+esc(c.L||'')+'" placeholder="21"></label><label>Ширина, м<input id="saW" inputmode="decimal" value="'+esc(c.W||'')+'" placeholder="5"></label></div>',
+    ()=>{if(c.shp&&c.shp.k!='rect'){const G=shpGeo('skat');if(!G||G.err){toast(G?G.err:'Впишите размеры');return}store.set('rz_room2',ROOM);$('mSk').classList.remove('show');roomAdd(7,true);toast('Посчитано: все детали Ската в заказе');return}const L=skVal('saL'),W=skVal('saW');if(!num(L)||!num(W)){toast('Впишите длину и ширину');return}c.L=L;c.W=W;['nL','lxo','lyo','co','ro'].forEach(k=>c[k]='');store.set('rz_room2',ROOM);$('mSk').classList.remove('show');roomAdd(7,true);toast('Посчитано: все детали Ската в заказе')});
   setTimeout(()=>{const f=$('saL');if(f)f.focus()},50)}
 function emptyOf(l,ci){if(l.manual)return false;const it=allItems().find(i=>i.id==String(l.itemId).split(':')[0]);return it&&it.cat==ci&&!num(l.fw)&&(l.unit=='m'?!num(l.len):!num(l.qty))}
 function autoNote(ci){const n=order.filter(l=>l.auto==ci).length;return '<div data-anote="'+ci+'">'+(n?'<div class="autook">✓ Все детали уже в заказе ('+n+' строк) и обновляются сами, когда меняете размеры</div>':'<button class="rgo" data-rgo="'+ci+'">+ Добавить всё в заказ</button>')+'</div>'}
 function roomSave(){store.set('rz_room2',ROOM);autoRoom(7)}
-function autoRoom(ci){if(MODE!='tun')return;clearTimeout(window['__ar'+ci]);window['__ar'+ci]=setTimeout(()=>{{const f=document.activeElement;if(f&&f.matches&&f.matches('[data-alik] input,[data-room] input')){autoRoom(ci);return}}const ae=document.activeElement,k=ae&&ae.dataset?(ae.dataset.rf||ae.dataset.af):'';const has=ci==9?alikPlan():roomPlan(ci);if(!has||has.err)return;roomAdd(ci,true);document.querySelectorAll('[data-anote="'+ci+'"]').forEach(x=>x.outerHTML=autoNote(ci));if($('cliDes')&&curTab=='cli'){const ri=$('cliRoomInfo');if(ri){const t=roomInfo();ri.hidden=!t;ri.textContent='📐 '+t}}
+function autoRoom(ci){if(MODE!='tun')return;clearTimeout(window['__ar'+ci]);window['__ar'+ci]=setTimeout(()=>{{const f=document.activeElement;if(f&&f.matches&&f.matches('[data-alik] input,[data-room] input')){autoRoom(ci);return}}const ae=document.activeElement,k=ae&&ae.dataset?(ae.dataset.rf||ae.dataset.af):'';const has=ci==9?alikPlan():planAny(ci);if(!has||has.err)return;roomAdd(ci,true);document.querySelectorAll('[data-anote="'+ci+'"]').forEach(x=>x.outerHTML=autoNote(ci));if($('cliDes')&&curTab=='cli'){const ri=$('cliRoomInfo');if(ri){const t=roomInfo();ri.hidden=!t;ri.textContent='📐 '+t}}
   const n=k&&document.querySelector((ci==9?'[data-alik] [data-af="':'[data-room="'+ci+'"] [data-rf="')+k+'"]');if(n){n.focus();try{n.setSelectionRange(n.value.length,n.value.length)}catch(_){}}},900)}
 function roomInfo(){if(MODE!='tun')return '';const parts=[];if(order.some(l=>l.auto==9)){const g=alikPlan();if(g)parts.push('Аликафон шапка — полосы: '+g.R.map(r=>fmt(r.w)+'×'+fmt(r.l)).join('; ')+' м · длина '+fmt(Math.round(g.SL*100)/100)+' м · кассет '+g.N+' шт')}
   const s7=roomInfo7();if(s7&&order.some(l=>l.auto==7))parts.unshift(s7);return parts.join(' | ')}
-function roomInfo7(){const c=ROOM[7];if(!c||!num(c.L)||!num(c.W))return '';return 'Помещение: '+fmt(num(c.L))+' × '+fmt(num(c.W))+' м = '+fmt(Math.round(num(c.L)*num(c.W)*100)/100)+' м² · '+CATS[7]}
+function roomInfo7(){const c=ROOM[7];if(c&&c.shp&&c.shp.k!='rect'){const G=shpGeo('skat');return G&&!G.err?'Помещение: '+SHP[c.shp.k].t+' ('+c.shp.v.slice(0,SHP[c.shp.k].d.length).map((v,i)=>SHL[i]+' '+fmt(num(v))).join(', ')+' м) = '+fmt(Math.round(G.A*100)/100)+' м², периметр '+fmt(Math.round(G.per*100)/100)+' м · '+CATS[7]:''}if(!c||!num(c.L)||!num(c.W))return '';return 'Помещение: '+fmt(num(c.L))+' × '+fmt(num(c.W))+' м = '+fmt(Math.round(num(c.L)*num(c.W)*100)/100)+' м² · '+CATS[7]}
 document.addEventListener('input',e=>{const card=e.target.closest('[data-room]');if(!card||!e.target.dataset.rf)return;const c=roomCfg(+card.dataset.room);c[e.target.dataset.rf]=e.target.value;store.set('rz_room2',ROOM)});
 document.addEventListener('change',e=>{const card=e.target.closest('[data-room]');if(!card||!e.target.dataset.rf)return;const ci=+card.dataset.room,c=roomCfg(ci);
   c[e.target.dataset.rf]=e.target.value; if(e.target.dataset.rf=='L'||e.target.dataset.rf=='W'){['nL','lxo','lyo','co','ro'].forEach(k=>c[k]='')} roomSave(); const k=e.target.dataset.rf, open=card.querySelector('details')&&card.querySelector('details').open;
@@ -1874,7 +1940,7 @@ const ROOM_DIRTY={};
 function roomFlush(){const ae=document.activeElement;Object.keys(ROOM_DIRTY).forEach(ci=>{if(!ROOM_DIRTY[ci])return;if(ae&&ae.closest&&ae.closest('[data-room="'+ci+'"]')&&ae.matches('input,select'))return;const op=ROOM_DIRTY[ci]=='op';ROOM_DIRTY[ci]='';
   document.querySelectorAll('[data-room="'+ci+'"]').forEach(x=>{x.outerHTML=roomHtml(+ci)});if(op)document.querySelectorAll('[data-room="'+ci+'"] details').forEach(d=>d.open=true)})}
 document.addEventListener('focusout',()=>setTimeout(roomFlush,30));
-function roomAdd(ci,quiet){if(ci==9)return alikAdd(quiet);const g=roomPlan(ci);if(!g||g.err){if(!quiet)toast(g?g.err:'Впишите длину и ширину');return}let n=0;order=order.filter(l=>l.auto!=ci&&!emptyOf(l,ci));
+function roomAdd(ci,quiet){if(ci==9)return alikAdd(quiet);const g=planAny(ci);if(!g||g.err){if(!quiet)toast(g?g.err:'Впишите длину и ширину');return}let n=0;order=order.filter(l=>l.auto!=ci&&!emptyOf(l,ci));
   g.parts.forEach(p=>{const it=itByIcon(ci,p[0]);if(!it||!p[2])return;
     const l={uid:Date.now()+Math.random(),itemId:it.id+(p[0]=='dilaL'||p[5]?':'+p[1]:''),icon:it.icon,name:p[1],unit:it.unit,len:'',qty:'',note:'',auto:ci};
     if(p[5]&&p[5].len){l.len=String(Math.round(p[5].len*1000)/1000);l.qty=String(p[2]);if(p[5].m)l.unit='m'}
@@ -1951,7 +2017,7 @@ $('q').addEventListener('input',()=>renderCat());
 function addLine(itemId,copyFrom){
   const it=allItems().find(i=>i.id==itemId); if(!it) return;
   if(it.icon=='jal'&&!copyFrom){jalOpen();return}
-  if(!copyFrom&&MODE=='tun'&&(it.cat==7||it.cat==9)&&!it.hidden&&!order.some(l=>l.auto==it.cat)){const g=it.cat==9?alikPlan():roomPlan(7);
+  if(!copyFrom&&MODE=='tun'&&(it.cat==7||it.cat==9)&&!it.hidden&&!order.some(l=>l.auto==it.cat)){const g=it.cat==9?alikPlan():planAny(7);
     if(g&&!g.err){roomAdd(it.cat,true);toast('Посчитано по размерам клиента: все детали «'+CATS[it.cat]+'» в заказе');return}
     sizeAsk(it.cat);return}
   const line=copyFrom?{...copyFrom,seg:copyFrom.seg?copyFrom.seg.slice():undefined,len:'',qty:''}:{itemId:it.id,icon:it.icon,name:it.name,unit:it.unit,len:'',qty:'',note:'',manual:true};
@@ -2560,7 +2626,7 @@ $('prGo').onclick=async()=>{
     if(sel.o) await add(buildSheet);
     if(sel.l&&sumRows().length) await add(buildList);
     if(sel.c) await add(buildCliSheet);
-    if((sel.o||sel.c)&&(dilaPlansHtml()||jalPlansHtml()||order.some(l=>l.auto==11||l.auto==10))) await add(buildProj);
+    if((sel.o||sel.c)&&(skatProjHtml()||dilaPlansHtml()||jalPlansHtml()||order.some(l=>l.auto==11||l.auto==10))) await add(buildProj);
     if(first){toast('Нечего печатать');return}
     const forCli=sel.c&&!sel.o&&!sel.l;
     const name=(forCli?'Клиент_':'Заказ_')+($('hClient').value.trim()||'клиент').replace(/[\\/:*?"<>|]/g,'')+'_'+$('hDate').value.replace(/\./g,'-')+'.pdf';
@@ -3895,11 +3961,18 @@ function dilaSvg(G,maxW){const L=G.L,W=G.W,d=G.d,g=G.g,o=G.o,pad=Math.max(L,W)*0
   e+='<line x1="0" y1="'+(-pad*0.5)+'" x2="'+L+'" y2="'+(-pad*0.5)+'" stroke="#000" stroke-width="6"/><text x="'+(L/2)+'" y="'+(-pad*0.65)+'" font-size="'+fs+'" text-anchor="middle" font-family="Arial" font-weight="700">'+fmt(L)+'</text>';
   e+='<line x1="'+(L+pad*0.5)+'" y1="0" x2="'+(L+pad*0.5)+'" y2="'+W+'" stroke="#000" stroke-width="6"/><text x="'+(L+pad*0.65)+'" y="'+(W/2)+'" font-size="'+fs+'" font-family="Arial" font-weight="700" dominant-baseline="middle">'+fmt(W)+'</text>';
   return '<svg viewBox="'+(-pad*0.3)+' '+(-pad*1.3)+' '+vw+' '+vh+'" style="width:100%;max-width:'+(maxW||760)+'px;height:auto;background:#fff" xmlns="http://www.w3.org/2000/svg">'+e+'</svg>'}
-function buildProj(){const h=readHead();$('sheet').innerHTML='<div class="pbrand"><img src="'+LOGO_B+'" alt=""><span>SPS Group</span></div><h2>ПРОЕКТ</h2><div class="meta"><div>Дата: <b>'+esc(h.hDate)+'</b></div><div>Толщина / цвет: <b>'+esc(h.hColor)+'</b></div><div>Клиент: <b>'+esc(h.hClient)+'</b></div><div>Телефон: <b>'+esc(h.hPhone)+'</b></div></div>'+dilaPlansHtml()+jalPlansHtml()+(order.some(l=>l.auto==11)?desCalcHtml(11):'')+(order.some(l=>l.auto==10)?desCalcHtml(10):'')+'<div class="sign"><span>Принял: ____________</span><span>Заказчик: ____________</span></div>'}
+function partsTbl(rows){return '<table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:6px" border="1" cellpadding="3"><tr style="background:#eef2ff"><th>№</th><th>Деталь</th><th>Количество</th><th>Примечание</th></tr>'+rows.map((r,i)=>'<tr><td style="text-align:center">'+(i+1)+'</td><td>'+esc(r[0])+'</td><td style="white-space:nowrap"><b>'+r[1]+'</b></td><td style="font-size:11px">'+esc(r[2]||'')+'</td></tr>').join('')+'</table>'}
+function shpInfoHtml(key){const s=shpSt(key);if(s.k=='rect')return '';const G=shpGeo(key);if(!G||G.err)return '';return '<div style="margin:6px 0">'+shpSvg(s.k,s.v,null,true)+'<div style="font-size:13px;text-align:center">'+SHP[s.k].t+': площадь <b>'+fmt(Math.round(G.A*100)/100)+' м²</b>, периметр <b>'+fmt(Math.round(G.per*100)/100)+' м</b></div></div>'}
+function skatProjHtml(){if(!order.some(l=>l.auto==7))return '';const g=planAny(7);if(!g||g.err)return '';const c=roomCfg(7);
+  const pic=g.shape?skatShapeSvg(g,true):shpSvg('rect',[c.L,c.W],null,true);
+  const info=g.shape?roomInfo7():'Помещение: '+fmt(num(c.L))+' × '+fmt(num(c.W))+' м = '+fmt(Math.round(num(c.L)*num(c.W)*100)/100)+' м², периметр '+fmt(Math.round(2*(num(c.L)+num(c.W))*100)/100)+' м';
+  const rows=g.parts.filter(p=>p[2]).map(p=>[p[1],p[5]&&p[5].len?fmt(p[2])+' шт × '+fmt(p[5].len)+' м':fmt(p[2])+' '+p[3],p[4]]);
+  return '<div style="margin-top:14px;page-break-inside:avoid"><b>Проект: Скат</b><div style="font-size:13px">'+esc(info)+'</div><div style="margin:6px 0">'+pic+'</div>'+partsTbl(rows)+'</div>'}
+function buildProj(){const h=readHead();$('sheet').innerHTML='<div class="pbrand"><img src="'+LOGO_B+'" alt=""><span>SPS Group</span></div><h2>ПРОЕКТ</h2><div class="meta"><div>Дата: <b>'+esc(h.hDate)+'</b></div><div>Толщина / цвет: <b>'+esc(h.hColor)+'</b></div><div>Клиент: <b>'+esc(h.hClient)+'</b></div><div>Телефон: <b>'+esc(h.hPhone)+'</b></div></div>'+skatProjHtml()+dilaPlansHtml()+jalPlansHtml()+(order.some(l=>l.auto==11)?desCalcHtml(11):'')+(order.some(l=>l.auto==10)?desCalcHtml(10):'')+'<div class="sign"><span>Принял: ____________</span><span>Заказчик: ____________</span></div>'}
 // расчёт дизайна для печати: схема + таблица деталей (размер, шт, м², порезка) + итог м²
 function desCalcHtml(ci){const W=num(store.get('rz_dxfw','1250'))||1250;let ttl='',svg='',P=[],info='';
   if(ci==11){const G=glGeo();if(!G||G.err)return '';ttl='Айвон: '+(GL.mid=='kes'?'кессоны':'ленты')+' · край '+({full:'полный край',dila:'рамка Дила',alik:'аликафон',karn:'карниз',k1:'край 1',k2:'край 2'})[GL.frame||'dila'];svg=glSvg(G);P=glParts(G);info=fmt(G.L/1000)+' × '+fmt(G.W/1000)+' м'}
-  else if(ci==10){const G=palmaGeo();if(!G||!G.nTile)return '';ttl='Палма';svg=palmaSvg(G);P=palmaParts(G);info=palmaRects().map(r=>fmt(r.l/1000)+' × '+fmt(r.w/1000)+' м').join(' + ')}
+  else if(ci==10){const G=palmaGeo();if(!G||!G.nTile)return '';ttl='Палма';svg=shpInfoHtml('palma')+palmaSvg(G);P=palmaParts(G);info=palmaRects().map(r=>fmt(r.l/1000)+' × '+fmt(r.w/1000)+' м').join(' + ')}
   else return '';let tm=0,tot=0;
   const rows=P.map((p,i)=>{const b=nestM({w:p.w,L:p.h,n:p.n},W),m2=p.w*p.h*p.n/1e6;if(p.k!='gold'){tm+=m2;tot+=b?b.m:0}return '<tr><td style="text-align:center">'+(i+1)+'</td><td>'+esc(p.nm)+'</td><td>'+fmt(p.w)+' × '+fmt(p.h)+'</td><td style="text-align:center"><b>'+p.n+'</b></td><td style="text-align:right">'+fmt(Math.round(m2*100)/100)+'</td><td style="font-size:11px">'+(b?'по '+b.k+' шт в ширину, '+fmt(Math.round(b.m*100)/100)+' пог. м':'—')+'</td></tr>'}).join('');
   return '<div style="margin-top:14px;page-break-inside:avoid"><b>Расчёт: '+esc(ttl)+'</b> · '+esc(info)+'<div style="margin:6px 0;max-height:260px;overflow:hidden">'+svg.replace('max-height:340px','max-height:250px')+'</div>'+
@@ -3910,7 +3983,7 @@ async function desPrint(ci){const body=desCalcHtml(ci);if(!body){toast('Впиш
   try{const {jsPDF}=window.jspdf;const pdf=new jsPDF('p','mm','a4');onePage(pdf,await snap(),true);const name='Raschet_'+(h.hClient||'klient').replace(/[\\/:*?"<>|\s]+/g,'_')+'_'+String(h.hDate||today()).replace(/\./g,'-')+'.pdf';
     if(!dl){try{dl=await window.claude.use('downloads')}catch(_){}}if(dl){await dl.save({filename:name,data:pdf.output('blob')});toast('PDF расчёта готов')}else{try{window.print()}catch(_){}}}catch(e){toast('Ошибка печати: '+(e&&e.message||e))}}
 function dilaPlansHtml(){if(!order.some(l=>l.auto==8))return '';const G=(DILA.rooms||[]).map(r=>dilaGeo(r.l,r.w)).filter(g=>g&&!g.err);if(!G.length)return '';
-  return '<div style="margin-top:14px;page-break-inside:avoid"><b>Проект: Дила (потолок)</b>'+G.map((g,i)=>'<div style="margin-top:6px"><div style="font-size:13px">'+(i+1)+') '+fmt(g.L/1000)+' × '+fmt(g.W/1000)+' м — кессоны '+g.cols+' × '+g.rows+'</div>'+dilaSvg(g)+'</div>').join('')+'</div>'}
+  return '<div style="margin-top:14px;page-break-inside:avoid"><b>Проект: Дила (потолок)</b>'+shpInfoHtml('dila')+G.map((g,i)=>'<div style="margin-top:6px"><div style="font-size:13px">'+(i+1)+') '+fmt(g.L/1000)+' × '+fmt(g.W/1000)+' м — кессоны '+g.cols+' × '+g.rows+'</div>'+dilaSvg(g)+'</div>').join('')+partsTbl(dilaParts().map(p=>[p.nm,p.n+' шт','заготовка '+fmt(p.w)+' × '+fmt(p.h)+' мм']))+'</div>'}
 
 
 // выбор своих деталей в Аликафоне: вместо стандартного коша/карниза/плинтуса — любая деталь с профилем из каталога (в т.ч. нарисованная)
@@ -5407,6 +5480,7 @@ function dilaParts(){const D=k=>num(DILA[k]),add=D('add'),sp=D('sep'),B=v=>Math.
   const z=D('zap');const L=Object.values(M);if(z)L.filter(p=>p.k=='cell').forEach(p=>p.n+=z);
   return L.map(p=>({...p,w:Math.round(p.w*10)/10,h:Math.round(p.h*10)/10}))}
 function dilaHtml(){const A=DILA,W=num(store.get('rz_dxfw','1250'))||1250;let h='<div class="card room" data-dila><div class="rt">📐 Дила: рамка из Дил + кессоны (со светильниками)</div><img src="'+DILA_IMG+'" alt="фото" style="display:block;width:auto;max-width:100%;margin-left:auto;margin-right:auto;max-height:340px;object-fit:contain;border-radius:10px;margin:4px auto 8px;cursor:zoom-in" onclick="this.style.maxHeight=this.style.maxHeight?\'\':\'340px\'">';
+  h+=shapeUI('dila');
   h+=(A.rooms||[]).map((r,i)=>'<div class="rw2" style="margin:4px 0"><b style="width:22px">'+(i+1)+'.</b> длина <input data-df="l'+i+'" inputmode="decimal" value="'+esc(r.l||'')+'" placeholder="11.25" style="width:80px"> × ширина <input data-df="w'+i+'" inputmode="decimal" value="'+esc(r.w||'')+'" placeholder="6.9" style="width:80px"> м'+(A.rooms.length>1?' <button class="chip" data-ddel="'+i+'">✕</button>':'')+'</div>').join('')+
     '<div class="rw2"><button class="chip" data-dadd>+ помещение</button></div>'+
     '<details class="rpar"><summary>Размеры дизайна (мм)</summary>'+DPAR.map(p=>'<label>'+p[1]+' <input data-df="'+p[0]+'" inputmode="decimal" value="'+esc(A[p[0]])+'" style="width:80px"></label>').join('')+'</details>';
@@ -5491,6 +5565,7 @@ function palmaHtml(){const A=PALMA,W=num(store.get('rz_dxfw','1250'))||1250;let 
   '<div class="rw2" style="gap:6px;margin:4px 0 4px"><button class="chip'+(A.rot!='45'?' on':'')+'" data-prot="0">□ Прямо (как Низомака)</button><button class="chip'+(A.rot=='45'?' on':'')+'" data-prot="45">◇ Повёрнуто 45°</button><button class="chip" disabled title="пришлите размеры дилы">△ Треугольник — скоро</button></div>'+
   '<div class="rw2" style="gap:6px;margin:0 0 8px;flex-wrap:wrap"><b style="font-size:13px">Рамка:</b>'+[['karn','〰 Карниз (плинтус + карниз)'],['kes','▭ Аликафон (как Низомака)'],['dila','◫ Дила (как Golibaka)']].map(([k,t])=>'<button class="chip'+(A.frame==k?' on':'')+'" data-pfr="'+k+'">'+t+'</button>').join('')+'</div>'+
   (A.frame=='kes'?'<div style="font-size:12px;color:var(--mut);margin-bottom:6px">По краю — аликафон шапка: <b>кош + дила (кассета) + плинтус</b>, шириной '+fmt(num(A.o)/1000)+' м (= отступ поля) по всему периметру. Считается как в «Аликафон шапка» (вариант, цвета и детали меняются там).</div>':A.frame=='karn'?'<div style="font-size:12px;color:var(--mut);margin-bottom:6px">По стене: 1 — плинтус, 2 — карниз, 3 — скаты (плитки). Поле с отступом '+esc(A.ok)+' мм от стены (меняется в «Размеры дизайна»).</div>':A.frame=='dila'?'<div style="font-size:12px;color:var(--mut);margin-bottom:6px">Рамка считается как в «Дизайн Дила» (её размеры меняются там). Г / Т-комнату для Дилы вписывайте отдельными прямоугольниками.</div>':'');
+  h+=shapeUI('palma');
   h+=(A.rooms||[]).map((r,i)=>'<div class="rw2" style="margin:4px 0;flex-wrap:wrap;gap:4px"><b style="width:22px">'+(i+1)+'.</b> длина <input data-pf="l'+i+'" inputmode="decimal" value="'+esc(r.l||'')+'" placeholder="14.95" style="width:70px"> × ширина <input data-pf="w'+i+'" inputmode="decimal" value="'+esc(r.w||'')+'" placeholder="5.2" style="width:70px"> м'+
     (i?' · сдвиг X <input data-pf="x'+i+'" inputmode="decimal" value="'+esc(r.x||'0')+'" style="width:56px"> Y <input data-pf="y'+i+'" inputmode="decimal" value="'+esc(r.y||'0')+'" style="width:56px"> м':'')+(A.rooms.length>1?' <button class="chip" data-pdel="'+i+'">✕</button>':'')+'</div>').join('')+
     '<div class="rw2"><button class="chip" data-padd>+ часть комнаты (Г / Т-образная)</button></div>'+
