@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261218-2230">
+<meta name="sps-ver" content="20261218-2233">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -1807,15 +1807,25 @@ function shpSvg(k,v,extra,big){let r=shpPts(k,v);let tpl=false;if(!r||r.gap>0.01
 function shapeUI(key){const s=shpSt(key);let h='<div data-shbox="'+key+'"><div class="rw2" style="gap:6px;flex-wrap:wrap;margin:4px 0"><b style="font-size:13px">Помещение:</b>'+Object.keys(SHP).map(k=>'<button type="button" class="chip'+(s.k==k?' on':'')+'" data-shk="'+key+'" data-shkind="'+k+'">'+SHP[k].t+'</button>').join('')+'</div>';
   if(s.k!='rect'){const d=SHP[s.k].d;h+='<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start"><div style="flex:1 1 220px;min-width:180px">'+shpSvg(s.k,s.v)+'</div><div style="flex:1 1 220px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px">'+
     d.split('').map((c,i)=>'<label style="font-size:13px;display:flex;align-items:center;gap:4px"><b style="color:#b45309;width:30px">'+SHL[i]+' '+SHD[c]+'</b><input data-shv="'+key+':'+i+'" inputmode="decimal" value="'+esc(s.v[i]||'')+'" placeholder="м" style="width:100%;min-width:0"></label>').join('')+'</div></div>';
-    const G=shpGeo(key);h+='<div style="font-size:12.5px;margin:4px 0;color:'+(G&&G.err?'#b91c1c':'var(--mut)')+'">'+(G?G.err?'⚠️ '+G.err:'Площадь <b>'+fmt(Math.round(G.A*100)/100)+' м²</b> · периметр <b>'+fmt(Math.round(G.per*100)/100)+' м</b> · частей '+G.R.length:'')+'<br>Обходите стены по стрелкам от левого нижнего угла.</div>'}
+    const G=shpGeo(key);if(s.note)h+='<div style="font-size:12.5px;margin:4px 0;background:#fef3c7;border-radius:8px;padding:4px 8px">✏️ Программа поправила: <b>'+esc(s.note)+'</b></div>';h+='<div style="font-size:12.5px;margin:4px 0;color:'+(G&&G.err?'#b91c1c':'var(--mut)')+'">'+(G?G.err?'⚠️ '+G.err:'Площадь <b>'+fmt(Math.round(G.A*100)/100)+' м²</b> · периметр <b>'+fmt(Math.round(G.per*100)/100)+' м</b> · частей '+G.R.length:'')+'<br>Обходите стены по стрелкам от левого нижнего угла. Одну сторону можно не писать — посчитается сама; неверную программа подгонит.</div>'}
   return h+'</div>'}
-function shpApply(key){const G=shpGeo(key);
+// автоисправление: пустую сторону программа считает сама, неверную — подгоняет, чтобы контур сошёлся
+function shpFix(k,v){const d=SHP[k].d,V=d.split('').map((c,i)=>String(v[i]==null?'':v[i]).trim()),notes=[];if(V.filter(x=>!(num(x)>0)).length>1)return {v:V,notes};const r2=x=>Math.round(x*1000)/1000;
+  for(const ax of [['R','L'],['U','D']]){const I=[...d].map((c,i)=>ax.includes(c)?i:-1).filter(i=>i>=0),sg=i=>d[i]==ax[0]?1:-1;
+    const empty=I.filter(i=>!(num(V[i])>0));if(empty.length>1)continue;
+    const sum=I.filter(i=>num(V[i])>0).reduce((a,i)=>a+sg(i)*num(V[i]),0);
+    if(empty.length==1){const i=empty[0],x=r2(-sum*sg(i));if(x>0){V[i]=String(x);notes.push(SHL[i]+' = '+fmt(x)+' (посчитано)')}continue}
+    if(Math.abs(sum)<0.005)continue;
+    let best=null;I.forEach(i=>{const x=r2(-(sum-sg(i)*num(V[i]))*sg(i));if(!(x>0))return;const dd=Math.abs(x-num(V[i])),db=best?Math.abs(best.x-num(V[best.i])):1e9;if(best==null||dd<db-1e-6||(Math.abs(dd-db)<1e-6&&num(V[i])>num(V[best.i])))best={i,x}});
+    if(best){notes.push(SHL[best.i]+': '+fmt(num(V[best.i]))+' → '+fmt(best.x)+' (исправлено)');V[best.i]=String(best.x)}}
+  return {v:V,notes}}
+function shpApply(key){{const s=shpSt(key);if(s.k!='rect'){const f=shpFix(s.k,s.v);s.note=f.notes.join(' · ');if(f.notes.length){s.v=f.v;if(key=='skat')store.set('rz_room2',ROOM);else if(key=='dila')dilaSave();else if(key=='gl')glSave();else palmaSave()}}}const G=shpGeo(key);
   if(key=='skat'){roomSave();ROOM_DIRTY[7]='1';setTimeout(roomFlush,0)}
   else if(key=='dila'){if(G&&!G.err)DILA.rooms=G.R.map(r=>({l:String(Math.round(r.l*1000)/1000),w:String(Math.round(r.w*1000)/1000)}));dilaSave();dilaRerender()}
   else if(key=='gl'){if(G&&!G.err){GL.rooms=G.R.map(r=>({l:String(Math.round(r.l*1000)/1000),w:String(Math.round(r.w*1000)/1000)}));GL.ri=0;GL.l=GL.rooms[0].l;GL.w=GL.rooms[0].w}glSave();glRerender()}
   else if(key=='palma'){if(G&&!G.err)PALMA.rooms=G.R.map(r=>({l:String(Math.round(r.l*1000)/1000),w:String(Math.round(r.w*1000)/1000),x:String(Math.round(r.x*1000)/1000),y:String(Math.round(r.y*1000)/1000)}));palmaSave();palmaRerender()}
   document.querySelectorAll('#skForm [data-shbox="'+key+'"]').forEach(b=>{b.outerHTML=shapeUI(key)});const lw=$('saLW');if(lw)lw.style.display=shpSt(key).k=='rect'?'':'none'}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-shkind]');if(!b)return;const key=b.dataset.shk,s=shpSt(key),k=b.dataset.shkind;if(s.k==k)return;s.k=k;s.v=[];shpApply(key);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-shkind]');if(!b)return;const key=b.dataset.shk,s=shpSt(key),k=b.dataset.shkind;if(s.k==k)return;s.k=k;s.v=[];s.note='';shpApply(key);
   setTimeout(()=>{const f=document.querySelector('[data-shv="'+key+':0"]');if(f)f.focus()},60)});
 document.addEventListener('input',e=>{const t=e.target.closest('[data-shv]');if(!t)return;const [key,i]=t.dataset.shv.split(':');shpSt(key).v[+i]=t.value;if(key=='skat')store.set('rz_room2',ROOM);else if(key=='dila')dilaSave();else if(key=='gl')glSave();else palmaSave()});
 let SHP_DIRTY={};document.addEventListener('change',e=>{const t=e.target.closest('[data-shv]');if(t)SHP_DIRTY[t.dataset.shv.split(':')[0]]=1});
