@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261217-1223">
+<meta name="sps-ver" content="20261218-1326">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -335,7 +335,7 @@ header{position:relative}
 .toast.show{opacity:1}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
 .modal.show{display:flex}
-#mOwn,#mAsk{z-index:12}
+#mOwn,#mAsk{z-index:10050!important}
 .modal .box{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:380px}
 #mSk.wide{z-index:9999}#mSk.wide .box{max-width:1200px;width:98vw;max-height:97vh!important;padding:12px 14px}@media(min-width:900px){#mSk.wide #ugBox{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);column-gap:22px;align-items:start}#mSk.wide #ugBox>*{grid-column:1}#mSk.wide #ugBox>#ugPrev{grid-column:2;grid-row:1/span 60;position:sticky;top:0;margin-top:0!important}#mSk.wide #ugPrev svg{max-height:78vh}}
 .modal h4{margin:0 0 10px}
