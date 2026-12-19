@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261218-2313">
+<meta name="sps-ver" content="20261219-1201">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -3146,9 +3146,10 @@ $('logList').addEventListener('click',e=>{
 // ---------- стрелки и Enter для перехода между полями ----------
 document.addEventListener('keydown',e=>{
   const el=e.target; if(!(el instanceof HTMLInputElement)||el.readOnly) return;
-  const scope=el.closest('#cliList,#ordList,.hdr,#vCli,#vOrd'); if(!scope) return;
+  if(/^(checkbox|radio|file|color|range|button|submit)$/.test(el.type))return;
+  const box=el.closest('.room,[data-gl],#skForm,#rgBox,.uc');const scope=box||el.closest('#cliList,#ordList,.hdr,#vCli,#vOrd'); if(!scope) return;
   const k=e.key; if(!['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','Enter'].includes(k)) return;
-  const all=[...document.querySelectorAll('main section:not([hidden]) input:not([readonly]):not([type=hidden])')].filter(x=>x.offsetParent);
+  const all=[...(box||document).querySelectorAll(box?'input:not([readonly]):not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file])':'main section:not([hidden]) input:not([readonly]):not([type=hidden])')].filter(x=>x.offsetParent);
   const i=all.indexOf(el); if(i<0) return;
   let to=null;
   const same=dir=>{const f=el.dataset.cf||el.dataset.f||el.dataset.seg!=null&&'seg';const r=el.getBoundingClientRect();
