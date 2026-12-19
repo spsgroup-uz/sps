@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261219-1551">
+<meta name="sps-ver" content="20261219-1553">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -2513,7 +2513,7 @@ document.addEventListener('keydown',e=>{if(e.key=='Escape'){const f=$('shvFull')
 function shvZoom(d){const f=$('shvFull');if(!f)return;const W=f.querySelector('.shf-in').clientWidth-16;SHV_K=Math.max(1,Math.min(4,SHV_K*(d>0?1.4:d<0?1/1.4:1)));
   f.querySelectorAll('.shvw').forEach(w=>{const v=w.firstChild,k=W/794*SHV_K;if(w.classList.contains('shimg')){w.style.width=Math.ceil(W*SHV_K)+'px';w.style.height='auto';return}v.style.transform='scale('+k+')';w.style.width=Math.ceil(794*k)+'px';w.style.height=Math.ceil(v.offsetHeight*k)+'px'})}
 document.addEventListener('click',e=>{const f=e.target.closest('#shvFull');if(!f)return;
-  if(e.target.closest('[data-shx]')){f.remove();document.body.style.overflow=''return}
+  if(e.target.closest('[data-shx]')){f.remove();document.body.style.overflow='';return}
   const z=e.target.closest('[data-shz]');if(z)shvZoom(+z.dataset.shz)});
 document.addEventListener('keydown',e=>{if(e.key=='Escape'&&$('shvFull')){$('shvFull').remove();document.body.style.overflow=''}});
 function buildList(){
