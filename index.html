@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="sps-ver" content="20261219-1201">
+<meta name="sps-ver" content="20261219-1551">
 <script>/* сторож: вместо белого экрана — понятное сообщение и кнопки */
 (function(){var E=[];window.addEventListener('error',function(e){E.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){E.push('promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,160))});
@@ -542,7 +542,7 @@ input:focus,select:focus,textarea:focus{outline:none;box-shadow:0 0 0 3px rgba(9
 .shv{background:#fff;color:#000;padding:36px 40px;font-family:Arial,sans-serif;width:794px;box-sizing:border-box;transform-origin:0 0}
 .shvw{overflow:hidden;border:1px solid var(--line);border-radius:10px;margin:8px 0 4px;background:#fff}.shvw+.shvw{margin-top:10px}.lo .shvbox{flex-basis:100%;width:100%}
 #shvFull{position:fixed;inset:0;z-index:9999;background:#0f172a;display:flex;flex-direction:column}
-#shvFull .shf-bar{display:flex;align-items:center;gap:8px;padding:10px 12px;color:#fff;background:#1e1b4b}
+#shvFull .shf-bar{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top,0px));color:#fff;background:#1e1b4b}html.apk #shvFull .shf-bar{padding-top:calc(10px + max(env(safe-area-inset-top,0px),34px))}#shvFull .shf-bar [data-shx]{background:#dc2626;color:#fff;min-width:52px}
 #shvFull .shf-bar b{flex:1;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #shvFull .shf-bar button{min-width:44px;height:40px;border-radius:10px;border:0;background:#fff;color:#1e1b4b;font-size:20px;font-weight:800}
 #shvFull .shf-in{flex:1;overflow:auto;padding:8px;-webkit-overflow-scrolling:touch}
@@ -2507,12 +2507,13 @@ function openSaved(o,then){if(!permOk('edit')){try{shvFull(o)}catch(_){}toast('�
       curId=o.id;ordCur=o._col;store.set('rz_cur',curId);store.set('rz_curcol',ordCur);save();renderPick();renderCat();renderOrd();badge();const tt=o.total?'cli':'ord';if(tt=='cli')renderCli();tab(tt);toast('Заказ открыт — можно изменить и сохранить');if(then)setTimeout(then,200)};
     if(order.length&&curId!=o.id) ask('Открыть этот заказ?','Текущий несохранённый заказ на экране будет заменён.',go); else go();}
 function shvFull(o){let f=$('shvFull');if(!f){f=document.createElement('div');f.id='shvFull';document.body.appendChild(f)}
-  f.innerHTML='<div class="shf-bar"><b>'+esc((o.date||'')+' · '+(o.client||''))+'</b><button data-shz="-1">−</button><button data-shz="1">+</button><button data-shx>✕</button></div><div class="shf-in">'+savedSheets(o).replace(/class="shvw"/g,'class="shvw shf"')+'</div>';
+  f.innerHTML='<div class="shf-bar"><button data-shx title="Закрыть">✕</button><b>'+esc((o.date||'')+' · '+(o.client||''))+'</b><button data-shz="-1">−</button><button data-shz="1">+</button></div><div class="shf-in">'+savedSheets(o).replace(/class="shvw"/g,'class="shvw shf"')+'</div>';
   document.body.style.overflow='hidden';SHV_K=1;shvZoom(0)}
+document.addEventListener('keydown',e=>{if(e.key=='Escape'){const f=$('shvFull');if(f){f.remove();document.body.style.overflow=''}}});
 function shvZoom(d){const f=$('shvFull');if(!f)return;const W=f.querySelector('.shf-in').clientWidth-16;SHV_K=Math.max(1,Math.min(4,SHV_K*(d>0?1.4:d<0?1/1.4:1)));
   f.querySelectorAll('.shvw').forEach(w=>{const v=w.firstChild,k=W/794*SHV_K;if(w.classList.contains('shimg')){w.style.width=Math.ceil(W*SHV_K)+'px';w.style.height='auto';return}v.style.transform='scale('+k+')';w.style.width=Math.ceil(794*k)+'px';w.style.height=Math.ceil(v.offsetHeight*k)+'px'})}
 document.addEventListener('click',e=>{const f=e.target.closest('#shvFull');if(!f)return;
-  if(e.target.closest('[data-shx]')){f.remove();document.body.style.overflow='';return}
+  if(e.target.closest('[data-shx]')){f.remove();document.body.style.overflow=''return}
   const z=e.target.closest('[data-shz]');if(z)shvZoom(+z.dataset.shz)});
 document.addEventListener('keydown',e=>{if(e.key=='Escape'&&$('shvFull')){$('shvFull').remove();document.body.style.overflow=''}});
 function buildList(){
