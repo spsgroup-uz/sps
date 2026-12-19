@@ -7087,7 +7087,7 @@ window.addEventListener('keydown',e=>{if(!DRW.draw||!document.querySelector('[da
 #cliList .sh{margin:8px 2px 4px}#cliList .mc .fpr{grid-column:auto!important;flex-wrap:nowrap}#cliList .mc [data-fps] span{display:none}#cliList .mc .tt{grid-column:1/-1}#cliList .mc .tt+.rw{grid-column:1/-1}
 </style><style>
 @media(min-width:700px){#shvFull{inset:6vh auto auto 50%;transform:translateX(-50%);width:min(760px,92vw);height:86vh;border-radius:16px;overflow:hidden;box-shadow:0 0 0 100vmax rgba(15,23,42,.55),0 20px 60px rgba(0,0,0,.4)}}
-#shvFull .shf-bar{padding:6px 10px;gap:6px}#shvFull .shf-bar b{font-size:13px}#shvFull .shf-bar button{min-width:34px;height:32px;font-size:16px;border-radius:8px}
+#shvFull .shf-bar{padding:calc(6px + env(safe-area-inset-top,0px)) 10px 6px;gap:6px}html.apk #shvFull .shf-bar{padding-top:calc(6px + max(env(safe-area-inset-top,0px),34px))}#shvFull .shf-bar [data-shx]{background:#ef4444;color:#fff;min-width:44px}@media(min-width:700px){#shvFull .shf-bar,html.apk #shvFull .shf-bar{padding-top:6px}}#shvFull .shf-bar b{font-size:13px}#shvFull .shf-bar button{min-width:34px;height:32px;font-size:16px;border-radius:8px}
 #shvFull .chk{font-size:12px;padding:4px 9px}
 #shvFull .chk-go{padding:6px 10px calc(6px + env(safe-area-inset-bottom))}#shvFull .chk-go button{padding:10px;font-size:15px;border-radius:10px}
 </style><style>
