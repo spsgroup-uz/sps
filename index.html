@@ -2611,7 +2611,7 @@ function grpSum(){const o=MODE=='tun'?'roof':'tun';return grpMat()*(num(GP)+num(
 function eqText(l){const q=meters(l);if(!q)return '';return isGroup(l)&&divOf(l)!=1?fmt(q)+' → '+fmt(lmat(l))+' м':'= '+fmt(q)+' м'}
 function linePrice(l){ if(ownP(l)) return num(l.fp); if(isGroup(l)||pcOf(l)||(famOf(l)=='tun'&&l.unit=='pcs')) return 0; if(isSheet(l)) return num(PRICES[l.itemId]); if(l.price==null&&PRICES[l.itemId]!=null) l.price=PRICES[l.itemId]; return num(l.price) }
 function lineSum(l){return qBase(l)[0]*linePrice(l)}
-function itemsTotal(){return order.reduce((a,l)=>a+lineSum(l),0)+grpSum()}
+function itemsTotal(){return order.reduce((a,l)=>a+lineSum(l),0)+grpSum()+sheetAdj()}
 const nv=id=>num(String($(id).value).replace(/\s/g,''));
 function cliTotal(){return itemsTotal()-nv('cliDisc')+nv('cliDel')}
 function renderCliTot(){renderCliCoils();$('cliSub').textContent=money(itemsTotal())+' сум';const t=cliTotal();$('cliTot').textContent=money(t)+' сум';const pre=num(String($('cliPre').value).replace(/\s/g,''));$('cliRest').value=pre?money(t-pre):''}
@@ -2651,12 +2651,17 @@ function sizeCard(id,ii,withTot){
     h+='<div class="rw sz" data-ci="'+i+'"><span class="no">'+(k+1)+'.</span><input data-cf="len" inputmode="decimal" placeholder="длина" value="'+v('len')+'">'+(isGroup(l)?(num(l.qty)>1?' ×'+fmt(num(l.qty))+'шт':' м')+' ÷<input data-cf="div" inputmode="decimal" placeholder="1" value="'+(divOf(l)&&l.div!=null?v('div'):'')+'" style="width:40px">':' ×<input data-cf="qty" inputmode="decimal" placeholder="шт" value="'+v('qty')+'"> (<input data-cf="note" value="'+v('note')+'" style="width:40px">)')+' <span class="eq" data-q>'+eqText(l)+'</span><button class="x" data-crm>✕</button></div>'});
   h+='<button class="addsz" data-adds="'+ii[ii.length-1]+'">+ ещё размер</button>';
   if(!withTot){const fp=l0.fp||'',ms=ii.reduce((a,i)=>a+meters(order[i]),0);h+='<div class="rw fpr" style="grid-column:1/-1">своя цена за м <input class="pc" data-fp="'+esc(id)+'" inputmode="numeric" placeholder="расход" value="'+esc(fp)+'"><b data-fps="'+esc(id)+'" style="margin-left:auto;font-size:16px">'+(num(fp)?money(ms*num(fp))+' сум':'<span style="font-weight:500;font-size:12px;color:var(--mut)">пусто → в расход материала</span>')+'</b></div>'}
-  if(withTot){const m=itemMeters(id),p=num(PRICES[id]);h+='<div class="tt"><span>Всего</span><b data-im>'+fmt(m)+' м</b></div><div class="rw" style="grid-column:1/-1">цена за м <input class="pc" data-ip="'+esc(id)+'" inputmode="numeric" placeholder="0" value="'+esc(PRICES[id]==null?'':PRICES[id])+'"><b data-is style="margin-left:auto;font-size:17px;color:var(--ink)">'+(m*p?money(m*p):'—')+'</b></div>'}
+  if(withTot){const m=itemMeters(id),p=num(PRICES[id]);h+='<div class="tt"><span>Всего</span><b data-im>'+fmt(m)+' м</b></div><div class="rw" style="grid-column:1/-1">цена за м <input class="pc" data-ip="'+esc(id)+'" inputmode="numeric" placeholder="0" value="'+esc(PRICES[id]==null?'':PRICES[id])+'"><b data-is style="margin-left:auto;font-size:17px;color:var(--ink)">'+(itemBill(id)*p?money(itemBill(id)*p):'—')+'</b></div>'+itemXHtml(id)}
   return h+'</div>';
 }
 function idsOf(arr){return [...new Set(arr.map(i=>order[i].itemId))]}
+// «в общем»: свои метры × коэффициент для цены (например 100 м × 1,25). Ставит сам продавец.
+function itemX(id){const k=num(String(PRICES[id+'@k']||'').replace(',','.'));if(!k)return null;const m0=itemMeters(id),mm=num(String(PRICES[id+'@m']||'').replace(',','.'))||m0;return {m:mm,k,b:Math.round(mm*k*100)/100}}
+function itemBill(id){const x=itemX(id);return x?x.b:itemMeters(id)}
+function itemXHtml(id){const x=itemX(id),m0=itemMeters(id);return '<div class="rw" style="grid-column:1/-1;font-size:13px;gap:4px;flex-wrap:wrap">в общем <input class="pc" data-ix="'+esc(id)+'" data-xk="m" inputmode="decimal" placeholder="'+fmt(m0)+'" value="'+esc(PRICES[id+'@m']||'')+'" style="width:80px"> м × <input class="pc" data-ix="'+esc(id)+'" data-xk="k" inputmode="decimal" placeholder="1,25" value="'+esc(PRICES[id+'@k']||'')+'" style="width:64px"> = <b data-ixr>'+(x?fmt(x.b)+' м':'—')+'</b></div>'}
+function sheetAdj(){return sheetIds().reduce((a,id)=>{const x=itemX(id);return x?a+(x.b-itemMeters(id))*num(PRICES[id]):a},0)}
 function itemMeters(id){return order.filter(l=>l.itemId==id).reduce((a,l)=>a+meters(l),0)}
-function itemTotHtml(id,name){const m=itemMeters(id),p=num(PRICES[id]);return '<span>Всего: '+esc(name)+'</span><b data-im>'+fmt(m)+' м</b><div class="rw" style="grid-column:1/-1">цена за м <input class="pc" data-ip="'+esc(id)+'" inputmode="numeric" placeholder="0" value="'+esc(PRICES[id]==null?'':PRICES[id])+'"><b data-is style="margin-left:auto;font-size:17px;color:var(--ink)">'+(m*p?money(m*p):'—')+'</b></div>'}
+function itemTotHtml(id,name){const m=itemMeters(id),p=num(PRICES[id]);return '<span>Всего: '+esc(name)+'</span><b data-im>'+fmt(m)+' м</b><div class="rw" style="grid-column:1/-1">цена за м <input class="pc" data-ip="'+esc(id)+'" inputmode="numeric" placeholder="0" value="'+esc(PRICES[id]==null?'':PRICES[id])+'"><b data-is style="margin-left:auto;font-size:17px;color:var(--ink)">'+(itemBill(id)*p?money(itemBill(id)*p):'—')+'</b></div>'+itemXHtml(id)}
 function sheetIds(){return [...new Set(order.filter(isSheet).map(l=>l.itemId))]}
 function grpList(){const B=order.filter(l=>isGroup(l)&&!ownP(l)),ids=[...new Set(B.map(l=>l.itemId))];const r=ids.map(id=>{const L=B.filter(l=>l.itemId==id);return [L[0].name,L.reduce((a,l)=>a+meters(l),0),L.reduce((a,l)=>a+lmat(l),0)]});
   order.filter(l=>pcMat(l)).forEach(l=>r.push([l.name+' ('+fmt(num(l.qty))+' шт × '+fmt(pcOf(l))+' м'+(num(l.div)>1?' ÷ '+fmt(num(l.div)):'')+')',pcMat(l),pcMat(l)]));return r}
@@ -2694,13 +2699,14 @@ function renderCli(){
   if(!$('cliDel').value) $('cliDel').value=store.get('rz_del','');
   renderCliTot();
 }
-function updItems(){try{xlUpd()}catch(_){}document.querySelectorAll('[data-it]').forEach(c=>{const id=c.dataset.it,m=itemMeters(id),p=num(PRICES[id]);c.querySelector('[data-im]').textContent=fmt(m)+' м';c.querySelector('[data-is]').textContent=m*p?money(m*p):'—'})}
+function updItems(){try{xlUpd()}catch(_){}document.querySelectorAll('[data-it]').forEach(c=>{const id=c.dataset.it,m=itemMeters(id),p=num(PRICES[id]);c.querySelector('[data-im]').textContent=fmt(m)+' м';const b=itemBill(id),x=itemX(id);c.querySelector('[data-is]').textContent=b*p?money(b*p):'—';const r=c.querySelector('[data-ixr]');if(r)r.textContent=x?fmt(x.b)+' м':'—';c.querySelectorAll('[data-ix]').forEach(i=>{if(i.dataset.xk=='m')i.placeholder=fmt(m)})})}
 function updGrp(){updItems();const t=$('gTot');if(!t)return;$('gList').innerHTML=gListHtml();t.querySelector(':scope>b').textContent=fmt(grpMat())+' м';$('gForm').textContent=gFormula();$('gSum').textContent=grpSum()?money(grpSum()):'—'}
 $('cliList').addEventListener('input',e=>{
   if(e.target.dataset.gname!=null){const id=e.target.dataset.gname;order.forEach(l=>{if(l.itemId==id)l.name=e.target.value});document.querySelectorAll('.xt tr[data-ci]').forEach(r=>{const l=order[+r.dataset.ci],x=r.querySelector('.xrep');if(x&&l&&l.itemId==id)x.textContent=e.target.value});save();updGrp();return}
   if(e.target.dataset.fp){const id=e.target.dataset.fp,v=e.target.value.replace(/\s/g,'');let ms=0;order.forEach(l=>{if(l.itemId==id&&l.unit=='m'&&!isSheet(l)){l.fp=v;ms+=meters(l)}});save&&save();
     const b=document.querySelector('[data-fps="'+id+'"]');if(b)b.innerHTML=num(v)?money(ms*num(v))+' сум':'<span style="font-weight:500;font-size:12px;color:var(--mut)">пусто → в расход материала</span>';
     document.querySelectorAll('[data-fp="'+id+'"]').forEach(x=>{if(x!=e.target)x.value=e.target.value});try{xlUpd()}catch(_){}const g=$('gTot');if(g)g.innerHTML=grpTotHtml();renderCliTot();return}
+  if(e.target.dataset.ix){const k=e.target.dataset.ix+'@'+e.target.dataset.xk;PRICES[k]=e.target.value.replace(/\s/g,'');document.querySelectorAll('[data-ix="'+e.target.dataset.ix+'"][data-xk="'+e.target.dataset.xk+'"]').forEach(x=>{if(x!=e.target)x.value=e.target.value});store.set('rz_prices',PRICES);updItems();renderCliTot();return}
   if(e.target.dataset.ip){PRICES[e.target.dataset.ip]=e.target.value.replace(/\s/g,'');document.querySelectorAll('[data-ip="'+e.target.dataset.ip+'"]').forEach(x=>{if(x!=e.target)x.value=e.target.value});store.set('rz_prices',PRICES);updItems();renderCliTot();return}
   if(e.target.id=='gServ'){GS=e.target.value.replace(/\s/g,'');store.set('rz_gs',GS);updGrp();renderCliTot();return}
   if(e.target.id=='gPrice'){GP=e.target.value.replace(/\s/g,'');store.set('rz_gp',GP);updGrp();renderCliTot();return}
@@ -2738,7 +2744,7 @@ $('cliDel').addEventListener('input',()=>{store.set('rz_del',$('cliDel').value);
 function cliText(){
   const h=readHead();let t='SPS Group\nЗАКАЗ КЛИЕНТА  '+h.hDate+'\n'+(h.hClient?'Клиент: '+h.hClient+'\n':'')+(h.hPhone?'Тел: '+h.hPhone+'\n':'')+(h.hColor?'Цвет: '+h.hColor+'\n':'')+(roomInfo()?roomInfo()+'\n':'')+'\n';
   let n=0; const pr=l=>{n++;t+=n+'. '+l.name+' — '+qText(l)+(isGroup(l)&&divOf(l)!=1?' ÷ '+fmt(divOf(l))+' = '+fmt(lmat(l))+' м':'')+((!isGroup(l)||ownP(l))&&!isSheet(l)&&linePrice(l)?' × '+money(linePrice(l))+' = '+money(lineSum(l))+' сум':'')+'\n'};
-  sheetIds().forEach(id=>{const L=order.filter(l=>l.itemId==id);L.forEach(pr);const m=itemMeters(id),p=num(PRICES[id]);t+='Всего: '+fmt(m)+' м'+(p?' × '+money(p)+' = '+money(m*p)+' сум':'')+'\n\n'});
+  sheetIds().forEach(id=>{const L=order.filter(l=>l.itemId==id);L.forEach(pr);const m=itemMeters(id),p=num(PRICES[id]),x=itemX(id);t+='Всего: '+fmt(m)+' м'+(x?'\nВ общем: '+fmt(x.m)+' м × '+fmt(x.k)+' = '+fmt(x.b)+' м':'')+(p?' × '+money(p)+' = '+money(itemBill(id)*p)+' сум':'')+'\n\n'});
   const B=order.filter(isGroup); if(B.length){t+='\nДоборные элементы:\n';B.forEach(pr);t+='Расход материала: '+fmt(grpMat()+grpMat(MODE=='tun'?'roof':'tun'))+' м'+(grpSum()?' × ('+money(num(GP))+' + '+money(num(GS))+') = '+money(grpSum())+' сум':'')+'\n\n'}
   order.filter(l=>!isSheet(l)&&!isGroup(l)).forEach(pr);
   if(nv('cliDisc')||nv('cliDel')){t+='\nСумма: '+money(itemsTotal())+' сум';if(nv('cliDisc'))t+='\nСкидка: −'+money(nv('cliDisc'))+' сум';if(nv('cliDel'))t+='\nДоставка: +'+money(nv('cliDel'))+' сум'}
@@ -2750,7 +2756,7 @@ function buildCliSheet(){
   const h=readHead(),pre=num(String($('cliPre').value).replace(/\s/g,''));
   let n=0; const row=l=>{n++;const [q,u]=qBase(l),g=isGroup(l);return '<tr><td class="c">'+n+'</td><td>'+esc(l.name)+(!g&&l.note?' ('+esc(l.note)+')':'')+'</td><td>'+qText(l)+(g&&divOf(l)!=1?' ÷ '+fmt(divOf(l))+' = <b>'+fmt(lmat(l))+' м</b>':'')+'</td><td class="money">'+((!g||ownP(l))&&!isSheet(l)&&linePrice(l)?money(linePrice(l))+' /'+u:'')+'</td><td class="money"><b>'+((!g||ownP(l))&&!isSheet(l)&&lineSum(l)?money(lineSum(l)):'')+'</b></td></tr>'};
   const B=order.filter(isGroup);
-  const rows=sheetIds().map(id=>{const L=order.filter(l=>l.itemId==id),m=itemMeters(id),p=num(PRICES[id]);return L.map(row).join('')+'<tr><td></td><td colspan="2"><b>Всего '+esc(L[0].name)+': '+fmt(m)+' м</b></td><td class="money">'+(p?money(p)+' /м':'')+'</td><td class="money"><b>'+(p?money(m*p):'')+'</b></td></tr>'}).join('')+
+  const rows=sheetIds().map(id=>{const L=order.filter(l=>l.itemId==id),m=itemMeters(id),p=num(PRICES[id]);const x=itemX(id);return L.map(row).join('')+'<tr><td></td><td colspan="2"><b>Всего '+esc(L[0].name)+': '+fmt(m)+' м</b></td><td class="money">'+(p&&!x?money(p)+' /м':'')+'</td><td class="money"><b>'+(p&&!x?money(m*p):'')+'</b></td></tr>'+(x?'<tr><td></td><td colspan="2"><b>'+fmt(x.m)+' м × '+fmt(x.k)+' = '+fmt(x.b)+' м</b></td><td class="money">'+(p?money(p)+' /м':'')+'</td><td class="money"><b>'+(p?money(x.b*p):'')+'</b></td></tr>':'')}).join('')+
     (B.length?'<tr><td colspan="5" style="background:#eee;font-weight:bold">Доборные элементы</td></tr>'+B.map(row).join('')+matRows():'')+
     order.filter(l=>!isSheet(l)&&!isGroup(l)).map(row).join('');
   $('sheet').innerHTML='<div class="pbrand"><img src="'+LOGO_B+'" alt=""><span>SPS Group</span></div><h2>ЗАКАЗ КЛИЕНТА</h2><div class="meta"><div>Дата: <b>'+esc(h.hDate)+'</b></div><div>Толщина / цвет: <b>'+esc(h.hColor)+'</b></div>'+
