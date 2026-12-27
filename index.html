@@ -3602,7 +3602,7 @@ async function tdSet(k,wid,patch){const recs={...(TD[k]||{})};recs[wid]={...(rec
 function renderTab(){if(!IS_OWNER)return;tbSegShow();tbStartDb();try{hkStart();renderHik()}catch(_){}$('tbImpBox').hidden=CEX2.every(w=>TW.list.some(x=>x.id==w.id));renderGeo();TW.list.forEach(w=>{if(w.uid)watchTk(w.uid)});
   if(!$('vTab').contains(document.activeElement)||document.activeElement.type!='time'){$('tbDate').value=dRu(TB_DAY);$('tbStart').value=TW.start||'08:00'}
   const k=dKey(TB_DAY),recs=TD[k]||{};
-  const L=TW.list,cnt={w:0,o:0,a:0,s:0,n:0};L.forEach(w=>{const r=recOf(w,k);if(r&&r.st)cnt[r.st]++;else cnt.n++});
+  const L=TW.list.slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ru')),cnt={w:0,o:0,a:0,s:0,n:0};L.forEach(w=>{const r=recOf(w,k);if(r&&r.st)cnt[r.st]++;else cnt.n++});
   $('tbSum').innerHTML=L.length?'<span class="b w">✅ '+cnt.w+' на работе</span><span class="b n">⏳ '+cnt.n+' без отметки</span>'+(cnt.s?'<span class="b s">🤒 '+cnt.s+'</span>':'')+(cnt.a?'<span class="b a">❌ '+cnt.a+'</span>':'')+(cnt.o?'<span class="b o">🏖 '+cnt.o+'</span>':''):'';
   if(!typing($('tbList')))
   $('tbList').innerHTML=L.length?L.map(w=>{const r=recOf(w,k),h=hrs(r),wk=r.st=='w'||!r.st;
@@ -6125,7 +6125,7 @@ function dilaDxf(){const P=dilaParts();if(!P.length){toast('Впишите ра�
 // ---------- пользователи (видит только руководитель) ----------
 let USR_OPEN=false;
 function renderUsers(){const box=$('usrBox');if(!box||!IS_OWNER)return;try{shopsStart()}catch(_){}if(typing(box))return;
-  const per=box.dataset.per||'m0',its=Object.fromEntries(SK_ITEMS.map(i=>[i.id,i]));const us=['',...Object.keys(STAFF)];
+  const per=box.dataset.per||'m0',its=Object.fromEntries(SK_ITEMS.map(i=>[i.id,i]));const unm=u=>String(ALIAS[u]||PNAMES[u]||(STAFF[u]||{}).name||'яяя').trim().toLowerCase();const us=['',...Object.keys(STAFF).sort((a,b)=>unm(a).localeCompare(unm(b),'ru'))];
   const rows=us.map(u=>{const os=saved.filter(o=>(o._by||'')==u&&inPeriod(o,per));const sum=os.reduce((a,o)=>a+(o.total||0),0),debt=os.reduce((a,o)=>a+oDebt(o),0);
     const used={};SK_MOVES.forEach(m=>{if((m._by||'')!=u||num(m.qty)>=0||!inPeriod({ts:m.ts},per))return;used[m.item]=(used[m.item]||0)-num(m.qty)});
     const ul=Object.keys(used).filter(k=>its[k]).map(k=>esc(skName(its[k]))+': <b>'+fmt(Math.round(used[k]*100)/100)+' '+skUnit(its[k])+'</b>').join('<br>')||'<span style="color:var(--mut)">ничего</span>';
@@ -6359,7 +6359,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t||!t.dataset)
  if(t.dataset.sid!=null&&DB){if(!isBossApp()){toast('Цех сотруднику меняет руководитель');renderUsers();return}const roles={...ROLES_SH},k=t.dataset.sid+'@sid';if(t.value&&t.value!='main')roles[k]=t.value;else delete roles[k];try{await DB.doc('sk_cfg/roles').set(roles);ROLES=roles;const x=shopsList().find(q=>q.id==(t.value||'main'));toast('Цех: '+(x?x.name:''));audit('shop','Сотрудник → цех',(ALIAS[t.dataset.sid]||PNAMES[t.dataset.sid]||'')+' → '+(x?x.name:''))}catch(_){toast('Не сохранилось')}}});
 // ===== ПОИСК ПО СОТРУДНИКАМ (вкладки «Сотрудники» и «Пользователи и роли») =====
 (function(){const mk=(boxId,qId,sel)=>{const box=$(boxId);if(!box||$(qId))return;const i=document.createElement('input');i.id=qId;i.type='search';i.placeholder='🔎 Поиск сотрудника: имя или телефон';i.className='own-only';i.style.cssText='width:100%;max-width:520px;margin:0 0 8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:15px;display:block';box.parentNode.insertBefore(i,box);
-  const f=()=>{const q=i.value.trim().toLowerCase().replace(/ё/g,'е'),d=q.replace(/\D/g,'');box.querySelectorAll(sel).forEach(el=>{const hd=el.querySelector('summary,.uc-h')||el;let t=hd.textContent.toLowerCase().replace(/ё/g,'е');el.querySelectorAll('[data-wph],[data-alias]').forEach(x=>t+=' '+(x.value||'').toLowerCase().replace(/ё/g,'е'));el.style.display=!q||t.includes(q)||(d.length>=3&&t.replace(/\D/g,'').includes(d))?'':'none'})};
+  const f=()=>{const q=i.value.trim().toLowerCase().replace(/ё/g,'е'),d=q.replace(/\D/g,'');box.querySelectorAll(sel).forEach(el=>{const hd=el.querySelector('summary,.uc-h')||el;let t=hd.textContent.toLowerCase().replace(/ё/g,'е');el.querySelectorAll('[data-wph],[data-alias]').forEach(x=>t+=' '+((x.value||'')+' '+(x.placeholder||'')).toLowerCase().replace(/ё/g,'е'));el.style.display=!q||t.includes(q)||(d.length>=3&&t.replace(/\D/g,'').includes(d))?'':'none'})};
   i.addEventListener('input',f);new MutationObserver(()=>{if(i.value)f()}).observe(box,{childList:true})};
  const go=()=>{try{mk('tbPeople','tbPQ','.twp');mk('usrBox','usrQ','.uc')}catch(_){}};if(document.readyState=='loading')document.addEventListener('DOMContentLoaded',go);else go();setTimeout(go,1500)})();
 // ===== ПЕРЕДАЧА МАТЕРИАЛА ИЗ ЦЕХА В ЦЕХ =====
