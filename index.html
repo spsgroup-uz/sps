@@ -1650,7 +1650,7 @@ const BASE = [
 
 const UNIT = {m:'м × шт',pcs:'шт',kg:'кг',face:'м²'};
 // один заказ на кровлю и тунукабонд: строки заказа и шапка общие для обоих разделов
-const ST_SHARED=new Set(['rz_zap','rz_pside','rz_req','rz_sm2','rz_smi','rz_kr','rz_glr','rz_order','rz_head','rz_cur','rz_pre','rz_disc','rz_del','rz_prem','rz_curcol','rz_draw']);
+const ST_SHARED=new Set(['rz_zap','rz_pside','rz_req','rz_sm2','rz_smi','rz_kr','rz_glr','rz_order','rz_head','rz_cur','rz_pre','rz_disc','rz_del','rz_prem','rz_curcol','rz_draw','rz_prices']);
 const SHOP_LS=(window.SPS_SID&&window.SPS_SID!='main')?'s_'+window.SPS_SID+'_':'';
 const stKey=k=>SHOP_LS+(MODE=='tun'&&!ST_SHARED.has(k)?'tn_':'')+k;
 const store = {
@@ -2600,6 +2600,8 @@ $('prGo').onclick=async()=>{
 };
 
 // ---------- заказ клиента (с ценами) ----------
+// цены листов общие для кровли и тунукабонда: в смешанном заказе цена не теряется при переходе между разделами
+try{const k=SHOP_LS+'tn_rz_prices',v=localStorage.getItem(k);if(v){const t=JSON.parse(v)||{},r=store.get('rz_prices',{})||{};Object.keys(t).forEach(i=>{if(r[i]==null||r[i]==='')r[i]=t[i]});store.set('rz_prices',r);localStorage.removeItem(k)}}catch(_){}
 let PRICES=Object.assign({},store.get('rz_prices',{}));
 function money(n){return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ')}
 function qBase(l){ if(l.unit=='m') return [meters(l),'м']; if(l.unit=='face'){const f=faceCalc(l);return [f?f.area:0,'м²']} return [num(l.qty),l.unit=='kg'?'кг':'шт'] }
