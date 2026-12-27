@@ -2430,7 +2430,7 @@ const IX_N=[
 {id:'cutn',x:1200,y:360,t:'Оптимальный раскрой',s:'Меньше отхода металла',k:'shop',i:'✂',d:'Программа сама раскладывает детали заказа по рулону 1,25 м и показывает карту листов и экономию.'},
 {id:'bak',x:1200,y:470,t:'Ночная копия',s:'Все цеха → Telegram',k:'rep',i:'💾',d:'Каждую ночь вся база (все цеха, хранилище, передачи) сама уходит файлом в Telegram владельца.'}];
 const IX_E=[['cl','app','ord'],['sel','app','ord'],['ig','app','ord'],['shopweb','app','plan'],['app','tg','ord'],['fb','app','rep'],['app','sk','rep'],['tab','jar','rep'],['tg','las','shop'],['app','las','shop'],['las','cut','shop'],['cut','bend','shop'],['bend','otg','shop'],['app','prof','shop'],['prof','otg','shop'],['app','jar','rep'],['app','dw','plan'],['otg','lnk','plan'],['jar','own','rep'],['sk','tab','rep'],['jar','shops','rep'],['vault','shops','rep'],['vault','xf','rep'],['dw','xf','rep'],['cut','cutn','shop'],['own','bak','rep']];
-let IX_F='all',IX_S='app';
+let IX_F='all',IX_S='app',IX_MODE=(()=>{try{return localStorage.getItem('sps_ixm')||'g'}catch(_){return 'g'}})();
 function infraOpen(){try{prodStart()}catch(_){}
   const C={l:0,r:0,g:0,p:0,'7':0};try{Object.values(PROD||{}).forEach(p=>{const k=pCol(p);if(k in C)C[k]++})}catch(_){}
   const work=C.l+C.r+C.g+C.p,t0=new Date();t0.setHours(0,0,0,0);let nToday=0;try{nToday=saved.filter(o=>o.ts>=t0.getTime()).length}catch(_){}
@@ -2442,15 +2442,49 @@ function infraOpen(){try{prodStart()}catch(_){}
   const pills=[['all','Все','#e8ecff'],...Object.entries(IX_CAT).map(([k,v])=>[k,v.n,v.c])].map(([k,n,c])=>'<button class="ixpill" data-ixf="'+k+'" style="--c:'+c+'" aria-pressed="'+(k==IX_F)+'"><i></i>'+n+'</button>').join('');
   panOpen('ixFull','🛰 Инфраструктура SPS Group','<div id="ixRoot"><div class="ixh1">Вся инфраструктура SPS Group</div><p class="ixsub">Как заказ идёт от клиента через программу и цех до отчёта владельцу. Нажмите на блок — увидите, что в него приходит и куда уходит. Цифры в цехе — живые.</p>'+
    '<div class="ixstats"><div class="ixst"><small>Платформа</small><b>Google Cloud · Firebase</b></div><div class="ixst" style="border-left:3px solid var(--irep)"><small>Цехов</small><b>'+(()=>{try{return shopsList().length}catch(_){return 4}})()+'</b></div><div class="ixst"><small>Заказов сегодня</small><b>'+nToday+'</b></div><div class="ixst" style="border-left:3px solid var(--ishop)"><small>В работе в цехе</small><b>'+work+'</b></div></div>'+
-   '<div class="ixpills">'+pills+'</div><div class="ixwrap"><div class="ixboard"><svg aria-hidden="true">'+edges+'</svg>'+nodes+'</div></div><div class="ixinfo" id="ixInfo"></div>'+
-   '<div class="ixleg"><span><i></i>Пунктирная рамка — в планах или строится</span><span>Бегущие линии — движение данных</span></div></div>');ixApply()}
+   '<div class="ixpills">'+pills+'<button class="ixpill" data-ixmode style="--c:#e8ecff;margin-left:auto"><i></i>'+(IX_MODE=='g'?'▦ Показать схемой':'🌐 Показать шаром')+'</button></div><div class="ixwrap" id="ixGW" style="'+(IX_MODE=='g'?'':'display:none;')+'position:relative;overflow:hidden;touch-action:none;cursor:grab"><canvas id="ixGlobe" style="display:block;width:100%;height:600px"></canvas><div style="position:absolute;left:14px;bottom:10px;font-size:12px;color:#93a0c8;pointer-events:none">Крутите пальцем или мышью · нажмите на блок</div></div><div class="ixwrap" id="ixFW" style="'+(IX_MODE=='g'?'display:none':'')+'"><div class="ixboard"><svg aria-hidden="true">'+edges+'</svg>'+nodes+'</div></div><div class="ixinfo" id="ixInfo"></div>'+
+   '<div class="ixleg"><span><i></i>Пунктирная рамка — в планах или строится</span><span>Бегущие линии — движение данных</span></div></div>');IXG.C=C;IXG.nToday=nToday;ixApply();if(IX_MODE=='g')ixGlobeStart()}
 function ixApply(){const R=$('ixRoot');if(!R)return;const by={};IX_N.forEach(n=>by[n.id]=n);
   R.querySelectorAll('.ixnode').forEach(el=>{const n=by[el.dataset.ix];el.classList.toggle('dim',IX_F!='all'&&n.k!=IX_F);el.classList.toggle('sel',n.id==IX_S)});
   R.querySelectorAll('.ixedge').forEach(p=>{const on=IX_F=='all'||p.dataset.k==IX_F,t=p.dataset.a==IX_S||p.dataset.b==IX_S;p.classList.toggle('dim',!on);p.style.strokeWidth=t?3.5:2});
   R.querySelectorAll('.ixpill').forEach(p=>p.setAttribute('aria-pressed',p.dataset.ixf==IX_F));
   const n=by[IX_S],ins=IX_E.filter(e=>e[1]==IX_S).map(e=>by[e[0]].t),outs=IX_E.filter(e=>e[0]==IX_S).map(e=>by[e[1]].t),li=a=>a.length?a.map(x=>'<li>'+esc(x)+'</li>').join(''):'<li style="color:var(--imut)">—</li>';
   const I=$('ixInfo');I.style.setProperty('--c',IX_CAT[n.k].c);I.innerHTML='<div><span class="tag">'+IX_CAT[n.k].n+(n.plan?' · в планах':'')+'</span><h2>'+esc(n.t)+'</h2><p>'+esc(n.d)+'</p></div><div><h3>Приходит из</h3><ul>'+li(ins)+'</ul></div><div><h3>Уходит в</h3><ul>'+li(outs)+'</ul></div>'}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-ixgo],#ixBtn');if(b){infraOpen();return}const f=e.target.closest('#ixRoot [data-ixf]');if(f){IX_F=f.dataset.ixf;ixApply();return}const n=e.target.closest('#ixRoot [data-ix]');if(n){IX_S=n.dataset.ix;ixApply()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ixgo],#ixBtn');if(b){infraOpen();return}const f=e.target.closest('#ixRoot [data-ixf]');if(f){IX_F=f.dataset.ixf;ixApply();return}const n=e.target.closest('#ixRoot [data-ix]');if(n){IX_S=n.dataset.ix;ixApply()}const m=e.target.closest('#ixRoot [data-ixmode]');if(m){IX_MODE=IX_MODE=='g'?'f':'g';try{localStorage.setItem('sps_ixm',IX_MODE)}catch(_){}infraOpen()}});
+// ===== Инфраструктура шаром: программа в центре, блоки вокруг, можно крутить =====
+const IXG={ry:0.5,rx:-0.25,vy:0.004,vx:0,drag:null,pts:[],raf:0,t:0,C:{},nToday:0};
+function ixGlobeStart(){const cv=$('ixGlobe'),wr=$('ixGW');if(!cv||!wr)return;cancelAnimationFrame(IXG.raf);
+ const cs=getComputedStyle($('ixRoot')),col={ord:cs.getPropertyValue('--iord').trim()||'#8b7bff',shop:cs.getPropertyValue('--ishop').trim()||'#2fd4b0',rep:cs.getPropertyValue('--irep').trim()||'#ffb347',plan:cs.getPropertyValue('--iplan').trim()||'#ff6fae'};
+ const N=IX_N.filter(n=>n.id!='app').slice().sort((a,b)=>'ord shop rep plan'.split(' ').indexOf(a.k)-'ord shop rep plan'.split(' ').indexOf(b.k)),P={app:[0,0,0]};N.forEach((n,i)=>{const y=1-2*(i+.5)/N.length,r=Math.sqrt(1-y*y),f=i*2.399963;P[n.id]=[r*Math.cos(f),y,r*Math.sin(f)]});
+ const by={};IX_N.forEach(n=>by[n.id]=n);const ctx=cv.getContext('2d');let W=0,H=0,D=1;
+ const size=()=>{D=Math.min(2,window.devicePixelRatio||1);W=wr.clientWidth||900;H=Math.max(420,Math.min(640,W*0.72));cv.style.height=H+'px';cv.width=W*D;cv.height=H*D};size();
+ const rot=p=>{const cy=Math.cos(IXG.ry),sy=Math.sin(IXG.ry),cx=Math.cos(IXG.rx),sx=Math.sin(IXG.rx);let x=p[0]*cy+p[2]*sy,z=-p[0]*sy+p[2]*cy,y=p[1];const y2=y*cx-z*sx,z2=y*sx+z*cx;return [x,y2,z2]};
+ const proj=p=>{const R=Math.min(W,H)*0.40,q=rot(p),k=3.4/(3.4-q[2]);return {x:W/2+q[0]*R*k,y:H/2-q[1]*R*k,z:q[2],k}};
+ const hex=(c,a)=>{const m=/^#([0-9a-f]{6})$/i.exec(c);if(!m)return c;const v=parseInt(m[1],16);return 'rgba('+(v>>16)+','+((v>>8)&255)+','+(v&255)+','+a+')'};
+ const draw=()=>{if(!$('ixGlobe')||$('ixGlobe')!==cv){return}if(wr.style.display=='none'||document.hidden){IXG.raf=requestAnimationFrame(draw);return}
+  if(Math.abs((wr.clientWidth||W)-W)>2)size();IXG.t+=1;if(!IXG.drag){IXG.ry+=IXG.vy;IXG.rx+=IXG.vx;IXG.vx*=0.94;IXG.vy+=(0.0035*(IXG.vy<0?-1:1)-IXG.vy)*0.02;IXG.rx=Math.max(-1.2,Math.min(1.2,IXG.rx))}
+  ctx.setTransform(D,0,0,D,0,0);ctx.clearRect(0,0,W,H);const R=Math.min(W,H)*0.40;
+  const g=ctx.createRadialGradient(W/2,H/2,R*0.1,W/2,H/2,R*1.5);g.addColorStop(0,'rgba(70,90,220,.28)');g.addColorStop(1,'rgba(7,11,28,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.lineWidth=1;for(let j=0;j<6;j++){ctx.beginPath();for(let a=0;a<=64;a++){const t=a/64*Math.PI*2,lat=(j-2.5)/3*1.2;const q=j<3?proj([Math.cos(t)*Math.cos(lat),Math.sin(lat),Math.sin(t)*Math.cos(lat)]):proj([Math.cos(t)*Math.cos((j-3)*1.05),Math.sin(t),Math.cos(t)*Math.sin((j-3)*1.05)]);a?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)}ctx.strokeStyle='rgba(120,140,255,.10)';ctx.stroke()}
+  const S={};IX_N.forEach(n=>S[n.id]=proj(P[n.id]));
+  IX_E.forEach(([a,b,k],ei)=>{const A=S[a],B=S[b],on=IX_F=='all'||k==IX_F,hot=a==IX_S||b==IX_S,dep=(A.z+B.z)/2,al=(on?(hot?0.95:0.28+0.3*(dep+1)/2):0.06);
+   const mx=(A.x+B.x)/2+(W/2-(A.x+B.x)/2)*-0.18,my=(A.y+B.y)/2+(H/2-(A.y+B.y)/2)*-0.18;ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.quadraticCurveTo(mx,my,B.x,B.y);ctx.strokeStyle=hex(col[k],al);ctx.lineWidth=hot?2.4:1.3;ctx.stroke();
+   if(on){const u=((IXG.t*0.006+ei*0.137)%1),v=1-u,px=v*v*A.x+2*v*u*mx+u*u*B.x,py=v*v*A.y+2*v*u*my+u*u*B.y;ctx.beginPath();ctx.arc(px,py,hot?3.2:2.2,0,7);ctx.fillStyle=hex(col[k],Math.min(1,al+0.35));ctx.fill()}});
+  const L=IX_N.map(n=>({n,s:S[n.id]})).sort((a,b)=>a.s.z-b.s.z);IXG.pts=[];
+  L.forEach(({n,s})=>{const c=col[n.k],on=IX_F=='all'||n.k==IX_F,big=n.id=='app',dep=(s.z+1)/2,al=on?(big?1:0.45+0.55*dep):0.15,r=(big?26:13+5*dep)*(big?1:s.k/1.2),sel=n.id==IX_S;
+   ctx.beginPath();ctx.arc(s.x,s.y,r+ (sel?9:5),0,7);ctx.fillStyle=hex(c,(sel?0.30:0.14)*al);ctx.fill();
+   ctx.beginPath();ctx.arc(s.x,s.y,r,0,7);ctx.fillStyle=n.plan?'rgba(12,16,40,'+al+')':hex(c,al);ctx.fill();ctx.lineWidth=sel?3:1.5;ctx.strokeStyle=sel?'rgba(255,255,255,'+al+')':hex(c,al);if(n.plan)ctx.setLineDash([4,3]);ctx.stroke();ctx.setLineDash([]);
+   ctx.fillStyle=n.plan?hex(c,al):'rgba(10,14,34,'+al+')';ctx.font='800 '+Math.round(r*0.95)+'px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(n.i,s.x,s.y+1);
+   const fs=big?17:Math.round(11+4*dep),live=n.st?(IXG.C[n.st]||0)+(n.st=='7'?' готово':' в работе'):big?IXG.nToday+' сегодня':'';ctx.textAlign='left';ctx.font=(sel||big?'800 ':'700 ')+fs+'px system-ui,sans-serif';ctx.shadowColor='rgba(0,0,0,.9)';ctx.shadowBlur=6;ctx.fillStyle='rgba(240,243,255,'+al+')';ctx.fillText(n.t,s.x+r+8,s.y-(live||sel?6:0));
+   if(live||sel){ctx.font='600 '+Math.max(10,fs-3)+'px system-ui,sans-serif';ctx.fillStyle=live?hex(col.shop,al):'rgba(170,180,215,'+al+')';ctx.fillText(live||n.s,s.x+r+8,s.y+fs*0.75)}ctx.shadowBlur=0;
+   IXG.pts.push({id:n.id,x:s.x,y:s.y,r:r+10,z:s.z})});
+  IXG.raf=requestAnimationFrame(draw)};
+ if(!cv.__on){cv.__on=1;const pos=e=>{const b=cv.getBoundingClientRect();return {x:e.clientX-b.left,y:e.clientY-b.top}};
+  cv.addEventListener('pointerdown',e=>{const p=pos(e);IXG.drag={x:p.x,y:p.y,sx:p.x,sy:p.y,m:0};try{cv.setPointerCapture(e.pointerId)}catch(_){}wr.style.cursor='grabbing'});
+  cv.addEventListener('pointermove',e=>{if(!IXG.drag)return;const p=pos(e),dx=p.x-IXG.drag.x,dy=p.y-IXG.drag.y;IXG.drag.m+=Math.abs(dx)+Math.abs(dy);IXG.ry+=dx*0.008;IXG.rx=Math.max(-1.2,Math.min(1.2,IXG.rx-dy*0.008));IXG.vy=dx*0.008;IXG.vx=-dy*0.008;IXG.drag.x=p.x;IXG.drag.y=p.y});
+  const up=e=>{const d=IXG.drag;IXG.drag=null;wr.style.cursor='grab';if(!d)return;if(d.m<8){const p=pos(e);let best=null;IXG.pts.forEach(q=>{const dd=Math.hypot(q.x-p.x,q.y-p.y);if(dd<=q.r+6&&(!best||q.z>best.z))best=q});if(best){IX_S=best.id;ixApply()}IXG.vy=0.0035;IXG.vx=0}else{IXG.vy=Math.max(-0.05,Math.min(0.05,IXG.vy));IXG.vx=Math.max(-0.05,Math.min(0.05,IXG.vx))}};
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>{IXG.drag=null;wr.style.cursor='grab'})}
+ IXG.raf=requestAnimationFrame(draw)}
 // ===== Доска цеха (как Trello) =====
 const BD_COL=[['l','🔆 Лазер'],['r','✂️ Резка'],['g','🔧 Гибка'],['p','📏 Профнастил'],['7','✅ Готов'],['8','🚚 Отгружен']];
 function pLast(p){let t=p.ts||0,by='',k='';Object.entries(p.dn||{}).forEach(([kk,d])=>{if(d&&d.ts>t){t=d.ts;by=pWho(d);k=PROD_NM[kk]}});(p.stH||[]).forEach(h=>{if(h.ts>t){t=h.ts;by=whoName(h.by);k=FLOW[h.f]?FLOW[h.f][1]:''}});return {t,by,k}}
