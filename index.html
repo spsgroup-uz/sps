@@ -734,7 +734,7 @@ html.dark img.ph{background:#0f1a33!important}
 #ixRoot .ixpill i{width:10px;height:10px;border-radius:50%;background:var(--c)}
 #ixRoot .ixpill[aria-pressed=true]{border-color:var(--c);box-shadow:0 0 14px -2px var(--c);background:var(--ipan2)}
 #ixRoot .ixwrap{overflow-x:auto;border:1px solid var(--iline);border-radius:18px;background:radial-gradient(circle at 40% 30%,#111c46 0,var(--ibg) 70%)}
-#ixRoot .ixboard{position:relative;width:1180px;height:610px}
+#ixRoot .ixboard{position:relative;width:1470px;height:610px}
 #ixRoot .ixboard svg{position:absolute;inset:0;width:100%;height:100%}
 #ixRoot .ixedge{fill:none;stroke-width:2;stroke-dasharray:6 7;opacity:.85;animation:ixfl 1.4s linear infinite;transition:opacity .2s}
 @keyframes ixfl{to{stroke-dashoffset:-26}}
@@ -2413,18 +2413,23 @@ const IX_N=[
 {id:'tg',x:40,y:470,t:'Telegram-группа',s:'Чертежи DXF на лазер',k:'ord',i:'T',d:'Через неё чертежи уходят на компьютер лазера. Программа может сама делать DXF.'},
 {id:'fb',x:330,y:30,t:'Google Cloud',s:'Firebase, данные и вход',k:'rep',i:'G',d:'Здесь хранятся все данные программы: заказы, склад, сотрудники, табель.'},
 {id:'app',x:330,y:190,t:'Программа заказов SPS',s:'Заказы, клиенты, этапы, CRM, DXF',k:'ord',big:1,i:'S',d:'Центр всей системы. Кровля и тунукабонд в одном заказе, этапы цеха, база клиентов, НДС.'},
-{id:'sk',x:330,y:360,t:'Склад рулонов',s:'Тонны → погонные метры',k:'rep',i:'С',d:'Общий склад для всех: рулоны приходят в тоннах, расход считается в метрах.'},
+{id:'sk',x:330,y:360,t:'Склад рулонов',s:'Тонны → погонные метры',k:'rep',i:'С',d:'Склад цеха: рулоны приходят в тоннах, расход считается в метрах. У каждого цеха склад свой.'},
 {id:'tab',x:330,y:470,t:'Табель и геолокация',s:'Приход, уход, 2-я смена',k:'rep',i:'Т',d:'Каждый отмечается в приложении. Уход с завода в рабочее время пишется в табель.'},
 {id:'las',x:620,y:30,t:'Лазер',s:'Принял / передал',k:'shop',i:'1',st:'l',d:'Лазер 6 м. Режет детали по DXF и отмечает этап в программе.'},
 {id:'cut',x:620,y:140,t:'Резка',s:'Гильотина',k:'shop',i:'2',st:'r',d:'Резка длинных деталей до 4 м на гильотине.'},
 {id:'bend',x:620,y:250,t:'Гибка — пары',s:'Около 6 станков',k:'shop',i:'3',st:'g',d:'Главный процесс. Работают парами, заказ засчитывается обоим в паре.'},
 {id:'otg',x:620,y:360,t:'Отгрузка',s:'Фото перед выдачей',k:'shop',i:'5',st:'7',d:'Последний этап: фото готового заказа сохраняется в заказе, клиент забирает.'},
 {id:'prof',x:620,y:470,t:'Профнастил',s:'Отдельная отметка',k:'shop',i:'4',st:'p',d:'Профнастил производится на месте и отмечается готовым отдельно.'},
-{id:'jar',x:910,y:100,t:'Джарвис',s:'Вечерний отчёт в Telegram',k:'rep',i:'Д',d:'Помощник программы: кто пришёл, на каком этапе заказы, деньги и долги за день.'},
+{id:'jar',x:910,y:100,t:'Джарвис',s:'Живой разговор ⚡ и отчёты',k:'rep',i:'Д',d:'Помощник программы: отвечает голосом сразу, знает заказы, долги, склад и табель, шлёт вечерний отчёт в Telegram.'},
 {id:'dw',x:910,y:230,t:'Бухгалтерия',s:'Выгрузка для 1С: PDF и Excel',k:'rep',i:'Б',d:'Учёт ведём сами в этой программе. Раз в месяц — выгрузка для бухгалтера: продажи, оплаты, расходы, приход материала и долги.'},
 {id:'lnk',x:910,y:360,t:'Клиент по ссылке',s:'Статус и долг, QR',k:'plan',plan:1,i:'Q',d:'Клиент видит только свой заказ: этап, дату готовности и долг.'},
-{id:'own',x:910,y:490,t:'Рахим',s:'Владелец, все отчёты',k:'rep',i:'Р',d:'Видит всё: отчёты, НДС, кто сколько сделал, расход склада.'}];
-const IX_E=[['cl','app','ord'],['sel','app','ord'],['ig','app','ord'],['shopweb','app','plan'],['app','tg','ord'],['fb','app','rep'],['app','sk','rep'],['tab','jar','rep'],['tg','las','shop'],['app','las','shop'],['las','cut','shop'],['cut','bend','shop'],['bend','otg','shop'],['app','prof','shop'],['prof','otg','shop'],['app','jar','rep'],['app','dw','plan'],['otg','lnk','plan'],['jar','own','rep'],['sk','tab','rep']];
+{id:'own',x:910,y:490,t:'Рахим и заместитель',s:'Все цеха и все отчёты',k:'rep',i:'Р',d:'Владелец и его заместитель (начальник главного цеха) видят всё: каждый цех, хранилище, прибыль по заказам, сводку и отчёты.'},
+{id:'shops',x:1200,y:30,t:'Цеха: отдельные базы',s:'Свои заказы, склад, касса',k:'rep',i:'Ц',shops:1,d:'У каждого цеха своя база и свои люди. Сотрудник видит только свой цех, начальник цеха ведёт его сам и сам заводит сотрудников.'},
+{id:'vault',x:1200,y:140,t:'Хранилище рулонов',s:'Закрытые рулоны → в цех',k:'rep',i:'Х',d:'Центральный склад: приход по фото бирки или накладной, выдача рулонов в цех одной кнопкой.'},
+{id:'xf',x:1200,y:250,t:'Передачи между цехами',s:'Отдал → принял',k:'rep',i:'⇄',d:'Цех передаёт материал другому цеху, тот принимает на склад. Всё видно в отчёте: кто, кому, сколько.'},
+{id:'cutn',x:1200,y:360,t:'Оптимальный раскрой',s:'Меньше отхода металла',k:'shop',i:'✂',d:'Программа сама раскладывает детали заказа по рулону 1,25 м и показывает карту листов и экономию.'},
+{id:'bak',x:1200,y:470,t:'Ночная копия',s:'Все цеха → Telegram',k:'rep',i:'💾',d:'Каждую ночь вся база (все цеха, хранилище, передачи) сама уходит файлом в Telegram владельца.'}];
+const IX_E=[['cl','app','ord'],['sel','app','ord'],['ig','app','ord'],['shopweb','app','plan'],['app','tg','ord'],['fb','app','rep'],['app','sk','rep'],['tab','jar','rep'],['tg','las','shop'],['app','las','shop'],['las','cut','shop'],['cut','bend','shop'],['bend','otg','shop'],['app','prof','shop'],['prof','otg','shop'],['app','jar','rep'],['app','dw','plan'],['otg','lnk','plan'],['jar','own','rep'],['sk','tab','rep'],['jar','shops','rep'],['vault','shops','rep'],['vault','xf','rep'],['dw','xf','rep'],['cut','cutn','shop'],['own','bak','rep']];
 let IX_F='all',IX_S='app';
 function infraOpen(){try{prodStart()}catch(_){}
   const C={l:0,r:0,g:0,p:0,'7':0};try{Object.values(PROD||{}).forEach(p=>{const k=pCol(p);if(k in C)C[k]++})}catch(_){}
@@ -2432,11 +2437,11 @@ function infraOpen(){try{prodStart()}catch(_){}
   const by={};IX_N.forEach(n=>by[n.id]=n);const W=220,H=n=>n.big?110:74;
   const path=(a,b)=>{const A=by[a],B=by[b];if(Math.abs(A.x-B.x)<5){const x=A.x+W/2,up=B.y<A.y,y1=up?A.y:A.y+H(A),y2=up?B.y+H(B):B.y;return 'M'+x+' '+y1+'L'+x+' '+y2}
     const r=B.x>A.x,x1=r?A.x+W:A.x,x2=r?B.x:B.x+W,y1=A.y+H(A)/2,y2=B.y+H(B)/2,m=(x2-x1)/2;return 'M'+x1+' '+y1+'C'+(x1+m)+' '+y1+','+(x2-m)+' '+y2+','+x2+' '+y2};
-  const nodes=IX_N.map(n=>'<button class="ixnode'+(n.plan?' plan':'')+(n.big?' big':'')+'" data-ix="'+n.id+'" style="left:'+n.x+'px;top:'+n.y+'px;--c:'+IX_CAT[n.k].c+'"><span class="ic">'+n.i+'</span><b>'+n.t+'</b><span>'+(n.st?'<span class="live" style="display:inline">'+C[n.st]+(n.st=='7'?' готово':' в работе')+'</span> · ':n.id=='app'?'<span class="live" style="display:inline">'+nToday+' сегодня</span> · ':'')+n.s+'</span></button>').join('');
+  const nodes=IX_N.map(n=>'<button class="ixnode'+(n.plan?' plan':'')+(n.big?' big':'')+'" data-ix="'+n.id+'" style="left:'+n.x+'px;top:'+n.y+'px;--c:'+IX_CAT[n.k].c+'"><span class="ic">'+n.i+'</span><b>'+n.t+'</b><span>'+(n.st?'<span class="live" style="display:inline">'+C[n.st]+(n.st=='7'?' готово':' в работе')+'</span> · ':n.id=='app'?'<span class="live" style="display:inline">'+nToday+' сегодня</span> · ':n.shops?'<span class="live" style="display:inline">'+(()=>{try{return shopsList().length}catch(_){return 4}})()+' цеха</span> · ':'')+n.s+'</span></button>').join('');
   const edges=IX_E.map(([a,b,k])=>'<path class="ixedge" data-a="'+a+'" data-b="'+b+'" data-k="'+k+'" d="'+path(a,b)+'" stroke="'+IX_CAT[k].c+'"/>').join('');
   const pills=[['all','Все','#e8ecff'],...Object.entries(IX_CAT).map(([k,v])=>[k,v.n,v.c])].map(([k,n,c])=>'<button class="ixpill" data-ixf="'+k+'" style="--c:'+c+'" aria-pressed="'+(k==IX_F)+'"><i></i>'+n+'</button>').join('');
   panOpen('ixFull','🛰 Инфраструктура SPS Group','<div id="ixRoot"><div class="ixh1">Вся инфраструктура SPS Group</div><p class="ixsub">Как заказ идёт от клиента через программу и цех до отчёта владельцу. Нажмите на блок — увидите, что в него приходит и куда уходит. Цифры в цехе — живые.</p>'+
-   '<div class="ixstats"><div class="ixst"><small>Платформа</small><b>Google Cloud · Firebase</b></div><div class="ixst" style="border-left:3px solid var(--irep)"><small>Цехов</small><b>2</b></div><div class="ixst"><small>Заказов сегодня</small><b>'+nToday+'</b></div><div class="ixst" style="border-left:3px solid var(--ishop)"><small>В работе в цехе</small><b>'+work+'</b></div></div>'+
+   '<div class="ixstats"><div class="ixst"><small>Платформа</small><b>Google Cloud · Firebase</b></div><div class="ixst" style="border-left:3px solid var(--irep)"><small>Цехов</small><b>'+(()=>{try{return shopsList().length}catch(_){return 4}})()+'</b></div><div class="ixst"><small>Заказов сегодня</small><b>'+nToday+'</b></div><div class="ixst" style="border-left:3px solid var(--ishop)"><small>В работе в цехе</small><b>'+work+'</b></div></div>'+
    '<div class="ixpills">'+pills+'</div><div class="ixwrap"><div class="ixboard"><svg aria-hidden="true">'+edges+'</svg>'+nodes+'</div></div><div class="ixinfo" id="ixInfo"></div>'+
    '<div class="ixleg"><span><i></i>Пунктирная рамка — в планах или строится</span><span>Бегущие линии — движение данных</span></div></div>');ixApply()}
 function ixApply(){const R=$('ixRoot');if(!R)return;const by={};IX_N.forEach(n=>by[n.id]=n);
