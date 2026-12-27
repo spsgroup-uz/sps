@@ -13,13 +13,19 @@ service cloud.firestore {
     function mstaff() { return staff() && sid() == 'main'; }
     function inShop(s) { return staff() && sid() == s; }
     function head(s) { return inShop(s) && get(/databases/$(database)/documents/sk_cfg/shops).data.get('h_' + s, '') == request.auth.uid; }
-    function role(x) { return staff() && (roles().get(request.auth.uid, '') == x || roles().get(request.auth.uid + '@r2', '') == x); }
+    // Роли, которые начальник главного цеха дал своим сотрудникам
+    function sroleM(x) { return exists(/databases/$(database)/documents/sk_cfg/sroles) && (get(/databases/$(database)/documents/sk_cfg/sroles).data.get(request.auth.uid, '') == x || get(/databases/$(database)/documents/sk_cfg/sroles).data.get(request.auth.uid + '@r2', '') == x); }
+    function role(x) { return staff() && (roles().get(request.auth.uid, '') == x || roles().get(request.auth.uid + '@r2', '') == x || sroleM(x)); }
     // Роли, которые начальник цеха дал своим сотрудникам (хранятся в папке цеха)
     function srole(s, x) { return exists(/databases/$(database)/documents/shops/$(s)/sk_cfg/sroles) && (get(/databases/$(database)/documents/shops/$(s)/sk_cfg/sroles).data.get(request.auth.uid, '') == x || get(/databases/$(database)/documents/shops/$(s)/sk_cfg/sroles).data.get(request.auth.uid + '@r2', '') == x); }
     function buh() { return mstaff() && roles().get(request.auth.uid, '') == 'buh'; }
 
     // Руководитель и бухгалтер главного цеха видят и меняют всё (все цеха)
     match /{document=**} { allow read, write: if owner() || buh(); }
+
+    // Начальник главного цеха: в главном цехе может всё то же, что руководитель. Другие цеха, хранилище, список цехов и роль бухгалтера — только руководитель
+    match /{col}/{doc=**} { allow read, write: if head('main') && col in ['audit', 'orders', 'sk_moves', 'clients', 'prod', 'sk_items', 'own', 'pub', 'sk_pub', 'staff', 'crm', 'kpay', 'trash', 'loc', 'locev', 'hik', 'uo', 'um']; }
+    match /sk_cfg/{d}       { allow write: if head('main') && !(d in ['roles', 'shops']); }
 
     // ---------- ОБЩЕЕ ДЛЯ ВСЕХ ЦЕХОВ ----------
     // Начальник цеха сам заводит вход сотруднику, но только в свой цех (поле sid = его цех). Менять и удалять может только руководитель
