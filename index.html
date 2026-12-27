@@ -959,6 +959,7 @@ header{padding-top:calc(12px + env(safe-area-inset-top,0px))!important}html.apk 
   <button class="dl own-only" data-dtab="usr">👥 Пользователи и роли</button>
   <button class="dl own-only" id="mcBtn">🛠 Станки и пары</button>
   <button class="dl own-only" id="audBtn">📜 Журнал изменений</button>
+  <button class="dl own-only" id="shopsBtn">🏭 Цеха</button>
   <button class="dl own-only" id="bkBtn">💾 Резервная копия базы</button>
   <button class="dl own-only" id="errBtn">🐞 Журнал ошибок</button>
   <button class="dl own-only" id="uniBtn">🗄 Единая база</button>
@@ -6098,7 +6099,7 @@ function dilaDxf(){const P=dilaParts();if(!P.length){toast('Впишите ра�
     await dl.save({filename:name+'.dxf',data:new Blob([cp1251(o.join('\r\n')+'\r\n')],{type:'application/dxf'})});toast('DXF Дилы готов')}catch(e){if(!(e&&e.code=='declined'))toast('Ошибка: '+(e&&e.message||e))}})()}
 // ---------- пользователи (видит только руководитель) ----------
 let USR_OPEN=false;
-function renderUsers(){const box=$('usrBox');if(!box||!IS_OWNER)return;if(typing(box))return;
+function renderUsers(){const box=$('usrBox');if(!box||!IS_OWNER)return;try{shopsStart()}catch(_){}if(typing(box))return;
   const per=box.dataset.per||'m0',its=Object.fromEntries(SK_ITEMS.map(i=>[i.id,i]));const us=['',...Object.keys(STAFF)];
   const rows=us.map(u=>{const os=saved.filter(o=>(o._by||'')==u&&inPeriod(o,per));const sum=os.reduce((a,o)=>a+(o.total||0),0),debt=os.reduce((a,o)=>a+oDebt(o),0);
     const used={};SK_MOVES.forEach(m=>{if((m._by||'')!=u||num(m.qty)>=0||!inPeriod({ts:m.ts},per))return;used[m.item]=(used[m.item]||0)-num(m.qty)});
@@ -6112,7 +6113,7 @@ function renderUsers(){const box=$('usrBox');if(!box||!IS_OWNER)return;if(typing
     const stat='<span>заказов <b>'+os.length+'</b>'+(sum?' · <b>'+money(sum)+'</b>':'')+(debt?' · <b style="color:#dc2626">долг '+money(debt)+'</b>':'')+'</span>';
     const usedL=Object.keys(used).length?'<details style="font-size:12px;margin-top:4px"><summary style="cursor:pointer;color:var(--mut)">📦 со склада: '+Object.keys(used).filter(k=>its[k]).length+' поз.</summary><div style="margin-top:4px">'+ul+'</div></details>':'';
     return '<div class="uc"><div class="uc-h">'+(u?'<input data-alias="'+u+'" value="'+esc(ALIAS[u]||'')+'" placeholder="'+esc(PNAMES[u]||'Имя')+'" style="flex:1;min-width:0;font-weight:700;font-size:15px;padding:5px 8px">':'<b style="flex:1;font-size:15px">👑 Руководитель (вы)</b>')+'</div>'+
-      (u?'<div class="uc-r">'+r1+r2+r3+'</div>':'')+
+      (u?'<div class="uc-r">'+r1+r2+r3+'<select data-sid="'+u+'" '+SEL+' title="Цех сотрудника">'+shopsList().map(x=>'<option value="'+x.id+'"'+(shopOf(u)==x.id?' selected':'')+'>'+(x.main?'👑 ':'🏭 ')+esc(x.name)+'</option>').join('')+'</select></div>':'')+
       '<div class="uc-m">'+stat+last+'</div>'+usedL+(u?permHtml(u):'')+'</div>'}).join('');
   box.innerHTML='<details id="usrDet"'+(USR_OPEN?' open':'')+'><summary style="font-weight:800;font-size:16px;cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px">👥 Пользователи и роли <span class="tg">'+Object.keys(STAFF).length+'</span><span style="margin-left:auto;font-size:13px;color:var(--mut);font-weight:600">'+(USR_OPEN?'свернуть ▲':'открыть ▼')+'</span></summary><div style="margin-top:8px">'+
    '<div class="rw2" style="margin-bottom:8px">'+[['m0','Этот месяц'],['m1','Прошлый'],['y','Год'],['all','Всё']].map(p=>'<button class="chip'+(p[0]==per?' on':'')+'" data-uper="'+p[0]+'">'+p[1]+'</button>').join('')+'</div>'+
@@ -6294,6 +6295,25 @@ async function bkOpen(){let i=null;try{const d=await DB.doc('sk_cfg/bk').get();i
     '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"><button class="chip" id="bkTgB">🔔 Подключить Telegram</button><button class="chip" id="bkRe">♻️ Восстановить из файла копии…</button></div>',()=>{$('mSk').classList.remove('show');bkRun(true)},'💾 Сделать копию сейчас');
   setTimeout(()=>{const b=$('bkRe');if(b)b.onclick=()=>bkRestore();const t=$('bkTgB');if(t)t.onclick=()=>geoTgForm()},50)}
 document.addEventListener('click',e=>{if(e.target.closest('#bkBtn')){drawer(false);bkOpen()}});
+// ===================== Цеха (шаг 2 плана): список цехов и привязка сотрудников. Данные цехов пока общие =====================
+let SHOPS=null,SHOPS_SUB=0;const SHOPS_DEF=[{id:'main',name:'Цех Рахима',main:1},{id:'bah',name:'Цех Бахтиёра'},{id:'suh',name:'Цех Сухроба'},{id:'soh',name:'Цех Сохиба'}];
+function shopsList(){return (SHOPS&&SHOPS.length?SHOPS:SHOPS_DEF)}
+function shopOf(u){const v=ROLES[u+'@sid'];return shopsList().some(x=>x.id==v)?v:'main'}
+function shopsStart(){if(SHOPS_SUB||!DB)return;SHOPS_SUB=1;try{DB.doc('sk_cfg/shops').onSnapshot(sn=>{SHOPS=sn.exists&&Array.isArray((sn.data()||{}).list)?sn.data().list:null;if($('shopsBox'))shopsRender();try{if(typeof USR_OPEN!='undefined'&&USR_OPEN)renderUsers()}catch(_){}},()=>{})}catch(_){}}
+async function shopsSave(L){SHOPS=L;try{await DB.doc('sk_cfg/shops').set({list:L,ts:Date.now()});audit('shops','Цеха',L.map(x=>x.name).join(', '))}catch(e){toast('Не сохранилось: '+(e&&e.message||e))}}
+function shopsRender(){const b=$('shopsBox');if(!b)return;const L=shopsList(),ids=Object.keys(PNAMES||{});
+ b.innerHTML='<div class="wks">Здесь список цехов, их начальники и сотрудники. Шаг 2 из плана: пока все цеха работают в одной общей базе. Отдельные заказы, склад и касса для каждого цеха включатся на следующих шагах.</div>'+
+ L.map((x,i)=>{const st=ids.filter(u=>shopOf(u)==x.id);return '<div class="card"><div style="display:flex;gap:6px;align-items:center"><span style="font-size:22px">'+(x.main?'👑':'🏭')+'</span><input data-shn="'+i+'" value="'+esc(x.name||'')+'" style="flex:1;min-width:0;font-weight:800;font-size:16px;padding:6px 8px">'+(x.main?'':'<button class="chip" data-shdel="'+i+'">✕</button>')+'</div>'+
+  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px"><label style="font-size:12px">Начальник<select data-shh="'+i+'" style="width:100%"><option value="">'+(x.main?'Рахим (вы)':'не назначен')+'</option>'+ids.map(u=>'<option value="'+u+'"'+(x.head==u?' selected':'')+'>'+esc(ALIAS[u]||PNAMES[u]||u.slice(0,6))+'</option>').join('')+'</select></label><label style="font-size:12px">Адрес<input data-sha="'+i+'" value="'+esc(x.addr||'')+'" placeholder="адрес цеха" style="width:100%"></label></div>'+
+  '<div class="wks" style="margin-top:6px">Сотрудников: <b>'+st.length+'</b>'+(st.length?' — '+st.map(u=>esc(ALIAS[u]||PNAMES[u]||'?')).join(', '):'')+'</div></div>'}).join('')+
+ '<div class="rw2" style="gap:6px;margin-top:8px"><input id="shNew" placeholder="Название нового цеха" style="flex:1"><button class="pri" data-shadd>＋ Добавить цех</button></div><div class="wks">Цех сотруднику ставится в «Пользователи и роли», в его карточке.</div>'}
+function shopsOpen(){shopsStart();panOpen('shopsFull','🏭 Цеха','<div id="shopsBox"></div>');shopsRender()}
+document.addEventListener('click',async e=>{if(e.target.closest('#shopsBtn')){drawer(false);shopsOpen();return}
+ if(e.target.closest('[data-shadd]')){const n=($('shNew').value||'').trim();if(!n){toast('Впишите название');return}const L=shopsList().map(x=>({...x}));L.push({id:'s'+Date.now().toString(36),name:n});await shopsSave(L);shopsRender();toast('Цех добавлен');return}
+ const d=e.target.closest('[data-shdel]');if(d){const L=shopsList().map(x=>({...x})),x=L[+d.dataset.shdel];if(!x||x.main)return;if(Object.keys(PNAMES||{}).some(u=>shopOf(u)==x.id)){toast('Сначала переведите сотрудников этого цеха в другой');return}if(!confirm('Убрать «'+x.name+'» из списка?'))return;L.splice(+d.dataset.shdel,1);await shopsSave(L);shopsRender()}});
+document.addEventListener('change',async e=>{const t=e.target;if(!t||!t.dataset)return;
+ if(t.dataset.shn!=null||t.dataset.sha!=null||t.dataset.shh!=null){const L=shopsList().map(x=>({...x})),i=+(t.dataset.shn??t.dataset.sha??t.dataset.shh);if(!L[i])return;if(t.dataset.shn!=null){if(!t.value.trim()){shopsRender();return}L[i].name=t.value.trim()}else if(t.dataset.sha!=null)L[i].addr=t.value.trim();else L[i].head=t.value;await shopsSave(L);toast('Сохранено');return}
+ if(t.dataset.sid!=null&&DB){const roles={...ROLES},k=t.dataset.sid+'@sid';if(t.value&&t.value!='main')roles[k]=t.value;else delete roles[k];try{await DB.doc('sk_cfg/roles').set(roles);ROLES=roles;const x=shopsList().find(q=>q.id==(t.value||'main'));toast('Цех: '+(x?x.name:''));audit('shop','Сотрудник → цех',(ALIAS[t.dataset.sid]||PNAMES[t.dataset.sid]||'')+' → '+(x?x.name:''))}catch(_){toast('Не сохранилось')}}});
 setTimeout(()=>{if(IS_OWNER)bkAuto()},25000);setInterval(()=>{if(IS_OWNER)bkAuto()},1800e3);
 // ===================== ЕДИНАЯ БАЗА: перенос старых папок сотрудников в общие заказы и склад =====================
 async function uniMigrate(){if(!IS_OWNER||!DB)return;const U=Object.keys(STAFF);if(!confirm('Перенести заказы и склад всех сотрудников ('+U.length+') в единую базу?\n\nСтарые данные останутся как резервная копия, ничего не удаляется.'))return;
