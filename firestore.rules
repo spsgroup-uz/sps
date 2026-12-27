@@ -21,7 +21,8 @@ service cloud.firestore {
     function buh() { return mstaff() && roles().get(request.auth.uid, '') == 'buh'; }
 
     // Руководитель и бухгалтер главного цеха видят и меняют всё (все цеха)
-    match /{document=**} { allow read, write: if owner() || buh(); }
+    // Начальник главного цеха — заместитель руководителя: тоже видит и меняет всё, включая другие цеха и хранилище
+    match /{document=**} { allow read, write: if owner() || buh() || head('main'); }
 
     // Начальник главного цеха: в главном цехе может всё то же, что руководитель. Другие цеха, хранилище, список цехов и роль бухгалтера — только руководитель
     match /{col}/{doc=**} { allow read, write: if head('main') && col in ['audit', 'orders', 'sk_moves', 'clients', 'prod', 'sk_items', 'own', 'pub', 'sk_pub', 'staff', 'crm', 'kpay', 'trash', 'loc', 'locev', 'hik', 'uo', 'um']; }
