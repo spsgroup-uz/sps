@@ -23,6 +23,7 @@ document.getElementById('wdC').onclick=function(){var p=[];try{if(navigator.serv
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:16px}
 header{position:sticky;top:0;z-index:5;background:var(--acc);color:#fff;padding:10px 12px 0}
+.shc{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:999px;padding:5px 10px;font-weight:800;font-size:12px;margin-left:6px;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.shc.ch{background:#f59e0b;color:#111}body.head #shopsBtn{display:none}
 header h1{margin:0 0 8px;font-size:18px}
 header h1{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 header .logo{height:46px;width:auto}
@@ -1212,6 +1213,7 @@ header{padding-top:calc(12px + env(safe-area-inset-top,0px))!important}html.apk 
 <script>
 /* Мост: основная программа вызывает window.claude.use('db' | 'user' | 'downloads' | 'sample') — здесь это Firebase */
 window.__FB=true;
+window.SPS_SID=(function(){try{var v=localStorage.getItem('sps_sid')||'main';return /^[a-z0-9]{1,24}$/.test(v)?v:'main'}catch(e){return 'main'}})();
 window.__fbReady=new Promise(r=>{window.__fbResolve=r});
 window.claude={use:(n)=>window.__fbReady.then(api=>api[n]||null)};
 </script>
@@ -1303,11 +1305,15 @@ function wrapQuery(q,base){const self={
 function wrapCol(ref){const q=wrapQuery(ref,ref);return Object.assign(q,{path:ref.path,
   doc:id=>wrapDoc(id?doc(ref,id):doc(ref)),
   add:async d=>{const r=doc(ref);try{await setDoc(r,clean(d))}catch(e){throw ERR(e)}return wrapDoc(r)}})}
-const db={doc:p=>wrapDoc(doc(fs,p)),collection:p=>wrapCol(collection(fs,p))};
+// ЦЕХА: у главного цеха данные лежат в корне базы (как всегда). У остальных — в shops/<цех>/… Общие для всех: люди, роли, список цехов, права, курс, журнал ошибок, публичная страница заказа.
+const SID=window.SPS_SID||'main',SHARED_RE=/^(people|errlog|zak)(\/|$)|^sk_cfg\/(roles|shops|perms|usd|uni)$/;
+const shp=p=>{p=String(p||'').replace(/^\/+/,'');return SID=='main'||SHARED_RE.test(p)?p:'shops/'+SID+'/'+p};
+const db={doc:p=>wrapDoc(doc(fs,shp(p))),collection:p=>wrapCol(collection(fs,shp(p))),sid:SID};
+const dbRaw={doc:p=>wrapDoc(doc(fs,p)),collection:p=>wrapCol(collection(fs,p))};let HEAD=false;
 
 // ---------- кто вошёл ----------
 const isBoss=()=>!!(auth.currentUser&&auth.currentUser.email===OWNER_EMAIL);let BUH=false;
-const isOwner=()=>isBoss()||BUH;
+const isOwner=()=>isBoss()||BUH||HEAD;
 const user={isOwner:()=>isOwner(),canEdit:()=>isOwner(),can:()=>true,
   id:async()=>auth.currentUser?auth.currentUser.uid:null,
   me:async()=>({id:auth.currentUser&&auth.currentUser.uid,name:''}),
@@ -1333,7 +1339,7 @@ const b=data instanceof Blob?data:new Blob([data]);const u=URL.createObjectURL(b
 const phoneDigits=p=>{let d=String(p||'').replace(/\D/g,'');if(d.length==9)d='998'+d;return d};
 const pinPass=pin=>'sps#'+String(pin||'')+'#pin';
 window.__fbCreateStaff=async(phone,pin,name,extra)=>{
-  if(!isOwner())throw new Error('Только руководитель');
+  if(!(isBoss()||BUH))throw new Error('Вход сотрудникам создаёт руководитель (Рахим)');
   const d=phoneDigits(phone);if(d.length<12)throw new Error('Неверный номер телефона');if(!/^\d{4,8}$/.test(String(pin)))throw new Error('PIN — от 4 до 8 цифр');
   const a2=initializeApp(firebaseConfig,'staff-'+Date.now());const au2=getAuth(a2);
   let uid;try{const c=await createUserWithEmailAndPassword(au2,d+'@'+STAFF_DOMAIN,pinPass(pin));uid=c.user.uid}
@@ -1354,8 +1360,12 @@ let started=false;
 onAuthStateChanged(auth,async u=>{
   if(!u){L.hidden=false;if(started)location.reload();return}
   L.hidden=true;
-  if(!started&&!isBoss()){try{const r=await getDoc(doc(fs,'sk_cfg/roles'));BUH=!!(r.exists()&&r.data()[u.uid]=='buh')}catch(_){BUH=false}window.__BUH=BUH}
-  if(!started){started=true;window.__fbResolve({db,user,downloads,sample:aiSample});
+  if(!started&&!isBoss()){let want='main',SH={};try{const h=await getDoc(doc(fs,'sk_cfg/shops'));SH=h.exists()?(h.data()||{}):{}}catch(_){}window.__SPLIT=!!SH.split;
+    try{const r=await getDoc(doc(fs,'sk_cfg/roles'));const R=r.exists()?r.data():{};BUH=!!(R[u.uid]=='buh');const w=R[u.uid+'@sid'];if(SH.split&&w&&/^[a-z0-9]{1,24}$/.test(w))want=w}catch(_){BUH=false}
+    if(want!=SID){try{localStorage.setItem('sps_sid',want)}catch(_){}location.reload();return}
+    if(SID!='main'){BUH=false;HEAD=SH['h_'+SID]==u.uid}
+    window.__BUH=BUH;window.__HEAD=HEAD}
+  if(!started){started=true;window.__dbRaw=isBoss()?dbRaw:null;window.__fbResolve({db,user,downloads,sample:aiSample});
     const out=()=>{if(confirm('Выйти из программы?'))signOut(auth)};const o=document.createElement('button');o.id='fbOut';o.className='dl';o.textContent='🚪 Выйти';o.onclick=out;(document.getElementById('drawer')||document.body).appendChild(o);const o2=document.createElement('button');o2.id='fbOut2';o2.textContent='🚪 Выйти из программы';o2.onclick=out;(document.getElementById('vMe')||document.body).appendChild(o2)}
 });
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -1631,11 +1641,12 @@ const BASE = [
 const UNIT = {m:'м × шт',pcs:'шт',kg:'кг',face:'м²'};
 // один заказ на кровлю и тунукабонд: строки заказа и шапка общие для обоих разделов
 const ST_SHARED=new Set(['rz_zap','rz_pside','rz_req','rz_sm2','rz_smi','rz_kr','rz_glr','rz_order','rz_head','rz_cur','rz_pre','rz_disc','rz_del','rz_prem','rz_curcol','rz_draw']);
-const stKey=k=>(MODE=='tun'&&!ST_SHARED.has(k)?'tn_':'')+k;
+const SHOP_LS=(window.SPS_SID&&window.SPS_SID!='main')?'s_'+window.SPS_SID+'_':'';
+const stKey=k=>SHOP_LS+(MODE=='tun'&&!ST_SHARED.has(k)?'tn_':'')+k;
 const store = {
   get(k,d){try{const v=localStorage.getItem(stKey(k));return v?JSON.parse(v):d}catch(e){return d}},
   set(k,v){try{localStorage.setItem(stKey(k),JSON.stringify(v))}catch(e){}},
-  other(k,d){try{const v=localStorage.getItem((MODE=='tun'?'':'tn_')+k);return v?JSON.parse(v):d}catch(e){return d}}
+  other(k,d){try{const v=localStorage.getItem(SHOP_LS+(MODE=='tun'?'':'tn_')+k);return v?JSON.parse(v):d}catch(e){return d}}
 };
 try{if(!localStorage.getItem('sps_mix1')){const t=JSON.parse(localStorage.getItem('tn_rz_order')||'[]'),b=JSON.parse(localStorage.getItem('rz_order')||'[]');
   if(t.length){localStorage.setItem('rz_order',JSON.stringify(b.concat(t.map(l=>({...l,fam:'tun'})))));if(!b.length)['rz_head','rz_cur','rz_pre','rz_disc','rz_del'].forEach(k=>{const v=localStorage.getItem('tn_'+k);if(v!=null)localStorage.setItem(k,v)})}
@@ -2770,6 +2781,7 @@ function buildCliSheet(){
 }
 
 // ---------- журнал: сохранение заказов ----------
+const SID=window.SPS_SID||'main';
 let DB=null, USR=null, UID=null, IS_OWNER=false, saved=[], curId=store.get('rz_cur',null), ordCur=store.get('rz_curcol',null), logLoaded=false;
 let UNI=!!store.get('rz_uni',0),UNI_TS=+store.get('rz_units',0)||0,PEOPLE={};
 let INBOX={},ROLES={},OWN_ORD=[],STAFF={},STAFF_ORD={},STAFF_MOV={},OWN_MOV=[],ALIAS={},PNAMES={},PUB=null,PUB_LAST='',T0=Date.now();
@@ -2806,7 +2818,7 @@ function pubBal(){if(!IS_OWNER||!DB)return;setTimeout(()=>{try{pubCoils()}catch(
   usdStart();usdShow();
   ownSync();
   prodStart();setTimeout(()=>prodBackfill().catch(()=>{}),9000);
-  DB.doc('sk_cfg/roles').onSnapshot(sn=>{ROLES=sn.exists?(sn.data()||{}):{};window.__rolesLoaded=1;try{permStart();permApply()}catch(_){}setTimeout(()=>{try{renderDbar();if(proOn()&&!window.__puLand&&(curTab=='home'||curTab=='cat')&&!location.hash){window.__puLand=1;if(!localStorage.getItem('rz_theme'))document.documentElement.classList.add('dark');DEP_CUR='pult';tab('dep')}}catch(_){}},300);['__startOrd','__startMov'].forEach(k=>{if(window[k]){const f=window[k];window[k]=null;setTimeout(f,0)}});if(window.__FB&&UID&&((!IS_OWNER&&ROLES[UID]=='buh')||(window.__BUH&&ROLES[UID]!='buh'))){location.reload();return}if(!IS_OWNER){const tsx=hasRole(UID,/^tsex/);document.body.classList.toggle('tsex',tsx);if(tsx)renderProd();const sk=hasRole(UID,'sklad'),sl=hasRole(UID,'sales'),ks=hasRole(UID,'cash')||ROLES[UID]=='buh';document.body.classList.toggle('kassa',ks);if(ks)kasStart();document.body.classList.toggle('sklad',sk);document.body.classList.toggle('sales',sl);if(sk)rcvStart();if(sl||ks)kpayStart();if(!sl&&curTab!='me')tab('me')}renderUsers()},()=>{});
+  DB.doc('sk_cfg/roles').onSnapshot(sn=>{ROLES=sn.exists?(sn.data()||{}):{};window.__rolesLoaded=1;try{permStart();permApply()}catch(_){}setTimeout(()=>{try{renderDbar();if(proOn()&&!window.__puLand&&(curTab=='home'||curTab=='cat')&&!location.hash){window.__puLand=1;if(!localStorage.getItem('rz_theme'))document.documentElement.classList.add('dark');DEP_CUR='pult';tab('dep')}}catch(_){}},300);['__startOrd','__startMov'].forEach(k=>{if(window[k]){const f=window[k];window[k]=null;setTimeout(f,0)}});if(window.__FB&&UID&&!isBossApp()){const w=window.__SPLIT?shopOfRaw(UID):'main';if(w!=SID){try{localStorage.setItem('sps_sid',w)}catch(_){}location.reload();return}}if(window.__FB&&UID&&SID=='main'&&((!IS_OWNER&&ROLES[UID]=='buh')||(window.__BUH&&ROLES[UID]!='buh'))){location.reload();return}try{shopsStart();shopChip()}catch(_){}if(!IS_OWNER){const tsx=hasRole(UID,/^tsex/);document.body.classList.toggle('tsex',tsx);if(tsx)renderProd();const sk=hasRole(UID,'sklad'),sl=hasRole(UID,'sales'),ks=hasRole(UID,'cash')||ROLES[UID]=='buh';document.body.classList.toggle('kassa',ks);if(ks)kasStart();document.body.classList.toggle('sklad',sk);document.body.classList.toggle('sales',sl);if(sk)rcvStart();if(sl||ks)kpayStart();if(!sl&&curTab!='me')tab('me')}renderUsers()},()=>{});
   if(!IS_OWNER||location.hash=='#me'){tab('me');autoMark()}
   else if(store.get('rz_after','')){const a=store.get('rz_after','');store.set('rz_after','');tab(a)}
   else if(!location.hash||location.hash=='#home'){tab('home');setTimeout(()=>{if(curTab=='home')renderHome()},2500)}
@@ -2827,7 +2839,7 @@ function pubBal(){if(!IS_OWNER||!DB)return;setTimeout(()=>{try{pubCoils()}catch(
   if(IS_OWNER){
     DB.collection('staff').onSnapshot(sn=>{sn.docs.forEach(d=>{const n=!STAFF[d.id];STAFF[d.id]=d.data();if(n)watchStaff(d.id)});resolveNames();renderUsers();autoLink()},()=>{});
     // новые сотрудники видны в «Пользователи и роли» сразу после создания входа, ещё до первого входа
-    DB.collection('people').onSnapshot(sn=>{let ch=false;sn.docs.forEach(d=>{const v=d.data()||{};if(v.name&&!PNAMES[d.id])PNAMES[d.id]=v.name;if(!STAFF[d.id]){STAFF[d.id]={uid:d.id,last:0,name:v.name||''};watchStaff(d.id);ch=true}});if(ch){try{resolveNames()}catch(_){}renderUsers()}},()=>{});
+    DB.collection('people').onSnapshot(async sn=>{if(SID!='main'){for(let i=0;i<40&&!window.__rolesLoaded;i++)await new Promise(r=>setTimeout(r,250))}let ch=false;sn.docs.forEach(d=>{const v=d.data()||{};if(SID!='main'&&shopOfRaw(d.id)!=SID)return;if(v.name&&!PNAMES[d.id])PNAMES[d.id]=v.name;if(!STAFF[d.id]){STAFF[d.id]={uid:d.id,last:0,name:v.name||''};watchStaff(d.id);ch=true}});if(ch){try{resolveNames()}catch(_){}renderUsers()}},()=>{});
     setTimeout(tbStartDb,0);
     DB.doc('own/staff').onSnapshot(sn=>{ALIAS=sn.exists?((sn.data()||{}).names||{}):{};renderUsers();renderLog()},()=>{});
   }
@@ -6124,7 +6136,7 @@ document.addEventListener('change',async e=>{const a=e.target.closest('[data-ali
   try{await DB.doc('own/staff').set({names});toast('Имя сохранено')}catch(_){toast('Не сохранилось')}renderLog()});
 document.addEventListener('change',async e=>{const sh=e.target.closest('[data-shop]');if(sh&&DB){const roles={...ROLES},k=sh.dataset.shop+'@shop';if(sh.value)roles[k]=sh.value;else delete roles[k];try{await DB.doc('sk_cfg/roles').set(roles);ROLES=roles;toast(sh.value?'Работает в Цехе '+sh.value:'Работает в обоих цехах')}catch(_){toast('Не сохранилось')}return}
   const r2=e.target.closest('[data-role2]');if(r2&&DB){const roles={...ROLES},k=r2.dataset.role2+'@r2';if(r2.value&&!roles[r2.dataset.role2])roles[r2.dataset.role2]=r2.value;else if(r2.value)roles[k]=r2.value;else delete roles[k];try{await DB.doc('sk_cfg/roles').set(roles);ROLES=roles;renderUsers();toast(r2.value?'Вторая роль добавлена':'Вторая роль убрана')}catch(_){toast('Не сохранилось')}return}
-  const r=e.target.closest('[data-role]');if(!r||!DB)return;const roles={...ROLES};if(r.value)roles[r.dataset.role]=r.value;else delete roles[r.dataset.role];if(r.value=='buh'||roles[r.dataset.role+'@r2']==r.value)delete roles[r.dataset.role+'@r2'];
+  const r=e.target.closest('[data-role]');if(!r||!DB)return;if(window.__HEAD){toast('Роли задаёт руководитель');return}const roles={...ROLES};if(r.value)roles[r.dataset.role]=r.value;else delete roles[r.dataset.role];if(r.value=='buh'||roles[r.dataset.role+'@r2']==r.value)delete roles[r.dataset.role+'@r2'];
   try{await DB.doc('sk_cfg/roles').set(roles);ROLES=roles;toast(r.value=='tsex'?'Назначен в цех — видит заказы и отмечает этапы':r.value=='tsex_l'?'Назначен лазерщиком — видит и отмечает только лазер':r.value=='tsex_r'?'Назначен на резку':r.value=='tsex_g'?'Назначен на гибку':r.value=='tsex_d'?'Назначен отгрузчиком — отмечает «готов» и «отгружен»':r.value=='tsex_p'?'Назначен на профнастил — отмечает «профнастил сделал»':r.value=='sklad'?'Назначен начальником склада':r.value=='sales'?'Назначен продавцом':r.value=='cash'?'Назначен кассиром':r.value=='buh'?'Назначен бухгалтером':'Роль снята')}catch(_){toast('Не сохранилось')}});
 // ---------- приём рулонов: начальник склада фотографирует, руководитель подтверждает ----------
 const TAG_PROMPT='Это фото бирки (этикетки) рулона окрашенной/оцинкованной стали (фото может быть повёрнуто). Поля бывают на трёх языках: «O‘LCHAM / РАЗМЕР / DIMENSIONS mm» (например 0.40*1250 = толщина 0.40 мм × ширина 1250 мм), «RANG / ЦВЕТ / COLOR» (код RAL, например 1015T2 → 1015), «NETTO / НЕТТО кг» (бери НЕТТО, не брутто), «UZUNLIK / ДЛИНА м», «PARTIYA / РУЛОН №», производитель (например SMZ). Ответь ТОЛЬКО JSON: {"thickness_mm":0.4,"width_m":1.25,"weight_t":5.344,"length_m":1418,"ral":"1015","coating":"глянец или мат/хапёр или null","coil_no":"номер рулона","supplier":"производитель"}. Вес нетто переведи в тонны (кг ÷ 1000). Ширину в метры. Если чего-то нет — null.';
@@ -6296,19 +6308,32 @@ async function bkOpen(){let i=null;try{const d=await DB.doc('sk_cfg/bk').get();i
   setTimeout(()=>{const b=$('bkRe');if(b)b.onclick=()=>bkRestore();const t=$('bkTgB');if(t)t.onclick=()=>geoTgForm()},50)}
 document.addEventListener('click',e=>{if(e.target.closest('#bkBtn')){drawer(false);bkOpen()}});
 // ===================== Цеха (шаг 2 плана): список цехов и привязка сотрудников. Данные цехов пока общие =====================
-let SHOPS=null,SHOPS_SUB=0;const SHOPS_DEF=[{id:'main',name:'Цех Рахима',main:1},{id:'bah',name:'Цех Бахтиёра'},{id:'suh',name:'Цех Сухроба'},{id:'soh',name:'Цех Сохиба'}];
+let SHOPS=null,SHOPS_SUB=0,SHOPS_SPLIT=false;const SHOPS_DEF=[{id:'main',name:'Цех Рахима',main:1},{id:'bah',name:'Цех Бахтиёра'},{id:'suh',name:'Цех Сухроба'},{id:'soh',name:'Цех Сохиба'}];
 function shopsList(){return (SHOPS&&SHOPS.length?SHOPS:SHOPS_DEF)}
 function shopOf(u){const v=ROLES[u+'@sid'];return shopsList().some(x=>x.id==v)?v:'main'}
-function shopsStart(){if(SHOPS_SUB||!DB)return;SHOPS_SUB=1;try{DB.doc('sk_cfg/shops').onSnapshot(sn=>{SHOPS=sn.exists&&Array.isArray((sn.data()||{}).list)?sn.data().list:null;if($('shopsBox'))shopsRender();try{if(typeof USR_OPEN!='undefined'&&USR_OPEN)renderUsers()}catch(_){}},()=>{})}catch(_){}}
-async function shopsSave(L){SHOPS=L;try{await DB.doc('sk_cfg/shops').set({list:L,ts:Date.now()});audit('shops','Цеха',L.map(x=>x.name).join(', '))}catch(e){toast('Не сохранилось: '+(e&&e.message||e))}}
+function shopOfRaw(u){const v=ROLES[u+'@sid'];return v&&/^[a-z0-9]{1,24}$/.test(v)?v:'main'}
+function isBossApp(){return IS_OWNER&&!window.__BUH&&!window.__HEAD}
+function shopName(id){const x=shopsList().find(q=>q.id==id);return x?x.name:id}
+function shopGo(id){try{localStorage.setItem('sps_sid',id&&id!='main'?id:'main')}catch(_){}location.reload()}
+function shopChip(){if(SID=='main'&&!isBossApp())return;let c=$('shopChip');if(!c){c=document.createElement('button');c.id='shopChip';const h=document.querySelector('header'),g=$('gsBtn');if(!h)return;h.insertBefore(c,g?g.nextSibling:h.firstChild)}c.textContent='🏭 '+shopName(SID).replace(/^Цех\s+/,'');c.className=SID=='main'?'shc':'shc ch';document.body.classList.toggle('head',!!window.__HEAD);if(SID!='main')document.title=shopName(SID)+' · SPS'}
+async function shopCopyCfg(id){const raw=window.__dbRaw;if(!raw||!isBossApp()){toast('Только руководитель');return}if(!id||id=='main')return;if(!confirm('Скопировать в «'+shopName(id)+'» настройки главного цеха: названия, детали дизайнов, станки, прайс бота, список материалов склада? Заказы, клиенты, остатки и касса НЕ копируются.'))return;toast('Копирую…');let n=0;
+ try{for(const k of ['mpt','cost','names','dex','mach','own','botprice','obr']){const d=await raw.doc('sk_cfg/'+k).get();if(d.exists){await raw.doc('shops/'+id+'/sk_cfg/'+k).set(d.data());n++}}
+  const it=await raw.collection('sk_items').get();for(const d of it.docs){await raw.doc('shops/'+id+'/sk_items/'+d.id).set(d.data());n++}
+  toast('✓ Скопировано: '+n);audit('shops','Настройки → цех',shopName(id)+': '+n)}catch(e){toast('Не скопировалось: '+(e&&e.message||e)+'. Опубликованы ли новые правила Firebase?')}}
+function shopsStart(){if(SHOPS_SUB||!DB)return;SHOPS_SUB=1;try{DB.doc('sk_cfg/shops').onSnapshot(sn=>{SHOPS=sn.exists&&Array.isArray((sn.data()||{}).list)?sn.data().list:null;SHOPS_SPLIT=!!(sn.exists&&(sn.data()||{}).split);if(window.__FB&&UID&&!isBossApp()&&window.__SPLIT!=null&&SHOPS_SPLIT!=!!window.__SPLIT&&!sn.metadata.fromCache){location.reload();return}try{shopChip()}catch(_){}if($('shopsBox'))shopsRender();try{if(typeof USR_OPEN!='undefined'&&USR_OPEN)renderUsers()}catch(_){}},()=>{})}catch(_){}}
+async function shopsSave(L){SHOPS=L;try{const hd={};L.forEach(x=>{if(!x.main&&x.head)hd['h_'+x.id]=x.head});await DB.doc('sk_cfg/shops').set({list:L,ts:Date.now(),split:!!SHOPS_SPLIT,...hd});audit('shops','Цеха',L.map(x=>x.name).join(', '))}catch(e){toast('Не сохранилось: '+(e&&e.message||e))}}
 function shopsRender(){const b=$('shopsBox');if(!b)return;const L=shopsList(),ids=Object.keys(PNAMES||{});
- b.innerHTML='<div class="wks">Здесь список цехов, их начальники и сотрудники. Шаг 2 из плана: пока все цеха работают в одной общей базе. Отдельные заказы, склад и касса для каждого цеха включатся на следующих шагах.</div>'+
+ b.innerHTML='<div class="wks">У каждого цеха своя отдельная база: заказы, клиенты, склад, касса, долги, табель. Сотрудник видит только свой цех. Вы можете войти в любой цех кнопкой «Войти». Сейчас открыт: <b>'+esc(shopName(SID))+'</b>.</div>'+
+ '<div class="card" style="border:2px solid '+(SHOPS_SPLIT?'#16a34a':'#f59e0b')+'"><b>'+(SHOPS_SPLIT?'✅ Отдельные базы включены':'⏸ Отдельные базы пока выключены')+'</b><div class="wks">'+(SHOPS_SPLIT?'Сотрудники других цехов работают каждый в своей базе.':'Пока выключено, все сотрудники работают в главном цехе, как раньше. Вы сами уже можете входить в цеха и проверять. Включайте после того, как опубликуете новые правила Firebase.')+'</div><button class="'+(SHOPS_SPLIT?'chip':'pri')+'" data-shsplit style="margin-top:6px">'+(SHOPS_SPLIT?'Выключить':'🔓 Включить отдельные базы')+'</button></div>'+
  L.map((x,i)=>{const st=ids.filter(u=>shopOf(u)==x.id);return '<div class="card"><div style="display:flex;gap:6px;align-items:center"><span style="font-size:22px">'+(x.main?'👑':'🏭')+'</span><input data-shn="'+i+'" value="'+esc(x.name||'')+'" style="flex:1;min-width:0;font-weight:800;font-size:16px;padding:6px 8px">'+(x.main?'':'<button class="chip" data-shdel="'+i+'">✕</button>')+'</div>'+
   '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px"><label style="font-size:12px">Начальник<select data-shh="'+i+'" style="width:100%"><option value="">'+(x.main?'Рахим (вы)':'не назначен')+'</option>'+ids.map(u=>'<option value="'+u+'"'+(x.head==u?' selected':'')+'>'+esc(ALIAS[u]||PNAMES[u]||u.slice(0,6))+'</option>').join('')+'</select></label><label style="font-size:12px">Адрес<input data-sha="'+i+'" value="'+esc(x.addr||'')+'" placeholder="адрес цеха" style="width:100%"></label></div>'+
-  '<div class="wks" style="margin-top:6px">Сотрудников: <b>'+st.length+'</b>'+(st.length?' — '+st.map(u=>esc(ALIAS[u]||PNAMES[u]||'?')).join(', '):'')+'</div></div>'}).join('')+
+  '<div class="wks" style="margin-top:6px">Сотрудников: <b>'+st.length+'</b>'+(st.length?' — '+st.map(u=>esc(ALIAS[u]||PNAMES[u]||'?')).join(', '):'')+'</div>'+
+  '<div class="rw2" style="gap:6px;margin-top:8px">'+(x.id==SID?'<b style="color:#16a34a;flex:1">✓ Вы сейчас здесь</b>':'<button class="pri" data-shgo="'+esc(x.id)+'" style="flex:1">➜ Войти в этот цех</button>')+(x.main?'':'<button class="chip" data-shcp="'+esc(x.id)+'">⧉ Настройки из главного</button>')+'</div></div>'}).join('')+
  '<div class="rw2" style="gap:6px;margin-top:8px"><input id="shNew" placeholder="Название нового цеха" style="flex:1"><button class="pri" data-shadd>＋ Добавить цех</button></div><div class="wks">Цех сотруднику ставится в «Пользователи и роли», в его карточке.</div>'}
 function shopsOpen(){shopsStart();panOpen('shopsFull','🏭 Цеха','<div id="shopsBox"></div>');shopsRender()}
-document.addEventListener('click',async e=>{if(e.target.closest('#shopsBtn')){drawer(false);shopsOpen();return}
+document.addEventListener('click',async e=>{if(e.target.closest('#shopsBtn')||e.target.closest('#shopChip')){if(!isBossApp()){if(e.target.closest('#shopChip'))toast(shopName(SID));return}drawer(false);shopsOpen();return}
+ if(e.target.closest('[data-shsplit]')){if(!isBossApp())return;const on=!SHOPS_SPLIT;if(!confirm(on?'Включить отдельные базы? Сотрудники, которым назначен другой цех, перейдут в базу своего цеха (она пустая). Перед этим новые правила Firebase должны быть опубликованы.':'Выключить? Все сотрудники вернутся в главный цех. Данные цехов не удаляются.'))return;SHOPS_SPLIT=on;await shopsSave(shopsList().map(x=>({...x})));shopsRender();toast(on?'Включено':'Выключено');return}
+ {const g=e.target.closest('[data-shgo]');if(g){if(!isBossApp())return;shopGo(g.dataset.shgo);return}const c=e.target.closest('[data-shcp]');if(c){shopCopyCfg(c.dataset.shcp);return}}
  if(e.target.closest('[data-shadd]')){const n=($('shNew').value||'').trim();if(!n){toast('Впишите название');return}const L=shopsList().map(x=>({...x}));L.push({id:'s'+Date.now().toString(36),name:n});await shopsSave(L);shopsRender();toast('Цех добавлен');return}
  const d=e.target.closest('[data-shdel]');if(d){const L=shopsList().map(x=>({...x})),x=L[+d.dataset.shdel];if(!x||x.main)return;if(Object.keys(PNAMES||{}).some(u=>shopOf(u)==x.id)){toast('Сначала переведите сотрудников этого цеха в другой');return}if(!confirm('Убрать «'+x.name+'» из списка?'))return;L.splice(+d.dataset.shdel,1);await shopsSave(L);shopsRender()}});
 document.addEventListener('change',async e=>{const t=e.target;if(!t||!t.dataset)return;

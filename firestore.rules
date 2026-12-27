@@ -5,61 +5,88 @@ service cloud.firestore {
     function owner() { return signedIn() && request.auth.token.email == 'raxim6233@gmail.com'; }
     function staff() { return signedIn() && exists(/databases/$(database)/documents/people/$(request.auth.uid)); }
     function me(u) { return signedIn() && request.auth.uid == u; }
-    function role(x) { return staff() && (get(/databases/$(database)/documents/sk_cfg/roles).data.get(request.auth.uid, '') == x || get(/databases/$(database)/documents/sk_cfg/roles).data.get(request.auth.uid + '@r2', '') == x); }
-    function buh() { return staff() && get(/databases/$(database)/documents/sk_cfg/roles).data.get(request.auth.uid, '') == 'buh'; }
+    function roles() { return get(/databases/$(database)/documents/sk_cfg/roles).data; }
+    // Цех сотрудника: записан руководителем в sk_cfg/roles как «uid@sid»; если записи нет — главный цех
+    // Отдельные базы включает руководитель кнопкой в «Цеха» (sk_cfg/shops, поле split). Пока выключено — все в главном цехе
+    function split() { return exists(/databases/$(database)/documents/sk_cfg/shops) && get(/databases/$(database)/documents/sk_cfg/shops).data.get('split', false) == true; }
+    function sid() { return split() ? roles().get(request.auth.uid + '@sid', 'main') : 'main'; }
+    function mstaff() { return staff() && sid() == 'main'; }
+    function inShop(s) { return staff() && sid() == s; }
+    function head(s) { return inShop(s) && get(/databases/$(database)/documents/sk_cfg/shops).data.get('h_' + s, '') == request.auth.uid; }
+    function role(x) { return staff() && (roles().get(request.auth.uid, '') == x || roles().get(request.auth.uid + '@r2', '') == x); }
+    function buh() { return mstaff() && roles().get(request.auth.uid, '') == 'buh'; }
 
-    // Руководитель и бухгалтер видят и меняют всё
+    // Руководитель и бухгалтер главного цеха видят и меняют всё (все цеха)
     match /{document=**} { allow read, write: if owner() || buh(); }
 
-    // Общие справочники: персонал только читает
-    match /sk_items/{d} { allow read: if staff(); }
-    match /sk_cfg/{d}   { allow read: if staff(); }
-    match /sk_pub/{d}   { allow read: if staff(); }
-    match /pub/{d}      { allow read: if staff(); }
-
-    // Цех: общая доска этапов заказов — все сотрудники читают и отмечают этапы
-    match /prod/{d}     { allow read, write: if staff(); }
-    match /audit/{d}    { allow create: if staff() && request.resource.data.by == request.auth.uid; }
-    // Корзина: удалённые заказы. Сотрудник кладёт свой удалённый заказ, видит и возвращает только свои, очистить корзину НЕ может; удаляет из корзины только руководитель
-    match /trash/{d}    { allow create: if staff() && request.resource.data.delBy == request.auth.uid;
-                          allow read: if staff() && resource.data.delBy == request.auth.uid;
-                          allow update: if staff() && resource.data.delBy == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['back','backTs','backBy']); }
-
-    // Местоположение персонала из приложения Android (пишет сам работник, читает руководитель)
-    match /loc/{d}   { allow create: if staff() && request.resource.data.uid == request.auth.uid; }
-    match /locev/{d} { allow create: if staff() && request.resource.data.uid == request.auth.uid; }
-
-    // База клиентов: руководитель и продавцы видят, добавляют и меняют (удаляет только руководитель)
-    match /clients/{d}  { allow read, create, update: if staff(); }
-
-    // CRM: заявки и звонки — руководитель и продавцы
-    match /crm/{d}      { allow read, create, update: if staff(); }
+    // ---------- ОБЩЕЕ ДЛЯ ВСЕХ ЦЕХОВ ----------
+    match /people/{u}   { allow read: if staff(); }
     // Публичная страница заказа для клиента: только чтение одного документа по секретной ссылке
     match /zak/{d}      { allow get: if true; allow create, update: if staff(); }
-
     // Журнал ошибок: любой вошедший пишет запись о сбое (не больше 2 КБ), читает и чистит только руководитель
     match /errlog/{d}   { allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.size() < 12 && request.resource.data.msg.size() < 400; }
+    // Настройки: главный цех читает все; другие цеха — только роли, список цехов, права, курс, режим базы
+    match /sk_cfg/{d}   { allow read: if mstaff() || (staff() && d in ['roles', 'shops', 'perms', 'usd', 'uni']); }
 
-    // Касса: приход и расход. Пишет кассир (или другой сотрудник) от своего имени; видит он сам и продавец клиента; руководитель — всё
-    match /kpay/{d}     { allow create: if staff() && request.resource.data.by == request.auth.uid;
-                          allow read: if staff() && (resource.data.by == request.auth.uid || resource.data.seller == request.auth.uid);
-                          allow update: if staff() && resource.data.by == request.auth.uid && request.resource.data.by == request.auth.uid; }
+    // ---------- ГЛАВНЫЙ ЦЕХ (данные в корне базы, как и раньше) ----------
+    match /sk_items/{d} { allow read: if mstaff(); }
+    match /sk_pub/{d}   { allow read: if mstaff(); }
+    match /pub/{d}      { allow read: if mstaff(); }
+    match /prod/{d}     { allow read, write: if mstaff(); }
+    match /audit/{d}    { allow create: if mstaff() && request.resource.data.by == request.auth.uid; }
+    match /trash/{d}    { allow create: if mstaff() && request.resource.data.delBy == request.auth.uid;
+                          allow read: if mstaff() && resource.data.delBy == request.auth.uid;
+                          allow update: if mstaff() && resource.data.delBy == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['back','backTs','backBy']); }
+    match /loc/{d}      { allow create: if mstaff() && request.resource.data.uid == request.auth.uid; }
+    match /locev/{d}    { allow create: if mstaff() && request.resource.data.uid == request.auth.uid; }
+    match /clients/{d}  { allow read, create, update: if mstaff(); }
+    match /crm/{d}      { allow read, create, update: if mstaff(); }
+    match /kpay/{d}     { allow create: if mstaff() && request.resource.data.by == request.auth.uid;
+                          allow read: if mstaff() && (resource.data.by == request.auth.uid || resource.data.seller == request.auth.uid);
+                          allow update: if mstaff() && resource.data.by == request.auth.uid && request.resource.data.by == request.auth.uid; }
+    match /orders/{d}   { allow create: if mstaff() && request.resource.data.by == request.auth.uid;
+                          allow read: if mstaff() && (resource.data.by == request.auth.uid || role('cash'));
+                          allow update: if mstaff() && ((resource.data.by == request.auth.uid && request.resource.data.by == request.auth.uid) || role('cash'));
+                          allow delete: if mstaff() && resource.data.by == request.auth.uid; }
+    match /sk_moves/{d} { allow create: if mstaff() && request.resource.data.by == request.auth.uid;
+                          allow read: if mstaff() && (resource.data.by == request.auth.uid || role('sklad'));
+                          allow update: if mstaff() && resource.data.by == request.auth.uid && request.resource.data.by == request.auth.uid;
+                          allow delete: if mstaff() && resource.data.by == request.auth.uid; }
+    match /staff/{u}           { allow read, write: if me(u) && mstaff(); }
+    match /uo/{u}/{rest=**}    { allow read, write: if me(u) && mstaff(); }
+    match /um/{u}/{rest=**}    { allow read, write: if me(u) && mstaff(); }
 
-    // ЕДИНАЯ БАЗА: все заказы в одном месте. Продавец пишет и видит свои (by = он сам), кассир видит все и записывает оплаты
-    match /orders/{d}   { allow create: if staff() && request.resource.data.by == request.auth.uid;
-                          allow read: if staff() && (resource.data.by == request.auth.uid || role('cash'));
-                          allow update: if staff() && ((resource.data.by == request.auth.uid && request.resource.data.by == request.auth.uid) || role('cash'));
-                          allow delete: if staff() && resource.data.by == request.auth.uid; }
-    // ЕДИНАЯ БАЗА: склад. Каждый пишет свои движения; начальник склада видит всё
-    match /sk_moves/{d} { allow create: if staff() && request.resource.data.by == request.auth.uid;
-                          allow read: if staff() && (resource.data.by == request.auth.uid || role('sklad'));
-                          allow update: if staff() && resource.data.by == request.auth.uid && request.resource.data.by == request.auth.uid;
-                          allow delete: if staff() && resource.data.by == request.auth.uid; }
-
-    // Свои данные сотрудника: только он сам (и руководитель)
-    match /people/{u}          { allow read: if staff(); }
-    match /staff/{u}           { allow read, write: if me(u) && staff(); }
-    match /uo/{u}/{rest=**}    { allow read, write: if me(u) && staff(); }
-    match /um/{u}/{rest=**}    { allow read, write: if me(u) && staff(); }
+    // ---------- ДРУГИЕ ЦЕХА: всё то же самое, но в своей папке shops/<цех>/ ----------
+    match /shops/{s} {
+      // Начальник цеха видит и меняет всё в своём цехе
+      match /{document=**} { allow read, write: if head(s); }
+      match /sk_items/{d} { allow read: if inShop(s); }
+      match /sk_cfg/{d}   { allow read: if inShop(s); }
+      match /sk_pub/{d}   { allow read: if inShop(s); }
+      match /pub/{d}      { allow read: if inShop(s); }
+      match /prod/{d}     { allow read, write: if inShop(s); }
+      match /audit/{d}    { allow create: if inShop(s) && request.resource.data.by == request.auth.uid; }
+      match /trash/{d}    { allow create: if inShop(s) && request.resource.data.delBy == request.auth.uid;
+                            allow read: if inShop(s) && resource.data.delBy == request.auth.uid;
+                            allow update: if inShop(s) && resource.data.delBy == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['back','backTs','backBy']); }
+      match /loc/{d}      { allow create: if inShop(s) && request.resource.data.uid == request.auth.uid; }
+      match /locev/{d}    { allow create: if inShop(s) && request.resource.data.uid == request.auth.uid; }
+      match /clients/{d}  { allow read, create, update: if inShop(s); }
+      match /crm/{d}      { allow read, create, update: if inShop(s); }
+      match /kpay/{d}     { allow create: if inShop(s) && request.resource.data.by == request.auth.uid;
+                            allow read: if inShop(s) && (resource.data.by == request.auth.uid || resource.data.seller == request.auth.uid);
+                            allow update: if inShop(s) && resource.data.by == request.auth.uid && request.resource.data.by == request.auth.uid; }
+      match /orders/{d}   { allow create: if inShop(s) && request.resource.data.by == request.auth.uid;
+                            allow read: if inShop(s) && (resource.data.by == request.auth.uid || role('cash'));
+                            allow update: if inShop(s) && ((resource.data.by == request.auth.uid && request.resource.data.by == request.auth.uid) || role('cash'));
+                            allow delete: if inShop(s) && resource.data.by == request.auth.uid; }
+      match /sk_moves/{d} { allow create: if inShop(s) && request.resource.data.by == request.auth.uid;
+                            allow read: if inShop(s) && (resource.data.by == request.auth.uid || role('sklad'));
+                            allow update: if inShop(s) && resource.data.by == request.auth.uid && request.resource.data.by == request.auth.uid;
+                            allow delete: if inShop(s) && resource.data.by == request.auth.uid; }
+      match /staff/{u}           { allow read, write: if me(u) && inShop(s); }
+      match /uo/{u}/{rest=**}    { allow read, write: if me(u) && inShop(s); }
+      match /um/{u}/{rest=**}    { allow read, write: if me(u) && inShop(s); }
+    }
   }
 }
