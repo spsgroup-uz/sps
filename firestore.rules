@@ -25,6 +25,10 @@ service cloud.firestore {
     match /zak/{d}      { allow get: if true; allow create, update: if staff(); }
     // Журнал ошибок: любой вошедший пишет запись о сбое (не больше 2 КБ), читает и чистит только руководитель
     match /errlog/{d}   { allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.size() < 12 && request.resource.data.msg.size() < 400; }
+    // Передача материала из цеха в цех: отправляет свой цех, видят оба цеха, принимает цех-получатель
+    match /xfer/{d}     { allow create: if staff() && request.resource.data.from == sid() && request.resource.data.by == request.auth.uid && request.resource.data.st == 'sent';
+                          allow read: if staff() && (resource.data.from == sid() || resource.data.to == sid());
+                          allow update: if staff() && resource.data.to == sid() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st','accBy','accTs']); }
     // Настройки: главный цех читает все; другие цеха — только роли, список цехов, права, курс, режим базы
     match /sk_cfg/{d}   { allow read: if mstaff() || (staff() && d in ['roles', 'shops', 'perms', 'usd', 'uni']); }
 
