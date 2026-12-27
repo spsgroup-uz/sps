@@ -6306,31 +6306,38 @@ async function tgjLoop(){if(TGJ.on||!IS_OWNER||!DB)return;TGJ.on=true;try{tgcliS
 setTimeout(()=>{if(IS_OWNER)tgjLoop()},20000);setInterval(()=>{if(IS_OWNER&&!TGJ.on)tgjLoop()},120000);
 // ===================== Резервная копия всей базы =====================
 const BK_TOP=['own/cash/list','own/clients/list','own/exp/list','own/tab/days','own/tags/list','audit','orders','sk_moves','clients','prod','sk_items','sk_cfg','own','pub','sk_pub','staff','crm','zak','people'],BK_USER=['uo/{u}/orders','um/{u}/moves','um/{u}/tk','um/{u}/cash','um/{u}/inbox'];
-async function bkCollect(){const data={},cnt={};const grab=async p=>{try{const sn=await DB.collection(p).get();if(!sn.docs.length)return;data[p]={};sn.docs.forEach(d=>data[p][d.id]=d.data());cnt[p]=sn.docs.length}catch(_){}};
-  for(const p of BK_TOP)await grab(p);const us=Object.keys(STAFF||{});for(const u of us)for(const t of BK_USER)await grab(t.replace('{u}',u));
-  return {app:'SPS Group',v:1,date:new Date().toISOString(),by:UID||'',count:cnt,data}}
+// Копия ВСЕХ цехов одним файлом (руководитель и заместитель): главный цех, каждый цех из списка, хранилище и передачи. У начальника цеха — копия только своего цеха
+async function bkCollect(){const raw=isBossApp()?window.__dbRaw:null,W=raw||DB,data={},cnt={},shops={};
+  const grab=async(p,key)=>{try{const sn=await W.collection(p).get();if(!sn.docs.length)return;data[p]={};sn.docs.forEach(d=>data[p][d.id]=d.data());cnt[p]=sn.docs.length;shops[key]=(shops[key]||0)+sn.docs.length}catch(_){}};
+  if(!raw){for(const p of BK_TOP.concat(['kpay','trash']))await grab(p,SID);for(const u of Object.keys(STAFF||{}))for(const t of BK_USER)await grab(t.replace('{u}',u),SID);return {app:'SPS Group',v:1,sid:SID,date:new Date().toISOString(),by:UID||'',count:cnt,shops,data}}
+  let us=[];try{us=(await raw.collection('people').get()).docs.map(d=>d.id)}catch(_){us=Object.keys(STAFF||{})}
+  for(const x of shopsList()){const base=shopBase(x.id),top=(x.main?BK_TOP:BK_TOP.filter(p=>p!='zak'&&p!='people')).concat(['kpay','trash']);for(const p of top)await grab(base+p,x.id);
+    for(const u of us){if(shopOfRaw(u)!=(x.main?'main':x.id))continue;for(const t of BK_USER)await grab(base+t.replace('{u}',u),x.id)}}
+  await grab('vault','@vault');await grab('xfer','@xfer');
+  return {app:'SPS Group',v:2,all:1,date:new Date().toISOString(),by:UID||'',count:cnt,shops,data}}
+function bkShopsText(sh){return Object.keys(sh||{}).map(k=>(k=='@vault'?'Хранилище':k=='@xfer'?'Передачи':shopName(k))+': '+sh[k]).join(' · ')}
 function bkName(){const d=new Date(),z=n=>String(n).padStart(2,'0');return 'SPS-backup-'+d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'_'+z(d.getHours())+z(d.getMinutes())+'.json'}
-async function bkTg(blob,name,caption){let c=null;try{const d=await DB.doc('sk_cfg/tg').get();c=d.exists?d.data():null}catch(_){}if(!c||!c.token||!c.chat)return false;
+async function bkTg(blob,name,caption){let c=null;try{const d=await ((isBossApp()&&window.__dbRaw)||DB).doc('sk_cfg/tg').get();c=d.exists?d.data():null}catch(_){}if(!c||!c.token||!c.chat)return false;
   const fd=new FormData();fd.append('chat_id',c.chat);fd.append('caption',caption);fd.append('document',blob,name);
   try{const r=await fetch('https://api.telegram.org/bot'+c.token+'/sendDocument',{method:'POST',body:fd});return r.ok}catch(_){return false}}
 async function bkRun(manual){if(!DB||!IS_OWNER)return;if(manual)toast('💾 Собираю копию базы…');const B=await bkCollect(),n=Object.values(B.count).reduce((a,b)=>a+b,0);
   const blob=new Blob([JSON.stringify(B)],{type:'application/json'}),name=bkName(),sz=Math.round(blob.size/1024);
-  const sent=await bkTg(blob,name,'💾 Резервная копия SPS Group · '+n+' записей · '+sz+' КБ');
-  try{await DB.doc('sk_cfg/bk').set({ts:Date.now(),n,kb:sz,tg:sent})}catch(_){}localStorage.setItem('sps_bk_last',Date.now());
+  const sent=await bkTg(blob,name,'💾 Резервная копия SPS Group'+(B.all?' — ВСЕ ЦЕХА':' — '+shopName(SID))+' · '+n+' записей · '+sz+' КБ\n'+bkShopsText(B.shops));
+  try{await ((B.all&&window.__dbRaw)||DB).doc('sk_cfg/bk').set({ts:Date.now(),n,kb:sz,tg:sent,all:!!B.all,shops:B.shops||{}})}catch(_){}localStorage.setItem('sps_bk_last',Date.now());
   if(manual){try{const dl=await window.claude.use('downloads');await dl.save({filename:name,data:blob})}catch(_){}
     toast('💾 Копия готова: '+n+' записей'+(sent?' · отправлена в Telegram':' · Telegram не настроен — файл сохранён'))}
   return {n,sent}}
-async function bkAuto(){if(!DB||!IS_OWNER)return;if(Date.now()-num(localStorage.getItem('sps_bk_last'))<20*3600e3)return;
-  try{const d=await DB.doc('sk_cfg/bk').get();if(d.exists&&Date.now()-num(d.data().ts)<20*3600e3){localStorage.setItem('sps_bk_last',d.data().ts);return}}catch(_){return}
+async function bkAuto(){if(!DB||!IS_OWNER)return;if(window.__HEAD&&!window.__DEP)return;if(Date.now()-num(localStorage.getItem('sps_bk_last'))<20*3600e3)return;
+  try{const d=await ((isBossApp()&&window.__dbRaw)||DB).doc('sk_cfg/bk').get();if(d.exists&&Date.now()-num(d.data().ts)<20*3600e3){localStorage.setItem('sps_bk_last',d.data().ts);return}}catch(_){return}
   bkRun(false)}
 async function bkRestore(){const f=await new Promise(ok=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=()=>ok(i.files&&i.files[0]);i.click()});if(!f)return;
   let B;try{B=JSON.parse(await f.text())}catch(_){toast('Это не файл копии');return}if(!B||B.app!='SPS Group'||!B.data){toast('Это не файл копии SPS Group');return}
   const n=Object.values(B.count||{}).reduce((a,b)=>a+b,0);
-  skOpen('♻️ Восстановить из копии','<div class="skcalc">Копия от <b>'+esc(new Date(B.date).toLocaleString('ru-RU'))+'</b>, записей: <b>'+n+'</b>.<br>Удалённые записи вернутся, изменённые станут как в копии. Новые записи (сделанные после копии) <b>не удалятся</b>.</div><label>Для подтверждения напишите ДА<input id="fBkOk"></label>',
-    async()=>{if(skVal('fBkOk').trim().toUpperCase()!='ДА'){toast('Напишите ДА');return}$('skOk').disabled=true;let k=0;
-      try{for(const p in B.data)for(const id in B.data[p]){await DB.doc(p+'/'+id).set(B.data[p][id]);k++}$('mSk').classList.remove('show');audit('restore','Восстановление из копии','записей: '+k);toast('♻️ Восстановлено записей: '+k)}catch(e){toast('Остановлено на '+k+': '+(e&&e.message||''))}finally{$('skOk').disabled=false}},'♻️ Восстановить')}
-async function bkOpen(){let i=null;try{const d=await DB.doc('sk_cfg/bk').get();i=d.exists?d.data():null}catch(_){}
-  skOpen('💾 Резервная копия базы','<div class="skcalc">Каждый день, когда вы открываете программу, она сама делает копию всей базы (заказы, склад, клиенты, табель, цех) и отправляет файлом в ваш Telegram.<br><br>'+(i?'Последняя копия: <b>'+esc(new Date(i.ts).toLocaleString('ru-RU'))+'</b> · '+i.n+' записей · '+(i.tg?'✅ в Telegram':'⚠ Telegram не настроен'):'Копий ещё не было')+'</div>'+
+  skOpen('♻️ Восстановить из копии','<div class="skcalc">Копия от <b>'+esc(new Date(B.date).toLocaleString('ru-RU'))+'</b>, записей: <b>'+n+'</b>'+(B.all?' — <b>все цеха</b>':'')+'.<br>'+esc(bkShopsText(B.shops))+'<br>Удалённые записи вернутся, изменённые станут как в копии. Новые записи (сделанные после копии) <b>не удалятся</b>.</div><label>Для подтверждения напишите ДА<input id="fBkOk"></label>',
+    async()=>{if(skVal('fBkOk').trim().toUpperCase()!='ДА'){toast('Напишите ДА');return}let W=DB;if(B.all){if(!(isBossApp()&&window.__dbRaw)){toast('Копию всех цехов восстанавливает только руководитель');return}W=window.__dbRaw}else if((B.sid||'main')!=SID){toast('Это копия цеха «'+shopName(B.sid||'main')+'». Войдите в этот цех и восстановите там.');return}$('skOk').disabled=true;let k=0;
+      try{for(const p in B.data)for(const id in B.data[p]){await W.doc(p+'/'+id).set(B.data[p][id]);k++}$('mSk').classList.remove('show');audit('restore','Восстановление из копии','записей: '+k);toast('♻️ Восстановлено записей: '+k)}catch(e){toast('Остановлено на '+k+': '+(e&&e.message||''))}finally{$('skOk').disabled=false}},'♻️ Восстановить')}
+async function bkOpen(){let i=null;try{const d=await ((isBossApp()&&window.__dbRaw)||DB).doc('sk_cfg/bk').get();i=d.exists?d.data():null}catch(_){}
+  skOpen('💾 Резервная копия базы','<div class="skcalc">Каждый день, когда вы открываете программу, она сама делает копию '+(isBossApp()&&window.__dbRaw?'<b>всех цехов</b> одним файлом (заказы, склад, касса, клиенты, табель каждого цеха, хранилище и передачи)':'базы этого цеха')+' и отправляет файлом в Telegram.<br><br>'+(i?'Последняя копия: <b>'+esc(new Date(i.ts).toLocaleString('ru-RU'))+'</b> · '+i.n+' записей · '+(i.tg?'✅ в Telegram':'⚠ Telegram не настроен')+(i.shops?'<br>'+esc(bkShopsText(i.shops)):''):'Копий ещё не было')+'</div>'+
     '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"><button class="chip" id="bkTgB">🔔 Подключить Telegram</button><button class="chip" id="bkRe">♻️ Восстановить из файла копии…</button></div>',()=>{$('mSk').classList.remove('show');bkRun(true)},'💾 Сделать копию сейчас');
   setTimeout(()=>{const b=$('bkRe');if(b)b.onclick=()=>bkRestore();const t=$('bkTgB');if(t)t.onclick=()=>geoTgForm()},50)}
 document.addEventListener('click',e=>{if(e.target.closest('#bkBtn')){drawer(false);bkOpen()}});
