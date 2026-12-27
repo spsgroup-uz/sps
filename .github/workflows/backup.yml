@@ -1,0 +1,22 @@
+name: Night backup
+on:
+  schedule:
+    - cron: '0 19 * * *'   # 00:00 по Ташкенту (UTC+5)
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install
+        run: npm install --no-save --no-audit --no-fund firebase-admin@12
+      - name: Backup to Telegram
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node .github/backup/backup.mjs
