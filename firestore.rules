@@ -9,18 +9,22 @@ service cloud.firestore {
     // Цех сотрудника: записан руководителем в sk_cfg/roles как «uid@sid»; если записи нет — главный цех
     // Отдельные базы включает руководитель кнопкой в «Цеха» (sk_cfg/shops, поле split). Пока выключено — все в главном цехе
     function split() { return exists(/databases/$(database)/documents/sk_cfg/shops) && get(/databases/$(database)/documents/sk_cfg/shops).data.get('split', false) == true; }
-    function sid() { return split() ? roles().get(request.auth.uid + '@sid', 'main') : 'main'; }
+    function sid() { return split() ? roles().get(request.auth.uid + '@sid', get(/databases/$(database)/documents/people/$(request.auth.uid)).data.get('sid', 'main')) : 'main'; }
     function mstaff() { return staff() && sid() == 'main'; }
     function inShop(s) { return staff() && sid() == s; }
     function head(s) { return inShop(s) && get(/databases/$(database)/documents/sk_cfg/shops).data.get('h_' + s, '') == request.auth.uid; }
     function role(x) { return staff() && (roles().get(request.auth.uid, '') == x || roles().get(request.auth.uid + '@r2', '') == x); }
+    // Роли, которые начальник цеха дал своим сотрудникам (хранятся в папке цеха)
+    function srole(s, x) { return exists(/databases/$(database)/documents/shops/$(s)/sk_cfg/sroles) && (get(/databases/$(database)/documents/shops/$(s)/sk_cfg/sroles).data.get(request.auth.uid, '') == x || get(/databases/$(database)/documents/shops/$(s)/sk_cfg/sroles).data.get(request.auth.uid + '@r2', '') == x); }
     function buh() { return mstaff() && roles().get(request.auth.uid, '') == 'buh'; }
 
     // Руководитель и бухгалтер главного цеха видят и меняют всё (все цеха)
     match /{document=**} { allow read, write: if owner() || buh(); }
 
     // ---------- ОБЩЕЕ ДЛЯ ВСЕХ ЦЕХОВ ----------
-    match /people/{u}   { allow read: if staff(); }
+    // Начальник цеха сам заводит вход сотруднику, но только в свой цех (поле sid = его цех). Менять и удалять может только руководитель
+    match /people/{u}   { allow read: if staff();
+                          allow create: if staff() && request.resource.data.get('sid', '') != '' && head(request.resource.data.sid) && request.resource.data.mkBy == request.auth.uid; }
     // Публичная страница заказа для клиента: только чтение одного документа по секретной ссылке
     match /zak/{d}      { allow get: if true; allow create, update: if staff(); }
     // Журнал ошибок: любой вошедший пишет запись о сбое (не больше 2 КБ), читает и чистит только руководитель
@@ -81,11 +85,11 @@ service cloud.firestore {
                             allow read: if inShop(s) && (resource.data.by == request.auth.uid || resource.data.seller == request.auth.uid);
                             allow update: if inShop(s) && resource.data.by == request.auth.uid && request.resource.data.by == request.auth.uid; }
       match /orders/{d}   { allow create: if inShop(s) && request.resource.data.by == request.auth.uid;
-                            allow read: if inShop(s) && (resource.data.by == request.auth.uid || role('cash'));
-                            allow update: if inShop(s) && ((resource.data.by == request.auth.uid && request.resource.data.by == request.auth.uid) || role('cash'));
+                            allow read: if inShop(s) && (resource.data.by == request.auth.uid || (role('cash') || srole(s, 'cash')));
+                            allow update: if inShop(s) && ((resource.data.by == request.auth.uid && request.resource.data.by == request.auth.uid) || (role('cash') || srole(s, 'cash')));
                             allow delete: if inShop(s) && resource.data.by == request.auth.uid; }
       match /sk_moves/{d} { allow create: if inShop(s) && request.resource.data.by == request.auth.uid;
-                            allow read: if inShop(s) && (resource.data.by == request.auth.uid || role('sklad'));
+                            allow read: if inShop(s) && (resource.data.by == request.auth.uid || (role('sklad') || srole(s, 'sklad')));
                             allow update: if inShop(s) && resource.data.by == request.auth.uid && request.resource.data.by == request.auth.uid;
                             allow delete: if inShop(s) && resource.data.by == request.auth.uid; }
       match /staff/{u}           { allow read, write: if me(u) && inShop(s); }
