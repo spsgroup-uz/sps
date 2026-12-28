@@ -2030,9 +2030,10 @@ const TILE={tile350:35,tile200:20,mont:35,kaskad:35,superm:35,monkr:35};
 const STEPS=[20,25,30,35,40];
 function tileName(l){ if(isTile(l)&&/\(шаг \d+([.,]\d+)?\)/.test(l.name)&&num(l.step)) l.name=l.name.replace(/\(шаг \d+([.,]\d+)?\)/,'(шаг '+fmt(num(l.step)*10)+')') }
 function isTile(l){return !!TILE[l.icon]}
-function tileFix(l){ if(isTile(l)){ if(l.step==null) l.step=String(TILE[l.icon]); if(l.extra==null) l.extra='3'; } }
+function tileFix(l){ if(isTile(l)){ if(l.step==null) l.step=String(TILE[l.icon]); if(l.extra==null) l.extra='0'; } }
 function tileSteps(l){const st=num(l.step);return st&&num(l.len)?Math.floor(num(l.len)*100/st+1e-6)+1:0}
-function realLen(l){return isTile(l)?num(l.len)+tileSteps(l)*num(l.extra)/100:num(l.len)}
+// запас на шаг черепицы (раньше +3 см на каждый шаг) убран по решению руководителя: длина листа считается ровно как вписана
+function realLen(l){return num(l.len)}
 function plainMeters(l){return num(l.len)*num(l.qty)*noteNum(l)}
 function meters(l){return realLen(l)*num(l.qty)*noteNum(l)}
 // ---------- тунукабонд: расчёт кассет ----------
@@ -2229,7 +2230,7 @@ $('bClear').onclick=()=>{if(!order.length)return;ask('Очистить зака�
 function buildSheet(){
   const h=readHead();
   let rows=order.map((l,i)=>{
-    let size=(l.unit=='face'?'<span style="font-weight:normal;font-size:13px">'+esc(faceText(l))+'</span>':l.unit=='m'?(fmt(num(l.len))+' м × '+fmt(num(l.qty))+' шт'+(isTile(l)?'<div class="rz" style="font-weight:normal">с расходом: '+fmt(realLen(l))+' м<br>('+tileSteps(l)+' шаг. × '+fmt(num(l.extra))+' см)</div>':'')):(fmt(num(l.qty))+(l.unit=='kg'?' кг':' шт')))+(cutPlan(l)?'<div class="rz" style="font-weight:bold;font-size:14px">'+esc(cutText(l).replace('✂ ',''))+'</div>':'');
+    let size=(l.unit=='face'?'<span style="font-weight:normal;font-size:13px">'+esc(faceText(l))+'</span>':l.unit=='m'?(fmt(num(l.len))+' м × '+fmt(num(l.qty))+' шт'+''):(fmt(num(l.qty))+(l.unit=='kg'?' кг':' шт')))+(cutPlan(l)?'<div class="rz" style="font-weight:bold;font-size:14px">'+esc(cutText(l).replace('✂ ',''))+'</div>':'');
     {const c=cutPlan(l);if(c&&!c.pieces&&!isTile(l))size='<div style="font-size:22px;font-weight:800">'+partsText(c)+'</div><div style="font-size:16px;font-weight:700;margin-top:2px">÷ '+c.div+'</div>'}
     const tot=l.unit=='face'?(faceCalc(l)?fmt(Math.round(faceCalc(l).metal*100)/100)+' м² мет.':''):l.unit=='m'?fmt(meters(l))+' м':'';
     return '<tr><td class="c">'+(i+1)+'</td><td class="ppc">'+(nSeg(l)?'<div class="pp">'+profSvg(l.icon,l.seg,true,linePs(l))+'</div>':isPlain(l)?'':svg(l.icon))+'</td><td class="nm">'+esc(l.name)+(segText(l)?'<div class="rz">Развёртка: '+fmt(razv(l))+' см<br>'+esc(segText(l).split(' = ')[0])+'<br><b style="color:#dc2626">Краска: '+(linePs(l)==1?'сверху ⬆':'снизу ⬇')+'</b></div>':'')+'</td><td class="big">'+size+'</td><td class="c big">'+(l.note?'('+esc(l.note)+')':'')+'</td><td class="c">'+tot+'</td></tr>';
