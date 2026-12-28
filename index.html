@@ -1001,7 +1001,6 @@ header{padding-top:calc(12px + env(safe-area-inset-top,0px))!important}html.apk 
     <div id="ordList"></div>
     <div class="card hdr" style="grid-template-columns:1fr">
       <label>Примечание к заказу<input id="hNote" placeholder="например: срок, адрес"></label>
-      <label>Откуда заказ<select id="hSrc"><option value="">Обычный (клиент пришёл сам)</option><option>Аукцион</option><option>Интернет-магазин</option><option>Instagram</option><option>Мастер (усто)</option></select></label>
     </div>
     <div class="card sum" id="sumBox"></div>
   </section>
@@ -1012,6 +1011,7 @@ header{padding-top:calc(12px + env(safe-area-inset-top,0px))!important}html.apk 
       <label style="grid-column:1/-1;position:relative">Толщина / цвет<input id="cColor" style="padding-right:44px"><b id="cColorDd" style="position:absolute;right:12px;bottom:11px;font-size:20px;color:var(--mut);cursor:pointer" hidden>▾</b></label>
       <details id="cliCoils" class="coilsel" style="grid-column:1/-1" hidden></details>
       <label>Дата<span style="display:flex;gap:4px"><input id="cDate" style="flex:1;min-width:0"><button type="button" data-today="cDate" style="padding:4px 8px;font-size:12px;white-space:nowrap">📅 Сегодня</button></span></label>
+      <label>Откуда заказ<select id="hSrc"><option value="">Обычный (клиент пришёл сам)</option><option>Аукцион</option><option>Интернет-магазин</option><option>Instagram</option><option>Мастер (усто)</option></select></label>
     </div>
     <details class="card cliroom" id="cliRoomBox" open><summary>📐 Размеры клиента → расчёт деталей</summary><div class="rw2" id="cliDes" style="margin:8px 0"></div><div id="cliRoom"></div></details>
     <button class="card godes" data-ai="ord">📷 Заказ по фото тетради — ИИ сам заполнит строки <b>›</b></button>
