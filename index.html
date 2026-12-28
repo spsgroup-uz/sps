@@ -551,6 +551,10 @@ input:focus,select:focus,textarea:focus{outline:none;box-shadow:0 0 0 3px rgba(9
 .shv .sign{margin-top:28px;display:flex;justify-content:space-between;font-size:14px}
 .shv{background:#fff;color:#000;padding:36px 40px;font-family:Arial,sans-serif;width:794px;box-sizing:border-box;transform-origin:0 0}
 .shvw{overflow:hidden;border:1px solid var(--line);border-radius:10px;margin:8px 0 4px;background:#fff}.shvw+.shvw{margin-top:10px}.lo .shvbox{flex-basis:100%;width:100%}
+/* журнал на телефоне: текст заказа во всю ширину, кнопки — строкой ниже (раньше текст сжимался в узкий столбик) */
+.lo .b{flex:1 1 300px}
+.lo .pay{background:#dcfce7;color:#047857}.lo .pay[style*="background"]{color:#fff}
+@media(max-width:820px){.lo .b{flex:1 1 100%}.lo{gap:6px}.lo button,.lo .pay{padding:7px 9px;font-size:13px}}
 #shvFull{position:fixed;inset:0;z-index:9999;background:#0f172a;display:flex;flex-direction:column}
 #shvFull .shf-bar{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top,0px));color:#fff;background:#1e1b4b}html.apk #shvFull .shf-bar{padding-top:calc(10px + max(env(safe-area-inset-top,0px),34px))}#shvFull .shf-bar [data-shx]{background:#dc2626;color:#fff;min-width:52px}
 #shvFull .shf-bar b{flex:1;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
