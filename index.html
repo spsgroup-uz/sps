@@ -1001,6 +1001,7 @@ header{padding-top:calc(12px + env(safe-area-inset-top,0px))!important}html.apk 
     <div id="ordList"></div>
     <div class="card hdr" style="grid-template-columns:1fr">
       <label>Примечание к заказу<input id="hNote" placeholder="например: срок, адрес"></label>
+      <label>Откуда заказ<select id="hSrc"><option value="">Обычный (клиент пришёл сам)</option><option>Аукцион</option><option>Интернет-магазин</option><option>Instagram</option><option>Мастер (усто)</option></select></label>
     </div>
     <div class="card sum" id="sumBox"></div>
   </section>
@@ -1120,6 +1121,7 @@ header{padding-top:calc(12px + env(safe-area-inset-top,0px))!important}html.apk 
       <div class="lgf">
         <label>Период<select id="fPer"><option value="m0">Этот месяц</option><option value="m1">Прошлый месяц</option><option value="y">Этот год</option><option value="all">Всё время</option></select></label><label>Раздел<select id="fMode"><option value="all">Кровля + Тунукабонд</option><option value="cur">Только текущий раздел</option></select></label>
         <label>Цвет<select id="fCol"><option value="">Все цвета</option></select></label>
+        <label>Откуда<select id="fSrc"><option value="">Все заказы</option><option value="-">Обычные</option><option>Аукцион</option><option>Интернет-магазин</option><option>Instagram</option><option>Мастер (усто)</option></select></label>
         <label class="own-only">Кто<select id="fUsr"><option value="*">Все</option></select></label>
       </div>
       <div class="rw2 own-only" id="logWho" style="margin-top:8px;flex-wrap:wrap;gap:6px"></div>
@@ -2163,6 +2165,8 @@ const HF=['hClient','hPhone','hColor','hDate','hNote'];
 function readHead(){if(window.__RH)return window.__RH;const o={};HF.forEach(k=>o[k]=$(k).value);return o}
 function today(){const d=new Date();return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear()}
 if(head) HF.forEach(k=>{if(head[k]!=null)$(k).value=head[k]});
+function srcSet(v){const e=$('hSrc');if(!e)return;if(v&&![...e.options].some(o=>o.value==v)){const o=document.createElement('option');o.textContent=v;e.appendChild(o)}e.value=v||'';store.set('rz_src',v||'')}
+try{srcSet(store.get('rz_src',''))}catch(_){}document.addEventListener('change',e=>{if(e.target.id=='hSrc')store.set('rz_src',e.target.value);if(e.target.id=='fSrc')renderLog()});
 if(!$('hDate').value) $('hDate').value=today();document.addEventListener('click',e=>{const b=e.target.closest('[data-today]');if(!b)return;const v=today();['hDate','cDate'].forEach(i=>{const x=$(i);if(x){x.value=v;x.dispatchEvent(new Event('input',{bubbles:true}));x.dispatchEvent(new Event('change',{bubbles:true}))}});try{toast('Дата: '+v)}catch(_){}});
 HF.forEach(k=>$(k).addEventListener('input',save));
 
@@ -2215,7 +2219,7 @@ $('bCopy').onclick=async()=>{
   if(!order.length){toast('Заказ пуст');return}
   try{await navigator.clipboard.writeText(curTab=='cli'?cliText():orderText());toast('Текст заказа скопирован')}catch(e){toast('Не удалось скопировать')}
 };
-$('bClear').onclick=()=>{if(!order.length)return;ask('Очистить заказ?','Все строки будут удалены. Каталог и сохранённые заказы останутся.',()=>{order=[];curId=null;store.set('rz_cur',null);PRICES={};store.set('rz_prices',{});['cliPre','cliDisc','cliDel'].forEach(k=>{$(k).value='';});PRE_M='';store.set('rz_prem','');pmRender();store.set('rz_pre','');store.set('rz_disc','');store.set('rz_del','');['hClient','hPhone','hNote'].forEach(k=>$(k).value='');$('hDate').value=today();save();renderOrd();renderCat();badge()})};
+$('bClear').onclick=()=>{if(!order.length)return;ask('Очистить заказ?','Все строки будут удалены. Каталог и сохранённые заказы останутся.',()=>{order=[];curId=null;store.set('rz_cur',null);PRICES={};store.set('rz_prices',{});['cliPre','cliDisc','cliDel'].forEach(k=>{$(k).value='';});PRE_M='';store.set('rz_prem','');pmRender();store.set('rz_pre','');store.set('rz_disc','');store.set('rz_del','');srcSet('');['hClient','hPhone','hNote'].forEach(k=>$(k).value='');$('hDate').value=today();save();renderOrd();renderCat();badge()})};
 
 // ---------- печать (PDF) ----------
 function buildSheet(){
@@ -2609,7 +2613,7 @@ function openSaved(o,then){if(!permOk('edit')){try{shvFull(o)}catch(_){}toast('�
     const go=()=>{order=JSON.parse(JSON.stringify(o.lines||[]));
       DRAW=o.drawing||'';store.set('rz_draw',DRAW); if(o.room){ROOM=JSON.parse(JSON.stringify(o.room));roomSave()}
       const k=o.cli||{}; $('cliPre').value=k.pre||'';PRE_M=k.preM||'';store.set('rz_prem',PRE_M);pmRender();$('cliDisc').value=k.disc||'';$('cliDel').value=k.del||'';store.set('rz_pre',$('cliPre').value);store.set('rz_disc',$('cliDisc').value);store.set('rz_del',$('cliDel').value);
-      if(k.gp!=null){GP=k.gp;store.set('rz_gp',GP)} if(k.gs!=null){GS=k.gs;store.set('rz_gs',GS)} if(k.prices){Object.assign(PRICES,k.prices);store.set('rz_prices',PRICES)}$('hClient').value=o.client||'';$('hPhone').value=o.phone||'';$('hColor').value=o.color||'';$('hDate').value=o.date||'';$('hNote').value=o.note||'';
+      if(k.gp!=null){GP=k.gp;store.set('rz_gp',GP)} if(k.gs!=null){GS=k.gs;store.set('rz_gs',GS)} if(k.prices){Object.assign(PRICES,k.prices);store.set('rz_prices',PRICES)}$('hClient').value=o.client||'';$('hPhone').value=o.phone||'';$('hColor').value=o.color||'';$('hDate').value=o.date||'';$('hNote').value=o.note||'';srcSet(o.src||'');
       curId=o.id;ordCur=o._col;store.set('rz_cur',curId);store.set('rz_curcol',ordCur);save();renderPick();renderCat();renderOrd();badge();const tt=o.total?'cli':'ord';if(tt=='cli')renderCli();tab(tt);toast('Заказ открыт — можно изменить и сохранить');if(then)setTimeout(then,200)};
     if(order.length&&curId!=o.id) ask('Открыть этот заказ?','Текущий несохранённый заказ на экране будет заменён.',go); else go();}
 function shvFull(o){let f=$('shvFull');if(!f){f=document.createElement('div');f.id='shvFull';document.body.appendChild(f)}
@@ -2943,7 +2947,7 @@ function pubBal(){if(!IS_OWNER||!DB)return;setTimeout(()=>{try{pubCoils()}catch(
 function snapshotOrder(){
   const h=readHead(),S=summary();
   const fams=new Set(order.map(famOf));
-  return {mode:fams.size>1?'mix':(fams.size?[...fams][0]:MODE),ts:Date.now(),date:h.hDate,client:h.hClient,phone:h.hPhone,color:h.hColor,note:h.hNote,
+  return {mode:fams.size>1?'mix':(fams.size?[...fams][0]:MODE),ts:Date.now(),date:h.hDate,client:h.hClient,phone:h.hPhone,color:h.hColor,note:h.hNote,src:($('hSrc')&&$('hSrc').value)||'',
     cli:{pre:$('cliPre').value,preM:PRE_M,disc:$('cliDisc').value,del:$('cliDel').value,gp:GP,gs:GS,gp2:grpOtherPrice(),gpm:MODE,prices:Object.fromEntries(order.map(l=>[l.itemId,PRICES[l.itemId]]).filter(x=>x[1]!=null))},
     drawing:DRAW&&DRAW.length<180000?DRAW:'',
     room:JSON.parse(JSON.stringify(ROOM)),
@@ -3220,7 +3224,8 @@ function renderLog(){
   const cols=[...new Set(mine.map(o=>colKey(o.color)))].sort();
   const fc=$('fCol').value; $('fCol').innerHTML='<option value="">Все цвета</option>'+cols.map(c=>'<option'+(c==fc?' selected':'')+'>'+esc(c)+'</option>').join('');
   const qq=($('logQ')&&$('logQ').value||'').trim().toLowerCase(),qd=qq.replace(/\D/g,'');
-  const list0=mine.filter(o=>inPeriod(o,$('fPer').value)&&(!fc||colKey(o.color)==fc)&&(!qq||[o.client,o.color,o.note,o.date].join(' ').toLowerCase().includes(qq)||(qd.length>=3&&String(o.phone||'').replace(/\D/g,'').includes(qd))));
+  const fs=$('fSrc')?$('fSrc').value:'';
+  const list0=mine.filter(o=>inPeriod(o,$('fPer').value)&&(!fc||colKey(o.color)==fc)&&(!fs||(fs=='-'?!o.src:o.src==fs))&&(!qq||[o.client,o.color,o.note,o.date,o.src].join(' ').toLowerCase().includes(qq)||(qd.length>=3&&String(o.phone||'').replace(/\D/g,'').includes(qd))));
   if($('logSt')){const cnt=i=>list0.filter(o=>oSt(o)==i).length,work=list0.filter(o=>oSf(o)<ST_DONE).length;
     $('logSt').innerHTML=[['*','Все · '+list0.length],['w','⏳ В работе · '+work],...STAGES.map((x,i)=>[String(i),x[0]+' '+x[1]+' · '+cnt(i)])].map(([k,t])=>'<button class="chip'+(LOG_ST==k?' on':'')+'" data-lst="'+k+'">'+t+'</button>').join('')}
   const list=list0.filter(o=>LOG_ST=='*'||(LOG_ST=='w'?oSf(o)<ST_DONE:oSt(o)==+LOG_ST));
@@ -3229,6 +3234,7 @@ function renderLog(){
   list.forEach(o=>{const k=colKey(o.color),g=by[k]||(by[k]={n:0,area:0,stripM:0,met:{},pcs:{},kg:{}});g.n++;g.area+=o.sum&&o.sum.area||0;g.stripM+=o.sum&&o.sum.stripM||0;addMap(g.met,o.sum&&o.sum.met);addMap(g.pcs,o.sum&&o.sum.pcs);addMap(g.kg,o.sum&&o.sum.kg)});
   const tm=list.reduce((a,o)=>a+(o.total||0),0);
   let h='<h4>Расход материала за период</h4>'+(tm?'<div class="cli-tot" style="border-radius:9px;padding:8px 10px;margin-bottom:8px"><span>Сумма заказов</span><b>'+money(tm)+' сум</b></div>':'');
+  {const G={};list.forEach(o=>{const k=o.src||'Обычные';(G[k]=G[k]||{n:0,t:0}).n++;G[k].t+=o.total||0});const K=Object.keys(G);if(K.some(k=>k!='Обычные'))h+='<div style="font-size:13px;margin-bottom:8px"><b>Откуда заказы:</b> '+K.sort((a,b)=>G[b].t-G[a].t).map(k=>esc(k)+' — '+G[k].n+' · '+money(G[k].t)+' сум').join(' · ')+'</div>'}
   const ks=Object.keys(by);
   if(!ks.length) h+='<div class="empty" style="padding:14px">Нет сохранённых заказов за этот период.</div>';
   else{ h+='<table>'; ks.sort().forEach(k=>{const g=by[k];
@@ -7107,7 +7113,7 @@ function clForm(x){x=x||{};const t=clType(x),mn=mstOf({client:'усто '+String
 document.addEventListener('change',e=>{if(e.target.id=='fCy'){const l=$('fCpctL');if(l)l.style.display=e.target.value=='usto'?'':'none'}
   if(e.target.id=='hClient'){const v=e.target.value.trim().toLowerCase();if(!v||$('hPhone').value.trim())return;const x=clBase().find(c=>(c.name||'').toLowerCase()==v);if(x&&x.phone){$('hPhone').value=x.phone;try{save()}catch(_){}toast('📇 Телефон клиента подставлен')}}});
 document.addEventListener('click',e=>{if(e.target.id=='fClHere'){if(!navigator.geolocation){toast('Геолокация недоступна');return}toast('Определяю место…');navigator.geolocation.getCurrentPosition(p=>{$('fCl').value='https://maps.google.com/?q='+p.coords.latitude.toFixed(6)+','+p.coords.longitude.toFixed(6);toast('📍 Место записано')},()=>toast('Не удалось — разрешите геолокацию'),{enableHighAccuracy:true,timeout:15000})}});
-function clNewOrder(x,force){const go=()=>{order=[];curId=null;store.set('rz_cur',null);PRICES={};store.set('rz_prices',{});['cliPre','cliDisc','cliDel'].forEach(k=>{if($(k))$(k).value=''});store.set('rz_pre','');store.set('rz_disc','');store.set('rz_del','');
+function clNewOrder(x,force){const go=()=>{order=[];curId=null;store.set('rz_cur',null);PRICES={};store.set('rz_prices',{});['cliPre','cliDisc','cliDel'].forEach(k=>{if($(k))$(k).value=''});store.set('rz_pre','');store.set('rz_disc','');store.set('rz_del','');srcSet('');
     $('hClient').value=x.name||'';$('hPhone').value=x.phone||'';$('hNote').value='';$('hDate').value=today();save();renderOrd();renderCat();badge();$('tCat').click();toast('🧾 Новый заказ: '+(x.name||''))};
   if(order.length&&!force)ask('Новый заказ для «'+(x.name||'')+'»?','Текущие строки в работе будут очищены. Сохранённые заказы в журнале останутся.',go);else go()}
 // старые долги (из тетради / Excel) — хранятся у клиента: od (сумма), odDate, odPay (оплаты)
