@@ -3665,6 +3665,8 @@ async function meMark(f){const msg=$('meMsg');if(!DB||!UID){msg.textContent='О�
   const k=meKey(),r={...(meRec()||{})};r[f]=nowT();r[f+'Ts']=Date.now();r[f+'D']=d;r[f+'Acc']=acc;
   try{await DB.doc('um/'+UID+'/tk/'+k).set(r);TK[UID]={...(TK[UID]||{}),[k]:r};renderMe();msg.innerHTML='<b style="color:#16a34a">✓ Записано: '+(f=='in'?'пришёл':'ушёл')+' в '+r[f]+'</b>'}
   catch(_){msg.innerHTML='<b style="color:#dc2626">Не сохранилось.</b> У вас нет права записи — скажите руководителю.'}}
+// программа снова на экране (телефон разблокирован, вернулись в программу) и прихода за сегодня ещё нет — отмечаем сами, как при открытии
+let AM_T=0;document.addEventListener('visibilitychange',()=>{try{if(document.hidden||IS_OWNER||!UID||!DB)return;const h=new Date().getHours();if(h<5||h>=19)return;if(Date.now()-AM_T<120000)return;const r=meRec()||{};if(r.in||r.rep)return;AM_T=Date.now();autoMark()}catch(_){}});
 let ME_POS=null;
 function askPos(){ME_POS=getPos();ME_POS.catch(()=>{});return ME_POS}
 async function autoMark(){askPos();if(!UID||!DB)return;watchTk(UID);
