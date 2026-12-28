@@ -3247,7 +3247,7 @@ function renderLog(){
   $('logSum').innerHTML=h;
   $('logCnt').textContent=list.length?'('+list.length+')':'';
   setTimeout(()=>document.querySelectorAll('#logList .shvbox').forEach(shvFit),0);
-  $('logList').innerHTML=list.map(o=>'<div class="card lo" data-o="'+o.id+'"><div class="b"><b>'+esc(o.date||'')+' · '+esc(o.client||'без имени')+'</b>'+(o.paper?' <span class="who" style="background:#fef3c7;color:#92400e">📝 с бумаги</span>':'')+(IS_OWNER&&o._by?'<span class="who">👤 '+esc(((TW.list||[]).find(x=>x.uid==o._by)||{}).name||uName(o._by))+'</span>':'')+(o.id==curId?' <span class="cur">● открыт</span>':'')+(o.inLine===false?' <span class="who" style="background:#fef3c7;color:#92400e">⏳ Ожидание</span>':'')+
+  $('logList').innerHTML=list.map(o=>'<div class="card lo" data-o="'+o.id+'"><div class="b"><b>'+esc(o.date||'')+' · '+esc(o.client||'без имени')+'</b>'+(o.paper?' <span class="who" style="background:#fef3c7;color:#92400e">📝 с бумаги</span>':'')+(IS_OWNER&&o._by?'<span class="who">👤 '+esc(((TW.list||[]).find(x=>x.uid==o._by)||{}).name||uName(o._by))+'</span>':'')+(o.id==curId?' <span class="cur">● открыт</span>':'')+(o.inLine===false?' <span class="who" style="background:#fef3c7;color:#92400e">⏳ Ожидание</span>':'')+(o.skMiss?' <span class="who" style="background:#fee2e2;color:#b91c1c">⚠ металл не списан</span>':'')+
     '<div>'+esc(o.color||'')+(o.phone?' · '+esc(o.phone):'')+'</div><div>Строк: '+(o.lines||[]).length+(o.total?' · <b style="color:var(--ink)">'+money(o.total)+' сум</b>':'')+(o.sum&&o.sum.area?' · металл '+fmt(o.sum.area)+' м²':'')+'</div>'+(o.total?(oDebt(o)>0?'<div class="dbt">долг '+money(oDebt(o))+' сум</div>':'<div class="pd">оплачено ✓</div>'):'')+'</div>'+
     (o.total&&oDebt(o)>0?'<button class="pay" data-pay="'+o.id+'">+ Оплата</button><button class="pay" data-rem="'+o.id+'" style="background:#0284c7">📩 Напомнить</button>':'')+'<button class="pay" data-zak="'+o.id+'" style="background:#7c3aed">🔗 Клиенту</button>'+(o.inLine===false?'<div class="stw" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="font-size:13px;color:#92400e">Цех заказ ещё не видит</span><button class="pay" data-line="'+o.id+'" style="background:#16a34a">🚀 В линию</button></div>':'<div class="stw">'+stHtml(o)+'</div>')+'<button data-shv>'+(SHV_OPEN==o.id?'▲ Лист':'📄 Лист')+'</button>'+(SHV_OPEN==o.id?'<button data-shf>⛶ Весь экран</button>':'')+'<button data-open>Открыть</button>'+(canDel(o)?'<button class="x" data-del>✕</button>':'')+(SHV_OPEN==o.id?'<div class="shvbox">'+savedSheets(o)+'</div>':'')+'</div>').join('')||(DB?'':'');
 }
@@ -3543,8 +3543,15 @@ function orderNeed(){const r=[];const h=readHead();
     for(const k in S.met)r.push({label:k,qty:Math.round(S.met[k]*100)/100,u:'м',coil:true});}
   const S2=summary();for(const k in S2.kg)r.push({label:k,qty:S2.kg[k],u:'кг'});for(const k in S2.pcs)r.push({label:k,qty:S2.pcs[k],u:'шт'});
   return r}
-function guessItem(row){const col=(readHead().hColor||'');const th=(col.match(/\d[.,]\d+/)||[''])[0].replace(',','.');
-  if(row.coil){const hap=/хап/i.test(col);return SK_ITEMS.find(i=>i.kind=='coil'&&String(num(i.t))==String(num(th))&&col.includes((i.col||'').split(' ').slice(0,2).join(' '))&&!!i.hap==hap)||SK_ITEMS.find(i=>i.kind=='coil'&&String(num(i.t))==String(num(th)))}
+// цвет рулона из текста: толщина, код RAL, оцинковка, хапёр
+function coilKey(txt,hapFlag){const t=String(txt||'').toLowerCase().replace(/ё/g,'е'),th=(t.match(/\d[.,]\d+/)||[''])[0],rest=th?t.replace(th,' '):t;
+  return {th:th?num(th.replace(',','.')):0,ral:(rest.match(/(?:^|\D)(\d{4})(?!\d)/)||['',''])[1],zn:/цинк|оцинк|zn/.test(t),hap:!!hapFlag||/хап|хоп|xap|hap/.test(t)}}
+// рулон для списания: только та же толщина, тот же цвет и тот же вид (хапёр или нет). Нет такого — ничего не списываем
+function coilFor(colText){const c=coilKey(colText);if(!c.th||(!c.ral&&!c.zn))return null;
+  const L=SK_ITEMS.filter(i=>{if(i.kind!='coil'||Math.abs(num(i.t)-c.th)>0.001)return false;const k=coilKey(i.col,i.hap);return (c.ral?k.ral==c.ral:(k.zn&&!k.ral))&&k.hap==c.hap});
+  if(L.length<2)return L[0]||null;return L.find(i=>!num(i.w)||num(i.w)==1.25)||L[0]}
+function guessItem(row){
+  if(row.coil)return coilFor(readHead().hColor||'');
   return SK_ITEMS.find(i=>i.kind!='coil'&&row.label.toLowerCase().includes(String(i.name).toLowerCase().split(' ')[0]))}
 async function skOrderForm(force){const need=orderNeed();if(!order.length||!need.length){toast('В заказе нечего списывать');return}
   if(!force){ if(!curId) await saveOrder(true);
@@ -3591,7 +3598,10 @@ async function skSync(oid){ if(!DB||!oid) return 0;
   const h=readHead(); let n=0, miss=[];
   for(const r of orderNeed()){ const it=guessItem(r); if(!it){miss.push(r.label);continue}
     await skAddMove(it.id,-r.qty,'Заказ: '+(h.hClient||'')+' '+h.hDate+(MODE=='tun'?' (тунукабонд)':' (кровля)'),{type:'order',order:oid,mode:MODE,odate:h.hDate},mcol); n++ }
-  if(miss.length) setTimeout(()=>toast('Нет на складе: '+miss.slice(0,3).join(', ')+(miss.length>3?'…':'')),1800);
+  const cm=orderNeed().some(r=>r.coil&&!guessItem(r)),o0=saved.find(o=>o.id==oid);
+  if(!!(o0&&o0.skMiss)!=cm){try{await DB.doc((ordCur||ordCol())+'/'+oid).update({skMiss:cm})}catch(_){}}
+  if(cm) setTimeout(()=>toast('⚠ Металл не списан: на складе нет рулона «'+(h.hColor||'цвет не указан')+'». Заведите рулон этого цвета или спишите вручную'),1800);
+  else if(miss.length) setTimeout(()=>toast('Нет на складе: '+miss.slice(0,3).join(', ')+(miss.length>3?'…':'')),1800);
   return n }
 // ---------- табель рабочих (видит только руководитель) ----------
 let TB_OPEN='',TB_SEG=store.get('rz_tseg','day'),TW_OK=false,TW={list:[],start:'08:00',geo:null},TD={},TK={},TB_DAY=new Date(),TB_MON=new Date(),TB_ON=false;
