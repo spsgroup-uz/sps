@@ -1277,7 +1277,7 @@ const aiSample={async json(prompt,opt){await appCheckOn();if(!RECAPTCHA_SITE_KEY
   for(const m of order){if(dead.has(m))continue;try{const model=getGenerativeModel(ai,{model:m,generationConfig:{responseMimeType:'application/json',temperature:0.1,...(/2\.5/.test(m)?{thinkingConfig:{thinkingBudget:0}}:{})}});
       const r=await Promise.race([model.generateContent({contents:[{role:'user',parts}]}),new Promise((_,no)=>setTimeout(()=>no(new Error('[503] timeout high demand')),25000))]);let t=r.response.text().trim().replace(/^```(?:json)?\s*/,'').replace(/```\s*$/,'');if(!(opt&&opt.models))window.__AI_MODEL=m;window.__AI_BK=bk;return JSON.parse(t)}
     catch(e){last=e;const s=String(e&&e.message||e);if(bk=='vx'){if(VX_OFF_RE.test(s)){window.__VX_OFF=1;break}continue}if(/\[429|quota|RESOURCE_EXHAUSTED|not found|404|is not supported|unknown model/i.test(s))dead.add(m);if(/not found|404|is not supported|unknown model|\[50[03]|\[429|high demand|overloaded|unavailable|RESOURCE_EXHAUSTED/i.test(s))continue;throw e}}
-  if(bk=='vx')break}}
+  if(bk=='vx'||order.every(m=>dead.has(m)))break}}
   throw last},
   // ЖИВОЙ РАЗГОВОР: Gemini Live API — звук идёт потоком в обе стороны, ответ почти без задержки
   async live(o){await appCheckOn();const mod=await import('https://www.gstatic.com/firebasejs/12.19.0/firebase-ai.js');const {getAI,getLiveGenerativeModel,startAudioConversation,GoogleAIBackend,VertexAIBackend,ResponseModality}=mod;
@@ -7006,6 +7006,10 @@ async function aicFacts(q){q=String(q||'');
     if(no.length)L.push('❌ Не отметились ('+no.length+'): '+no.join(', '));
     if(off.length)L.push('🏖 '+off.join(', '));
     return L.join('\n')}const fm=n=>Number(n).toLocaleString('ru-RU',{maximumFractionDigits:2});
+  if(IS_OWNER&&SK_ITEMS.length&&(/склад|ombor|warehouse/i.test(q)||(/остал|остат|qoldi|qoldiq/i.test(q)&&/рулон|металл|rulon|metal/i.test(q)))&&!/добав|запиш|внеси|прин[яи]|спиш|измени|удали|открой|долг|заказ|клиент|цен|стоим|кто|когда|qo.?sh|qarz|buyurtma/i.test(q)){
+    const coil=/рулон|rulon/i.test(q),L=SK_ITEMS.filter(it=>!coil||it.kind=='coil').map(it=>({it,b:skBal(it.id)})).filter(x=>Math.abs(x.b)>0.001).sort((a,b)=>skName(a.it).localeCompare(skName(b.it),'ru'));
+    if(!L.length)return '📦 На складе по программе остатков нет.';
+    return '📦 Остаток на складе:\n'+L.map(x=>'• '+skName(x.it)+': '+fm(x.b)+' '+skUnit(x.it)+(x.it.kind=='coil'&&skTons(x.it,x.b)?' ('+fm(skTons(x.it,x.b))+' т)':'')+(x.b<0?' ⚠ минус':'')).join('\n')}
   if(/курс|валют|kurs|valyuta|exchange|rate|сколько.*(доллар|евро|рубл)|(доллар|евро|рубл)\w* сколько/i.test(q)){
     let want=Object.keys(AIC_CUR).filter(k=>AIC_CUR[k].test(q));if(!want.length)want=['USD','EUR','RUB'];
     try{const a=await aicJ('https://cbu.uz/ru/arkhiv-kursov-valyut/json/');const L=want.map(k=>{const x=a.find(y=>y.Ccy==k);if(!x)return '';const d=Number(x.Diff);return '• 1 '+k+' = '+fm(x.Rate)+' сум'+(Number(x.Nominal)>1?' (за '+x.Nominal+')':'')+(d?(d>0?' ▲ +':' ▼ ')+fm(d):'')}).filter(Boolean);
@@ -7205,7 +7209,7 @@ setTimeout(()=>{if(AIC_WAKE)aicWakeStart();aicWakeUI()},2500);
 
 // почему ИИ не ответил — понятным языком
 function aiWhy(e){const s0=String(e&&(e.message||e.code)||e||''),s=s0;try{console.error('AI',e)}catch(_){}const w=aiWhy0(s),raw=w?'':' [ '+s0.replace(/\s+/g,' ').slice(0,220)+' ]';return w+raw}
-function aiWhy0(s){if(/high demand|overloaded|\[50[03]|unavailable/i.test(s))return ' ⚠ ИИ Google сейчас перегружен — попробуйте через 1–2 минуты.';if(/API has not been used|SERVICE_DISABLED|PERMISSION_DENIED|api-not-enabled/i.test(s))return ' ⚠ ИИ-помощник не включён в Firebase (AI Logic).';if(/app.?check/i.test(s))return ' ⚠ Firebase App Check блокирует ИИ — отключите его принудительное включение для AI Logic.';if(/quota|429|RESOURCE_EXHAUSTED/i.test(s))return ' ⚠ Лимит ИИ на сегодня исчерпан — попробуйте позже.';if(/network|fetch/i.test(s))return ' ⚠ Нет интернета.';return ''}
+function aiWhy0(s){if(/high demand|overloaded|\[50[03]|unavailable/i.test(s))return ' ⚠ ИИ Google сейчас перегружен — попробуйте через 1–2 минуты.';if(/API has not been used|SERVICE_DISABLED|PERMISSION_DENIED|api-not-enabled/i.test(s))return ' ⚠ ИИ-помощник не включён в Firebase (AI Logic).';if(/app.?check/i.test(s))return ' ⚠ Firebase App Check блокирует ИИ — отключите его принудительное включение для AI Logic.';if(/quota|429|RESOURCE_EXHAUSTED/i.test(s))return ' ⚠ Бесплатный лимит ИИ закончился. Подождите минуту; если не помогло — он обновится около 13:00. Остатки склада и курс отвечаю и без ИИ.';if(/network|fetch/i.test(s))return ' ⚠ Нет интернета.';return ''}
 async function readTag(img){let sm=null;try{sm=window.claude?await window.claude.use('sample'):null}catch(_){}if(!sm)throw {code:'nosample'};
   return await sm.json(TAG_PROMPT,{images:[dataToBlob(img)],modelTier:'default'})}
 function tagFields(r,pre){const v=x=>x==null?'':x;return '<div class="two"><label>Толщина, мм<input id="'+pre+'T" inputmode="decimal" value="'+v(r.thickness_mm)+'"></label><label>Ширина, м<input id="'+pre+'W" inputmode="decimal" value="'+v(r.width_m||1.25)+'"></label></div>'+
