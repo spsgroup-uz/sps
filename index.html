@@ -1257,7 +1257,8 @@ const OWNER_EMAIL='raxim6233@gmail.com';
 const STAFF_DOMAIN='staff.spsgroup.app';
 const app=initializeApp(firebaseConfig);
 // ИИ-помощник (Firebase AI Logic → Gemini): читает бирки, чертежи и фото; ключа в программе нет
-const AI_MODELS=['gemini-2.5-flash','gemini-flash-latest','gemini-2.5-flash-lite','gemini-flash-lite-latest','gemini-2.0-flash'];
+// декабрь 2026: линейки 2.0 и 2.5 Google закрыл/перенаправил — у каждой модели ниже свой лимит, поэтому их несколько
+const AI_MODELS=['gemini-3.8-flash','gemini-3.5-flash','gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-4-hydrogen','gemini-4-argon'];
 const b64of=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(b)});
 // App Check (reCAPTCHA v3) — без него Firebase не пускает к ИИ. Ключ сайта (site key) — публичный, его можно хранить здесь
 const RECAPTCHA_SITE_KEY='6LdqqzAuAAAAADI0AyATQ17nPTAXs7FLjDOfbtaS';const RECAPTCHA_ENT=true;let APPCHK=null;
@@ -1274,7 +1275,7 @@ const aiSample={async json(prompt,opt){await appCheckOn();if(!RECAPTCHA_SITE_KEY
   let last=null;const order=opt&&opt.models?[...opt.models,...AI_MODELS.filter(x=>!opt.models.includes(x))]:window.__AI_MODEL?[window.__AI_MODEL,...AI_MODELS.filter(x=>x!==window.__AI_MODEL)]:AI_MODELS;
   for(const [bk,ai] of await aiBackends(mod)){
   const dead=new Set();for(let round=0;round<(bk=='vx'?1:3);round++){if(round)await new Promise(r=>setTimeout(r,2500*round));
-  for(const m of order){if(dead.has(m))continue;try{const model=getGenerativeModel(ai,{model:m,generationConfig:{responseMimeType:'application/json',temperature:0.1,...(/2\.5/.test(m)?{thinkingConfig:{thinkingBudget:0}}:{})}});
+  for(const m of order){if(dead.has(m))continue;try{const model=getGenerativeModel(ai,{model:m,generationConfig:{responseMimeType:'application/json'}});
       const r=await Promise.race([model.generateContent({contents:[{role:'user',parts}]}),new Promise((_,no)=>setTimeout(()=>no(new Error('[503] timeout high demand')),25000))]);let t=r.response.text().trim().replace(/^```(?:json)?\s*/,'').replace(/```\s*$/,'');if(!(opt&&opt.models))window.__AI_MODEL=m;window.__AI_BK=bk;return JSON.parse(t)}
     catch(e){last=e;const s=String(e&&e.message||e);if(bk=='vx'){if(VX_OFF_RE.test(s)){window.__VX_OFF=1;break}continue}if(/\[429|quota|RESOURCE_EXHAUSTED|not found|404|is not supported|unknown model/i.test(s))dead.add(m);if(/not found|404|is not supported|unknown model|\[50[03]|\[429|high demand|overloaded|unavailable|RESOURCE_EXHAUSTED/i.test(s))continue;throw e}}
   if(bk=='vx'||order.every(m=>dead.has(m)))break}}
@@ -1282,17 +1283,18 @@ const aiSample={async json(prompt,opt){await appCheckOn();if(!RECAPTCHA_SITE_KEY
   // ЖИВОЙ РАЗГОВОР: Gemini Live API — звук идёт потоком в обе стороны, ответ почти без задержки
   async live(o){await appCheckOn();const mod=await import('https://www.gstatic.com/firebasejs/12.19.0/firebase-ai.js');const {getAI,getLiveGenerativeModel,startAudioConversation,GoogleAIBackend,VertexAIBackend,ResponseModality}=mod;
     if(!getLiveGenerativeModel||!startAudioConversation)throw new Error('Живой разговор не поддерживается этой версией');const app=await aiApp(),B=[];
-    if(!window.__VX_OFF&&VertexAIBackend)B.push(['vx',()=>getAI(app,{backend:new VertexAIBackend('us-central1')}),['gemini-3.8-live','gemini-live-2.5-flash-native-audio','gemini-live-2.5-flash']]);
-    B.push(['g',()=>getAI(app,{backend:new GoogleAIBackend()}),['gemini-4-live','gemini-3.8-live','gemini-2.5-flash-native-audio-preview-12-2025','gemini-2.5-flash-native-audio-preview-09-2025','gemini-live-2.5-flash-preview']]);
-    let last=null;const start=window.__LIVE_OK?[window.__LIVE_OK]:[];
+    if(!window.__VX_OFF&&VertexAIBackend)B.push(['vx',()=>getAI(app,{backend:new VertexAIBackend('us-central1')}),['gemini-3.8-live']]);
+    B.push(['g',()=>getAI(app,{backend:new GoogleAIBackend()}),['gemini-4-live','gemini-3.8-live']]);
+    let last=null,why='';const cw=console.warn;console.warn=function(...a){try{const m=a.map(String).join(' ').match(/closed by (?:the )?server[^:]*: *'?([^']+)/i);if(m)why=m[1].trim()}catch(_){}return cw.apply(console,a)};
+    const start=window.__LIVE_OK?[window.__LIVE_OK]:[];try{
     const tryOne=async(bk,mk,m)=>{const lm=getLiveGenerativeModel(mk(),{model:m,systemInstruction:o.system,tools:o.tools?[{functionDeclarations:o.tools}]:undefined,generationConfig:{responseModalities:[ResponseModality.AUDIO],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:o.voice||'Charon'}}}}});
       const s=await Promise.race([lm.connect(),new Promise((_,no)=>setTimeout(()=>no(new Error('нет соединения')),12000))]);let c;
       try{c=await startAudioConversation(s,{functionCallingHandler:async calls=>{const fc=calls[0]||{};let res;try{res=await o.onCall(fc.name,fc.args||{})}catch(e){res={error:String(e&&e.message||e)}}return {id:fc.id,name:fc.name,response:res||{}}}})}catch(e){try{await s.close()}catch(_){}throw e}
       await new Promise(r=>setTimeout(r,1500));if(s.isClosed){try{await c.stop()}catch(_){}throw new Error('модель '+m+' закрыла соединение')}
       window.__LIVE_OK=[bk,m];return {bk,model:m,closed:()=>!!s.isClosed,say:t=>s.sendTextRealtime(String(t)),stop:async()=>{try{await c.stop()}catch(_){}try{await s.close()}catch(_){}}}};
     for(const [bk,m] of start){const b=B.find(x=>x[0]==bk);if(b){try{return await tryOne(bk,b[1],m)}catch(e){last=e;if(/NotAllowed|Permission|denied|NotFound/i.test(String(e&&(e.name||e.message)||e)))throw e}}}
-    for(const [bk,mk,L] of B)for(const m of L){try{return await tryOne(bk,mk,m)}catch(e){last=e;const t=String(e&&(e.name||e.message)||e);if(/NotAllowed|Permission denied|NotFoundError/i.test(t)&&!/PERMISSION_DENIED|\[403/.test(t))throw e;if(bk=='vx'&&VX_OFF_RE.test(t))break}}
-    throw last||new Error('Живой разговор не запустился')},
+    for(const [bk,mk,L] of B)for(const m of L){why='';try{return await tryOne(bk,mk,m)}catch(e){last=e;const t=String(e&&(e.name||e.message)||e);if(/NotAllowed|Permission denied|NotFoundError/i.test(t)&&!/PERMISSION_DENIED|\[403/.test(t))throw e;if(bk=='vx'&&VX_OFF_RE.test(t+' '+why))break}}
+    throw why?new Error(why):last||new Error('Живой разговор не запустился')}finally{console.warn=cw}},
   // живой голос Джарвиса: Gemini TTS → PCM 24 кГц → проигрывание
   async speak(text,voice,style){await appCheckOn();const {getAI,getGenerativeModel,GoogleAIBackend}=await import('https://www.gstatic.com/firebasejs/12.19.0/firebase-ai.js');
     const ai=getAI(await aiApp(),{backend:new GoogleAIBackend()});let last=null;
@@ -1304,7 +1306,7 @@ const aiSample={async json(prompt,opt){await appCheckOn();if(!RECAPTCHA_SITE_KEY
     throw last},
   // ответ с поиском Google (свежие новости, курсы, цены, погода)
   async web(prompt){await appCheckOn();const mod=await import('https://www.gstatic.com/firebasejs/12.19.0/firebase-ai.js');const {getGenerativeModel}=mod;let last=null;
-    for(const [bk,ai] of await aiBackends(mod))for(const m of ['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-flash-latest']){if(bk=='vx'&&window.__VX_OFF)break;try{
+    for(const [bk,ai] of await aiBackends(mod))for(const m of ['gemini-3.8-flash','gemini-3.5-flash','gemini-3.5-flash-lite']){if(bk=='vx'&&window.__VX_OFF)break;try{
       const model=getGenerativeModel(ai,{model:m,tools:[{googleSearch:{}}]});const r=await model.generateContent(prompt);
       const c=(r.response.candidates||[])[0]||{},g=c.groundingMetadata||{};
       return {text:r.response.text(),rendered:(g.searchEntryPoint&&g.searchEntryPoint.renderedContent)||'',sources:(g.groundingChunks||[]).map(x=>x.web).filter(Boolean).map(w=>({uri:w.uri,title:w.title}))}}
@@ -4992,7 +4994,7 @@ function voParse(text){const A=allItems().filter(i=>!i.hidden),W=s=>s.toLowerCas
 async function aiOrderText(text){AI_BUSY('Разбираю заказ…');window.__aiMsg='Заказ готов, проверьте';
  const cat=allItems().filter(i=>!i.hidden).map(i=>i.id+'|'+i.name+'|'+(i.unit=='m'?'м×шт':i.unit=='kg'?'кг':'шт')).join('\n');
  const P='Это заказ кровельных/потолочных металлических деталей, сказанный голосом или написанный (по-русски или по-узбекски, бывают ошибки распознавания). Текст: «'+text+'». Сопоставь каждую позицию с деталью из каталога по смыслу. Для «м × шт» найди длину одной детали в метрах (len) и количество (qty). Найди имя клиента, телефон, цвет/толщину.\n\nКАТАЛОГ (id | название | единица):\n'+cat+'\n\nОтветь ТОЛЬКО JSON: {"client":"","phone":"","color":"","lines":[{"id":"...","name":"как сказано","len":2,"qty":40,"note":""}],"note":"что не понял"}';
- let r=null;try{const sm=await aiSm();const t0=Date.now();r=await sm.json(P,{modelTier:'default',models:['gemini-2.5-flash','gemini-flash-latest']});window.__aiSec=Math.round((Date.now()-t0)/1000);aiReady()}catch(e){clearInterval(window.__aiTick);r=null;window.__aiSec=0}
+ let r=null;try{const sm=await aiSm();const t0=Date.now();r=await sm.json(P,{modelTier:'default',models:['gemini-3.8-flash','gemini-3.5-flash']});window.__aiSec=Math.round((Date.now()-t0)/1000);aiReady()}catch(e){clearInterval(window.__aiTick);r=null;window.__aiSec=0}
  if(!r||!(r.lines||[]).some(x=>x&&(x.qty||x.len))){const v=voParse(text);r=Object.assign({},r||{},v);if(!r.client&&v.client)r.client=v.client}
  aiOrderShow(r,'🎙 Заказ голосом — проверьте')}
 // ===================== Раскрой рулона + склад обрезков =====================
@@ -5756,7 +5758,7 @@ async function ugPhoto(file){const b=$('ugBox');if(!b)return;toast('✦ Джар
    'Опиши профиль как цепочку отрезков от ОДНОГО конца до другого, по порядку, без пропусков. Направления на рисунке: right, left, up, down, up-right, up-left, down-right, down-left (вверх — к верху листа). '+
    'Для прямого: {"type":"line","len_cm":число,"dir":"..."}. Если отрезок наклонный не под 45°, добавь "deg": угол в градусах (0 = вправо, 90 = вниз, 180 = влево, 270 = вверх; например вниз-влево круто ≈ 120). Для дуги: {"type":"arc","len_cm":длина ИЛИ "r_cm":радиус,"from":"направление в начале дуги","to":"направление в конце дуги"}. Пример: дуга 11 (со стрелкой) от down к right: {"type":"arc","len_cm":11,"from":"down","to":"right"}. Загиб на конце — отдельный отрезок {"type":"line","len_cm":1,"dir":"противоположно предыдущему"}. '+
    'Определи, с какой стороны стена (куда крепится деталь): "wall":"L" или "R". Дай короткое название. Ответь JSON {"name":"...","wall":"L|R","segs":[...],"note":"что неясно на рисунке"}';
-  try{const sm=await aiSm();const im=await shrinkImg(file,1400,0.78);const r=await sm.json(P,{images:[dataToBlob(im)],models:['gemini-2.5-flash','gemini-flash-latest']});aiReady('Профиль готов, проверьте');const S=ugFromAI(r);if(S.length<2){toast('Джарвис не разобрал эскиз — попробуйте фото чётче');return}
+  try{const sm=await aiSm();const im=await shrinkImg(file,1400,0.78);const r=await sm.json(P,{images:[dataToBlob(im)],models:['gemini-3.8-flash','gemini-3.5-flash']});aiReady('Профиль готов, проверьте');const S=ugFromAI(r);if(S.length<2){toast('Джарвис не разобрал эскиз — попробуйте фото чётче');return}
     UG.segs=S;if(r.wall=='L'||r.wall=='R')UG.wall=r.wall;if(r.name)UG.name=String(r.name).slice(0,40);ugSave();ugRe();
     toast('✦ Профиль с эскиза готов — проверьте рисунок и цифры'+(r.note?': '+String(r.note).slice(0,120):''))}catch(e){toast('Джарвис: '+aiWhy(e))}}
 document.addEventListener('change',e=>{if(e.target.id=='ugPhoto'&&e.target.files[0]){ugPhoto(e.target.files[0]);e.target.value=''}});
@@ -6480,7 +6482,7 @@ async function tgjVoice(c,fid){const CH=window.Capacitor&&Capacitor.Plugins&&Cap
   const url=(c.proxy?String(c.proxy).replace(/\/+$/,''):'https://api.telegram.org')+'/file/bot'+c.token+'/'+gf.result.file_path;let blob;
   if(CH){const r=await CH.request({url,method:'GET',responseType:'blob'});const bin=atob(String(r.data).replace(/^data:[^,]*,/,''));const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);blob=new Blob([u],{type:'audio/ogg'})}
   else{let r;try{r=await fetch(url)}catch(e){throw new Error(c.proxy?'мост Cloudflare не ответил — проверьте адрес':'браузер компьютера не даёт скачать голосовое из Telegram. Нужен бесплатный мост Cloudflare (адрес вписать в настройках Telegram в программе) или откройте программу в приложении APK')}if(!r.ok)throw new Error('DL '+r.status);blob=new Blob([await r.arrayBuffer()],{type:'audio/ogg'})}
-  let sm,r;try{sm=await aiSm();r=await sm.json('Это голосовое сообщение. Перепиши ДОСЛОВНО, что сказал человек (русский, узбекский или английский). Имя помощника пиши как «Джарвис». Обычно говорят про фирму SPS Group: заказы, клиенты, долги, рулоны, склад, карниз, конёк, профнастил, этапы (лазер, резка, гибка), кто пришёл на работу, курс доллара, погода. Если речи нет — верни пустую строку. Ответь JSON {"text":"..."}',{images:[blob],models:['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-flash-latest']})}catch(e){throw new Error('AI: '+(e&&e.message||e))}
+  let sm,r;try{sm=await aiSm();r=await sm.json('Это голосовое сообщение. Перепиши ДОСЛОВНО, что сказал человек (русский, узбекский или английский). Имя помощника пиши как «Джарвис». Обычно говорят про фирму SPS Group: заказы, клиенты, долги, рулоны, склад, карниз, конёк, профнастил, этапы (лазер, резка, гибка), кто пришёл на работу, курс доллара, погода. Если речи нет — верни пустую строку. Ответь JSON {"text":"..."}',{images:[blob],models:['gemini-3.8-flash','gemini-3.5-flash']})}catch(e){throw new Error('AI: '+(e&&e.message||e))}
   return String(r&&r.text||'').trim()}
 // ===== Клиенты в Telegram-боте: подключение по номеру и отправка из программы =====
 let TGCLI={},TGCLI_ON=false,TG_UN=localStorage.getItem('sps_tgun')||'';
@@ -6881,7 +6883,7 @@ setTimeout(()=>{const b=document.getElementById('uniBtn');if(b)b.textContent=UNI
 // ===================== ИИ-помощник: заказ по фото тетради, размеры с чертежа, накладная поставщика =====================
 async function aiSm(){let sm=null;try{sm=window.claude?await window.claude.use('sample'):null}catch(_){}if(!sm)throw {code:'nosample',message:'ИИ недоступен в этом окне'};return sm}
 function aiPickPhoto(){return new Promise(ok=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>ok(i.files&&i.files[0]||null);i.click()})}
-async function aiAsk(prompt,file,big){const t0=Date.now();const img=await shrinkImg(file,big?1500:1280,0.74);const sm=await aiSm();let r;try{r=await sm.json(prompt,{images:[dataToBlob(img)],modelTier:'default',models:['gemini-2.5-flash','gemini-flash-latest']})}catch(e){clearInterval(window.__aiTick);throw e}window.__aiSec=Math.round((Date.now()-t0)/1000);aiReady();return r}
+async function aiAsk(prompt,file,big){const t0=Date.now();const img=await shrinkImg(file,big?1500:1280,0.74);const sm=await aiSm();let r;try{r=await sm.json(prompt,{images:[dataToBlob(img)],modelTier:'default',models:['gemini-3.8-flash','gemini-3.5-flash']})}catch(e){clearInterval(window.__aiTick);throw e}window.__aiSec=Math.round((Date.now()-t0)/1000);aiReady();return r}
 // сигнал «готово»: звук + вибрация + голос (+ уведомление, если программа свёрнута)
 function aiReady(msg){msg=msg||window.__aiMsg||'Готово, проверьте';window.__aiMsg='';clearInterval(window.__aiTick);
   try{const AC=window.AudioContext||window.webkitAudioContext;const ac=window.__beepAc||(window.__beepAc=new AC());ac.resume&&ac.resume();[[880,0],[1320,.16]].forEach(([f,t])=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(.0001,ac.currentTime+t);g.gain.exponentialRampToValueAtTime(.35,ac.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+t+.15);o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.17)})}catch(_){}
@@ -6985,7 +6987,7 @@ async function aicRtStart(){if(AIC_RT||AIC_RT_BUSY)return;AIC_RT_BUSY=true;aicSt
  try{const sm=await aiSm();if(!sm.live)throw new Error('Живой разговор недоступен в этом окне');AIC_RT=await sm.live({system:sys,tools,voice:aicVoice(),onCall:aicRtCall});AIC_RT._novad=wasNoVad;AIC_RT_BUSY=false;aicRtUI();
   AIC_RT_T=setInterval(()=>{if(AIC_RT&&AIC_RT.closed()){aicRtStop('Разговор закончился (связь закрылась). Нажмите ⚡, чтобы начать снова.')}},3000);
   try{await AIC_RT.say('Поздоровайся одной короткой фразой и спроси, чем помочь.')}catch(_){}}
- catch(e){AIC_RT=null;AIC_RT_BUSY=false;AIC_NOVAD=wasNoVad;const t=String(e&&(e.name||e.message)||e);aicRtUI(/NotAllowed|Permission denied|denied/i.test(t)&&!/PERMISSION_DENIED/.test(t)?'🎤 Нет доступа к микрофону. Разрешите микрофон для программы и нажмите ⚡ ещё раз.':'⚡ Живой разговор не запустился.'+aiWhy(e));try{aicVadTick()}catch(_){}}}
+ catch(e){AIC_RT=null;AIC_RT_BUSY=false;AIC_NOVAD=wasNoVad;const t=String(e&&(e.name||e.message)||e);aicRtUI(/NotAllowed|Permission denied|denied/i.test(t)&&!/PERMISSION_DENIED/.test(t)?'🎤 Нет доступа к микрофону. Разрешите микрофон для программы и нажмите ⚡ ещё раз.':'⚡ Живой разговор не запустился.'+(/quota|429|RESOURCE_EXHAUSTED/i.test(t)?' Бесплатный лимит живого разговора закончился, он обновится около 13:00.':aiWhy(e))+' Пишите вопрос или нажмите 🎤 — так Джарвис отвечает.');try{aicVadTick()}catch(_){}}}
 async function aicRtStop(msg){clearInterval(AIC_RT_T);AIC_RT_T=null;const c=AIC_RT;AIC_RT=null;AIC_RT_BUSY=false;if(c){AIC_NOVAD=!!c._novad;try{await c.stop()}catch(_){}}aicRtUI(msg||'');if(!msg){const st=$('aicLive');if(st&&!AIC_LIVE)st.style.display='none'}try{aicVadTick()}catch(_){}}
 document.addEventListener('click',e=>{if(e.target.closest('[data-aicrt]')){e.stopPropagation();if(AIC_RT)aicRtStop();else aicRtStart();return}if(e.target.closest('[data-aicx]')&&(AIC_RT||AIC_RT_BUSY))aicRtStop()},true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&AIC_RT)aicRtStop()});
@@ -7049,7 +7051,7 @@ async function aicSend(){const q=$('aicQ').value.trim();if((!q&&!AIC_IMG)||AIC_B
    '\nДАННЫЕ ПРОГРАММЫ (JSON, только нужная часть):\n'+JSON.stringify(aiCtx(q))+'\n\nПРЕДЫДУЩИЙ РАЗГОВОР:\n'+(hist||'—')+'\n\nВОПРОС: '+(q||'что на фото?')+
    '\n\nОтветь ТОЛЬКО JSON: {"answer":"текст ответа","order":null,"debts":null,"open":null,"web":false,"search":""} — где order при необходимости = {"client":"","phone":"","lines":[{"id":"...","name":"...","len":2,"qty":5}]}';
   const t0=Date.now(),tick=setInterval(()=>{const el=document.querySelector('#aicMsgs .aicwait');if(el)el.textContent='думаю… '+Math.round((Date.now()-t0)/1000)+' с'},1000);
-  try{const sm=await aiSm();const r=await Promise.race([sm.json(P,img?{images:[dataToBlob(img)],modelTier:'default'}:{modelTier:'default',models:['gemini-2.5-flash-lite','gemini-flash-lite-latest','gemini-2.0-flash']}),new Promise((_,no)=>setTimeout(()=>no(new Error('[503] Джарвис слишком долго думает')),90000))]);
+  try{const sm=await aiSm();const r=await Promise.race([sm.json(P,img?{images:[dataToBlob(img)],modelTier:'default'}:{modelTier:'default',models:['gemini-3.5-flash-lite','gemini-3.1-flash-lite']}),new Promise((_,no)=>setTimeout(()=>no(new Error('[503] Джарвис слишком долго думает')),90000))]);
     const prevA=(AIC_H.slice(0,-1).reverse().find(m=>m.r=='a')||{}).t||'',prevQ=(AIC_H.slice(0,-1).reverse().find(m=>m.r=='u')||{}).t||'',yes=/^(да|ага|разрешаю|можно|давай|поищи|ищи|ок|ok|ha|xa|mayli|yes)\b/i.test(q||'')&&/интернет|поиск|internet|qidir|search/i.test(prevA);
     const wq=yes?prevQ:q;
     const needWeb=yes||(r&&r.web)||/курс|новост|погод|сегодн|цен[аы] на|стоимост|найди|поищи|поиск|интернет|google|гугл|kurs|yangilik|ob-havo|narx|qidir|news|weather|price|search/i.test(q||'')||/запрашиваю|ищу|поищу|уточню в интернете/i.test((r&&r.answer)||'');
@@ -7117,7 +7119,7 @@ function aicWav(frames,sr){const R=16000,ratio=sr/R;let n=0;frames.forEach(f=>n+
   for(let i=0;i<m;i++){let x=all[Math.floor(i*ratio)]*g;x=Math.max(-1,Math.min(1,x));v.setInt16(44+i*2,x<0?x*32768:x*32767,true)}
   return new Blob([buf],{type:'audio/wav'})}
 async function aicVadClip(frames,sr,mode){VAD.sending=true;aicLiveUI();let t='';
-  try{const sm=await aiSm();const r=await sm.json('Это короткая запись голоса. Перепиши ДОСЛОВНО, что сказал человек (русский, узбекский или английский). Имя помощника пиши как «Джарвис». Обычно говорят про фирму SPS Group: заказы, клиенты, долги, рулоны, склад, карниз, конёк, профнастил, этапы (лазер, резка, гибка), кто пришёл на работу, курс доллара, погода. Если речи нет, только шум, музыка или неразборчиво — верни пустую строку. Ответь JSON {"text":"..."}',{images:[aicWav(frames,sr)],models:['gemini-2.5-flash-lite','gemini-flash-lite-latest','gemini-2.0-flash']});t=String(r&&r.text||'').trim()}
+  try{const sm=await aiSm();const r=await sm.json('Это короткая запись голоса. Перепиши ДОСЛОВНО, что сказал человек (русский, узбекский или английский). Имя помощника пиши как «Джарвис». Обычно говорят про фирму SPS Group: заказы, клиенты, долги, рулоны, склад, карниз, конёк, профнастил, этапы (лазер, резка, гибка), кто пришёл на работу, курс доллара, погода. Если речи нет, только шум, музыка или неразборчиво — верни пустую строку. Ответь JSON {"text":"..."}',{images:[aicWav(frames,sr)],models:['gemini-3.5-flash-lite','gemini-3.1-flash-lite']});t=String(r&&r.text||'').trim()}
   catch(e){const s=String(e&&e.message||e);if(/\[429|quota|RESOURCE_EXHAUSTED/i.test(s)&&Date.now()-AIC_QWARN>60000){AIC_QWARN=Date.now();toast('⚠️ Лимит Google на распознавание голоса — подождите минуту')}}
   finally{VAD.sending=false;aicLiveUI()}
   if(!t||/^[\s.…-]*$/.test(t))return;
